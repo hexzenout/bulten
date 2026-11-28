@@ -160,13 +160,45 @@ async function omega_InitializeEngine() {
             if(menu) menu.classList.toggle('active-menu');
         }
 
+        function omega_ToggleDateDrop(e) {
+            e.stopPropagation();
+            const leagueMenu = document.getElementById('drop-menu-list');
+            if (leagueMenu) leagueMenu.style.display = 'none';
+            const menu = document.getElementById('date-drop-menu');
+            if (menu) menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function omega_HandleDateSelection(val, label) {
+            const sel = document.getElementById('v19-date-select');
+            if (sel) sel.value = val;
+            const lbl = document.getElementById('date-drop-label');
+            if (lbl) lbl.innerHTML = `<i class="fa-regular fa-calendar"></i><span>${label}</span>`;
+            const menu = document.getElementById('date-drop-menu');
+            if (menu) {
+                menu.style.display = 'none';
+                menu.querySelectorAll('.league-drop-item').forEach(el => {
+                    el.classList.toggle('selected', el.dataset.val === val);
+                });
+            }
+            omega_ExecuteRadarFilter();
+        }
+
         function omega_ToggleLeagueDrop(e) {
             e.stopPropagation();
+            const dateMenu = document.getElementById('date-drop-menu');
+            if (dateMenu) dateMenu.style.display = 'none';
             const menu = document.getElementById('drop-menu-list');
             if(menu) menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
         }
 
         document.addEventListener('click', (event) => {
+            const dateMenu = document.getElementById('date-drop-menu');
+            const dateTrigger = document.getElementById('date-drop-trigger');
+            if (dateMenu && dateMenu.style.display === 'block') {
+                if (dateTrigger && !dateTrigger.contains(event.target) && !dateMenu.contains(event.target)) {
+                    dateMenu.style.display = 'none';
+                }
+            }
             const dropMenu = document.getElementById('drop-menu-list');
             const dropTrigger = document.getElementById('drop-trigger');
             if (dropMenu && dropMenu.style.display === 'block') {
@@ -269,6 +301,8 @@ async function omega_InitializeEngine() {
                     window._SHOW_OLD_ENDED = false;
                     const dateSelect = document.getElementById('v19-date-select');
                     if (dateSelect) dateSelect.value = 'ALL';
+                    const dateLbl = document.getElementById('date-drop-label');
+                    if (dateLbl) dateLbl.innerHTML = '<i class="fa-regular fa-calendar"></i><span>TÜM TARİHLER</span>';
                     const dropLabel = document.getElementById('drop-text-label');
                     if (dropLabel) dropLabel.innerHTML = 'TÜM LİGLER';
                 }
@@ -381,7 +415,22 @@ async function omega_InitializeEngine() {
             dateSelectElement.innerHTML = dateHtml;
 
             const stillExists = [...dateSelectElement.options].some(opt => opt.value === previousDate);
-            dateSelectElement.value = stillExists ? previousDate : 'ALL';
+            const activeDateVal = stillExists ? previousDate : 'ALL';
+            dateSelectElement.value = activeDateVal;
+
+            const dateMenuEl = document.getElementById('date-drop-menu');
+            if (dateMenuEl) {
+                dateMenuEl.innerHTML = [...dateSelectElement.options].map(opt => {
+                    const isSel = opt.value === activeDateVal;
+                    const safeLbl = opt.textContent.replace(/'/g, "\\'");
+                    return `<div class="league-drop-item ${isSel ? 'selected' : ''}" data-val="${opt.value}" onclick="omega_HandleDateSelection('${opt.value}', '${safeLbl}')"><span>${opt.textContent}</span></div>`;
+                }).join('');
+            }
+            const dateLblEl = document.getElementById('date-drop-label');
+            if (dateLblEl) {
+                const activeOpt = [...dateSelectElement.options].find(opt => opt.value === activeDateVal);
+                dateLblEl.innerHTML = `<i class="fa-regular fa-calendar"></i><span>${activeOpt ? activeOpt.textContent : 'TÜM TARİHLER'}</span>`;
+            }
 
             let leagueHtml = `<div class="league-drop-item" onclick="omega_HandleLeagueSelection('ALL', 'TÜM LİGLER')">TÜM LİGLER</div>`;
 
