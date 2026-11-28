@@ -47,7 +47,7 @@ async function omega_InitializeEngine() {
             if(s.includes("PORTO RİKO")) return "pr";
             if(s.includes("KOLOMBİYA")) return "co";
             if(s.includes("AMERİKA") || s.includes("NBA")) return "us";
-            if(s.includes("AVRUPA")) return "eu";
+            if(s.includes("AVRUPA") || s.includes("UEFA")) return "eu";
             return "un";
         }
 
@@ -149,6 +149,168 @@ async function omega_InitializeEngine() {
             window._SHOW_OLD_ENDED = !Boolean(window._SHOW_OLD_ENDED);
             omega_ExecuteRadarFilter();
         }
+
+        function omega_NormalizeSearchStr(s) {
+            return String(s || '').replace(/İ/g, 'i').replace(/ı/g, 'i').toLowerCase()
+                .replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c');
+        }
+
+        function omega_HandleRadarSearch(val) {
+            window._RADAR_SEARCH_Q = String(val || '').trim();
+            const clr = document.getElementById('v19-search-clear');
+            if (clr) clr.style.display = window._RADAR_SEARCH_Q ? 'inline-flex' : 'none';
+            omega_ExecuteRadarFilter();
+        }
+
+        function omega_ClearRadarSearch() {
+            window._RADAR_SEARCH_Q = '';
+            const inp = document.getElementById('v19-search-input');
+            if (inp) inp.value = '';
+            const clr = document.getElementById('v19-search-clear');
+            if (clr) clr.style.display = 'none';
+            omega_ExecuteRadarFilter();
+        }
+
+        function omega_GetMatchAlarmsMap() {
+            try { return JSON.parse(localStorage.getItem('v19_match_alarms_v1') || '{}') || {}; } catch (_) { return {}; }
+        }
+
+        function omega_SaveMatchAlarmsMap(map) {
+            try { localStorage.setItem('v19_match_alarms_v1', JSON.stringify(map || {})); } catch (_) {}
+        }
+
+        function omega_ToggleMatchAlarm(event, mID, matchTitle, ligName, dt, tm) {
+            if (event) event.stopPropagation();
+            const map = omega_GetMatchAlarmsMap();
+            if (map[mID]) {
+                delete map[mID];
+            } else {
+                const ms = omega_GetMatchKickoffMs(dt, tm);
+                map[mID] = { id: mID, m: matchTitle, l: ligName, dt, tm, ms, fired: false };
+                if (window.V26AlarmAudio?.unlock) {
+                    try { window.V26AlarmAudio.unlock(); } catch (_) {}
+                }
+            }
+            omega_SaveMatchAlarmsMap(map);
+            omega_ExecuteRadarFilter();
+        }
+
+        function omega_ShowMatchAlarmBalloon(entry) {
+            let wrap = document.getElementById('v26-alarm-balloon-wrap');
+            if (!wrap) {
+                wrap = document.createElement('div');
+                wrap.id = 'v26-alarm-balloon-wrap';
+                wrap.className = 'v26-alarm-balloon-wrap';
+                document.body.appendChild(wrap);
+            }
+            const card = document.createElement('div');
+            card.className = 'v26-alarm-balloon up';
+            card.innerHTML = `
+                <div class="v26-ab-top">
+                    <span class="v26-ab-badge"><i class="fa-solid fa-bell fa-shake"></i> MAÇ BAŞLIYOR</span>
+                    <button type="button" class="v26-ab-close" title="Kapat">×</button>
+                </div>
+                <div class="v26-ab-msg"><b>${String(entry.m || '').replace(/</g, '&lt;')}</b></div>
+                <div class="v26-ab-meta"><span>${String(entry.l || '').replace(/</g, '&lt;')} · Saat ${entry.tm || ''}</span></div>
+                <div class="v26-ab-actions">
+                    <button type="button" class="v26-ab-mute"><i class="fa-solid fa-volume-xmark"></i> Sesi Sustur</button>
+                </div>
+            `;
+            card.addEventListener('click', () => {
+                if (window.V26AlarmAudio?.stop) window.V26AlarmAudio.stop();
+                card.remove();
+            });
+            wrap.prepend(card);
+        }
+
+        function omega_CheckMatchAlarms() {
+            const map = omega_GetMatchAlarmsMap();
+            const now = Date.now();
+            let changed = false;
+            Object.keys(map).forEach(k => {
+                const entry = map[k];
+                if (!entry || !entry.ms) { delete map[k]; changed = true; return; }
+                const diff = entry.ms - now;
+                if (diff < -1800000) { delete map[k]; changed = true; return; }
+                if (!entry.fired && diff <= 5 * 60 * 1000 && diff > -120000) {
+                    entry.fired = true;
+                    changed = true;
+                    const msg = `MAÇ BAŞLIYOR: ${entry.m} (${entry.tm})`;
+                    omega_ShowMatchAlarmBalloon(entry);
+                    if (window.V26AlarmAudio?.play) {
+                        try { window.V26AlarmAudio.play(msg); } catch (_) {}
+                    }
+                }
+            });
+            if (changed) omega_SaveMatchAlarmsMap(map);
+        }
+        if (!window.__omegaMatchAlarmTimer) {
+            window.__omegaMatchAlarmTimer = setInterval(omega_CheckMatchAlarms, 15000);
+        }
+
+        function omega_RenderMatchAlarmBtn(mID, m) {
+            const ms = omega_GetMatchKickoffMs(m.dt, m.tm);
+            if (!ms || ms - Date.now() <= 0) return '';
+            const armed = Boolean(omega_GetMatchAlarmsMap()[mID]);
+            const safeM = String(m.m || '').replace(/'/g, "\\'");
+            const safeL = String(m.l || '').replace(/'/g, "\\'");
+            return `<button type="button" class="btn-match-alarm ${armed ? 'active' : ''}" title="${armed ? 'Maç alarmını kaldır (5 dk kala)' : 'Maça 5 dk kala alarm kur'}" onclick="omega_ToggleMatchAlarm(event, '${mID}', '${safeM}', '${safeL}', '${m.dt}', '${m.tm}')"><i class="fa-${armed ? 'solid' : 'regular'} fa-bell"></i></button>`;
+        }
+
+        function omega_LookupLiveScore(m) {
+            const list = Array.isArray(window.__omegaLiveScores) ? window.__omegaLiveScores : [];
+            const isBasket = omega_IsBasketballLeague(String(m?.l || ''));
+            const tKind = isBasket ? 'basketbol' : 'futbol';
+            const parts = String(m?.m || '').split(' - ');
+            if (list.length && parts.length === 2) {
+                const h1 = omega_NormalizeTeamTokens(parts[0]);
+                const a1 = omega_NormalizeTeamTokens(parts[1]);
+                if (h1.length && a1.length) {
+                    for (const s of list) {
+                        if (s.t !== tKind) continue;
+                        const h2 = omega_NormalizeTeamTokens(s.h);
+                        const a2 = omega_NormalizeTeamTokens(s.a);
+                        const hm = h1.some(x => h2.some(y => x === y || (x.length >= 5 && y.length >= 5 && (x.includes(y) || y.includes(x)))));
+                        const am = a1.some(x => a2.some(y => x === y || (x.length >= 5 && y.length >= 5 && (x.includes(y) || y.includes(x)))));
+                        if (hm && am) return { sc: `${s.hs} - ${s.as}`, st: s.st, mn: s.mn };
+                    }
+                }
+            }
+            if (m?.sc) return { sc: m.sc, st: m.st || 'ft', mn: m.mn || 'MS' };
+            return null;
+        }
+
+        function omega_RenderMatchScoreBadge(m) {
+            const ms = omega_GetMatchKickoffMs(m?.dt, m?.tm);
+            if (!ms || ms - Date.now() > 0) return '';
+            const info = omega_LookupLiveScore(m);
+            if (!info || !info.sc) return '';
+            const isLive = info.st === 'live';
+            const mnHtml = (isLive && info.mn) ? `<em>${info.mn}</em>` : '';
+            return `<span class="badge-match-score ${isLive ? 'live' : 'ft'}"><b>${info.sc}</b>${mnHtml}</span>`;
+        }
+
+        (function initLiveScoresPoller() {
+            const pull = async () => {
+                const urls = ['/api/live-scores', 'https://thematrika.vercel.app/api/live-scores'];
+                for (const u of urls) {
+                    try {
+                        const r = await fetch(u, { cache: 'no-store' });
+                        if (!r.ok) continue;
+                        const j = await r.json();
+                        if (j && j.ok && Array.isArray(j.scores)) {
+                            window.__omegaLiveScores = j.scores;
+                            if (typeof omega_ExecuteRadarFilter === 'function' && (_ACTIVE_TAB === 'bulletin' || _ACTIVE_TAB === 'favs')) {
+                                omega_ExecuteRadarFilter();
+                            }
+                            break;
+                        }
+                    } catch (_) {}
+                }
+            };
+            setTimeout(pull, 1800);
+            setInterval(pull, 35000);
+        })();
 
         function omega_GenerateMatchID(m) {
             return `${m.dt}_${m.tm}_${m.m.replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -474,19 +636,22 @@ async function omega_InitializeEngine() {
             const todayMidnight = new Date();
             todayMidnight.setHours(0, 0, 0, 0);
 
+            const searchQ = omega_NormalizeSearchStr(window._RADAR_SEARCH_Q || '');
+
             let filteredData = _MASTER_DB.filter(m => {
                 const isBasket = omega_IsBasketballLeague(m.l);
                 const sportMatch = (_ACTIVE_SPORT === 'basketbol' && isBasket) || (_ACTIVE_SPORT === 'futbol' && !isBasket);
                 const dateMatch = (selectedDate === 'ALL' || m.dt === selectedDate);
                 const leagueMatch = (_ACTIVE_LEAGUE_FILTER === 'ALL' || m.l === _ACTIVE_LEAGUE_FILTER);
+                const searchMatch = !searchQ || omega_NormalizeSearchStr(`${m.m} ${m.l}`).includes(searchQ);
                 const p = m.dt.split('-');
                 const matchDate = new Date(p[0], p[1] - 1, p[2]);
                 const notPast = matchDate >= todayMidnight;
                 if(_ACTIVE_TAB === 'favs') {
                     const mID = omega_GenerateMatchID(m);
-                    return _FAV_MATCHES.includes(mID) && dateMatch && notPast;
+                    return _FAV_MATCHES.includes(mID) && dateMatch && notPast && searchMatch;
                 }
-                return sportMatch && dateMatch && leagueMatch && notPast;
+                return sportMatch && dateMatch && leagueMatch && notPast && searchMatch;
             });
 
             let finalHtmlBuffer = "";
@@ -526,8 +691,9 @@ async function omega_InitializeEngine() {
                                     </div>
                                     <div class="match-row-pro" style="padding:12px 20px;">
                                         <i class="fa-solid fa-star fav-star-box ${isFav?'active':''}" onclick="omega_ToggleFavoriteMatch(event, '${mID}')"></i>
+                                        ${omega_RenderMatchAlarmBtn(mID, m)}
                                         ${omega_RenderMatchClock(m.dt, m.tm, m.l)}
-                                        <div class="match-teams-main">${m.m}</div>
+                                        <div class="match-teams-main"><span>${m.m}</span>${omega_RenderMatchScoreBadge(m)}</div>
                                         ${omega_RenderMatchStreamActions(mID, m.m, m.l, m.tv, m.nesine)}
                                     </div>
                                 </div>`;
@@ -550,8 +716,9 @@ async function omega_InitializeEngine() {
                                 finalHtmlBuffer += `
                                     <div class="match-row-pro">
                                         <i class="fa-solid fa-star fav-star-box ${isFav?'active':''}" onclick="omega_ToggleFavoriteMatch(event, '${mID}')"></i>
+                                        ${omega_RenderMatchAlarmBtn(mID, m)}
                                         ${omega_RenderMatchClock(m.dt, m.tm, m.l)}
-                                        <div class="match-teams-main">${m.m}</div>
+                                        <div class="match-teams-main"><span>${m.m}</span>${omega_RenderMatchScoreBadge(m)}</div>
                                         ${omega_RenderMatchStreamActions(mID, m.m, m.l, m.tv, m.nesine)}
                                     </div>`;
                             });
@@ -602,8 +769,9 @@ async function omega_InitializeEngine() {
                                 </div>
                                 <div class="match-row-pro" style="padding:12px 20px;">
                                     <i class="fa-solid fa-star fav-star-box ${isFav?'active':''}" onclick="omega_ToggleFavoriteMatch(event, '${mID}')"></i>
+                                    ${omega_RenderMatchAlarmBtn(mID, m)}
                                     ${omega_RenderMatchClock(m.dt, m.tm, m.l)}
-                                    <div class="match-teams-main">${m.m}</div>
+                                    <div class="match-teams-main"><span>${m.m}</span>${omega_RenderMatchScoreBadge(m)}</div>
                                     ${omega_RenderMatchStreamActions(mID, m.m, m.l, m.tv, m.nesine)}
                                 </div>
                             </div>`;
@@ -640,8 +808,9 @@ async function omega_InitializeEngine() {
                             finalHtmlBuffer += `
                                 <div class="match-row-pro">
                                     <i class="fa-solid fa-star fav-star-box ${isFav?'active':''}" onclick="omega_ToggleFavoriteMatch(event, '${mID}')"></i>
+                                    ${omega_RenderMatchAlarmBtn(mID, m)}
                                     ${omega_RenderMatchClock(m.dt, m.tm, m.l)}
-                                    <div class="match-teams-main">${m.m}</div>
+                                    <div class="match-teams-main"><span>${m.m}</span>${omega_RenderMatchScoreBadge(m)}</div>
                                     ${omega_RenderMatchStreamActions(mID, m.m, m.l, m.tv, m.nesine)}
                                 </div>`;
                         });

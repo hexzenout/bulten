@@ -25,7 +25,7 @@
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-  <link rel="stylesheet" href="assets/css/00-base.css?v=v537">
+  <link rel="stylesheet" href="assets/css/00-base.css?v=v540">
   <link rel="stylesheet" href="assets/css/10-route-crypto.css?v=v1403">
   <link rel="stylesheet" href="assets/css/20-module-helpers.css?v=v1397">
   <link rel="stylesheet" href="assets/css/30-finance-core.css?v=v517">
@@ -287,6 +287,11 @@ html.matrika-locked body > *:not(#matrika-gate-overlay) {
                         <div class="mode-row">
                             <button class="btn-mode-supreme active" id="btn-sort-league" onclick="omega_SetSortMode('league')">LİG SIRALI AKIŞ</button>
                             <button class="btn-mode-supreme" id="btn-sort-time" onclick="omega_SetSortMode('time')">SAAT SIRALI AKIŞ</button>
+                            <div class="radar-search-wrap">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="v19-search-input" placeholder="Takım veya lig ara..." oninput="omega_HandleRadarSearch(this.value)">
+                                <button type="button" id="v19-search-clear" onclick="omega_ClearRadarSearch()" title="Temizle" style="display:none;">×</button>
+                            </div>
                         </div>
                     </div>
                     <div id="radar-render-output"></div>
@@ -720,8 +725,8 @@ html.matrika-locked body > *:not(#matrika-gate-overlay) {
     </div>
 
     <!-- V30 modular core scripts -->
-<script src="assets/js/00-omega-core.js?v=v1413"></script>
-<script src="assets/js/10-radar-core.js?v=v1427"></script>
+<script src="assets/js/00-omega-core.js?v=v1414"></script>
+<script src="assets/js/10-radar-core.js?v=v1428"></script>
 <script src="assets/js/20-stream-core.js?v=v1409"></script>
 <script src="assets/js/30-finance-core.js?v=v759"></script>
 <script src="assets/js/40-live-center-core.js?v=v1296"></script>

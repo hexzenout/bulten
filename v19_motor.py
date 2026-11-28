@@ -51,9 +51,9 @@ LIGLER = [
     {"k": "soccer_italy_serie_a", "n": "SERIE A", "t": "futbol", "f": "it", "c": "İTALYA", "vip": 96},
     {"k": "soccer_france_ligue_one", "n": "LIGUE 1", "t": "futbol", "f": "fr", "c": "FRANSA", "vip": 95},
 
-    {"k": "soccer_uefa_champs_league", "n": "CHAMPIONS LEAGUE", "t": "futbol", "f": "eu", "c": "AVRUPA", "vip": 94},
-    {"k": "soccer_uefa_europa_league", "n": "EUROPA LEAGUE", "t": "futbol", "f": "eu", "c": "AVRUPA", "vip": 93},
-    {"k": "soccer_uefa_europa_conference_league", "n": "CONFERENCE LEAGUE", "t": "futbol", "f": "eu", "c": "AVRUPA", "vip": 92},
+    {"k": "soccer_uefa_champs_league", "n": "CHAMPIONS LEAGUE", "t": "futbol", "f": "eu", "c": "UEFA", "vip": 94},
+    {"k": "soccer_uefa_europa_league", "n": "EUROPA LEAGUE", "t": "futbol", "f": "eu", "c": "UEFA", "vip": 93},
+    {"k": "soccer_uefa_europa_conference_league", "n": "CONFERENCE LEAGUE", "t": "futbol", "f": "eu", "c": "UEFA", "vip": 92},
 
     {"k": "soccer_efl_champ", "n": "CHAMPIONSHIP", "t": "futbol", "f": "gb-eng", "c": "İNGİLTERE", "vip": 70},
     {"k": "soccer_netherlands_eredivisie", "n": "EREDIVISIE", "t": "futbol", "f": "nl", "c": "HOLLANDA", "vip": 69},
@@ -318,8 +318,18 @@ class V19Master:
         orig = list(self.results)
         self.results = []
         self.stats = {self.league_name(lig): 0 for lig in LIGLER}
+        uefa_rename = {
+            "AVRUPA - CHAMPIONS LEAGUE": "UEFA - CHAMPIONS LEAGUE",
+            "AVRUPA - EUROPA LEAGUE": "UEFA - EUROPA LEAGUE",
+            "AVRUPA - CONFERENCE LEAGUE": "UEFA - CONFERENCE LEAGUE",
+        }
+        non_uefa_clubs = ("zamalek", "esperance", "pyramids", "berkane", "petro atl", "al hilal", "colombe", "horoya", "wiliete", "club africain", "maghrib", "nouadhibou")
         for item in orig:
+            if item.get("l") in uefa_rename:
+                item["l"] = uefa_rename[item["l"]]
             m_low = str(item.get("m") or "").lower()
+            if item.get("l") == "UEFA - CHAMPIONS LEAGUE" and any(c in m_low for c in non_uefa_clubs):
+                continue
             if any(bad in m_low for bad in ("özel bahis", "haftalık bahis", "şampiyon", "gol kralı")):
                 continue
             if item.get("l") not in ("TÜRKİYE - KBSL", "AMERİKA - WNBA"):
@@ -381,10 +391,10 @@ class V19Master:
             ("arjantin profesyonel", "ARJANTİN - ARGENTINA PRIMERA", 1),
             ("abd mls", "AMERİKA - MLS", 1),
             ("abd major lig", "AMERİKA - MLS", 1),
-            ("uefa şampiyonlar ligi", "AVRUPA - CHAMPIONS LEAGUE", 1),
-            ("uefa avrupa ligi", "AVRUPA - EUROPA LEAGUE", 1),
-            ("uefa konferans ligi", "AVRUPA - CONFERENCE LEAGUE", 1),
-            ("avrupa konferans ligi", "AVRUPA - CONFERENCE LEAGUE", 1),
+            ("uefa şampiyonlar ligi", "UEFA - CHAMPIONS LEAGUE", 1),
+            ("uefa avrupa ligi", "UEFA - EUROPA LEAGUE", 1),
+            ("uefa konferans ligi", "UEFA - CONFERENCE LEAGUE", 1),
+            ("avrupa konferans ligi", "UEFA - CONFERENCE LEAGUE", 1),
             ("nba", "AMERİKA - NBA", 2),
             ("abd kolej basketbol", "AMERİKA - NCAA", 2),
             ("euroleague", "AVRUPA - EUROLEAGUE", 2),
@@ -473,10 +483,10 @@ class V19Master:
             ("arjantin primera", "ARJANTİN - ARGENTINA PRIMERA", 1),
             ("arjantin profesyonel", "ARJANTİN - ARGENTINA PRIMERA", 1),
             ("abd mls", "AMERİKA - MLS", 1),
-            ("uefa şampiyonlar ligi", "AVRUPA - CHAMPIONS LEAGUE", 1),
-            ("uefa avrupa ligi", "AVRUPA - EUROPA LEAGUE", 1),
-            ("uefa konferans ligi", "AVRUPA - CONFERENCE LEAGUE", 1),
-            ("avrupa konferans ligi", "AVRUPA - CONFERENCE LEAGUE", 1),
+            ("uefa şampiyonlar ligi", "UEFA - CHAMPIONS LEAGUE", 1),
+            ("uefa avrupa ligi", "UEFA - EUROPA LEAGUE", 1),
+            ("uefa konferans ligi", "UEFA - CONFERENCE LEAGUE", 1),
+            ("avrupa konferans ligi", "UEFA - CONFERENCE LEAGUE", 1),
             ("abd amerika basketbol", "AMERİKA - NBA", 2),
             ("abd kolej basketbol", "AMERİKA - NCAA", 2),
             ("euroleague", "AVRUPA - EUROLEAGUE", 2),
@@ -539,9 +549,9 @@ class V19Master:
             ("ALMANYA - BUNDESLIGA", "https://site.api.espn.com/apis/site/v2/sports/soccer/ger.1/scoreboard"),
             ("İTALYA - SERIE A", "https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/scoreboard"),
             ("FRANSA - LIGUE 1", "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard"),
-            ("AVRUPA - CHAMPIONS LEAGUE", "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard"),
-            ("AVRUPA - EUROPA LEAGUE", "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.europa/scoreboard"),
-            ("AVRUPA - CONFERENCE LEAGUE", "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.europa.conf/scoreboard"),
+            ("UEFA - CHAMPIONS LEAGUE", "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard"),
+            ("UEFA - EUROPA LEAGUE", "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.europa/scoreboard"),
+            ("UEFA - CONFERENCE LEAGUE", "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.europa.conf/scoreboard"),
             ("AMERİKA - NBA", "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"),
             ("AMERİKA - NCAA", "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard"),
             ("AVUSTRALYA - NBL", "https://site.api.espn.com/apis/site/v2/sports/basketball/nbl/scoreboard"),
@@ -597,9 +607,9 @@ class V19Master:
             (1, "argentina: liga profesional"): "ARJANTİN - ARGENTINA PRIMERA",
             (1, "argentina: torneo betano"): "ARJANTİN - ARGENTINA PRIMERA",
             (1, "usa: mls"): "AMERİKA - MLS",
-            (1, "europe: champions league"): "AVRUPA - CHAMPIONS LEAGUE",
-            (1, "europe: europa league"): "AVRUPA - EUROPA LEAGUE",
-            (1, "europe: conference league"): "AVRUPA - CONFERENCE LEAGUE",
+            (1, "europe: champions league"): "UEFA - CHAMPIONS LEAGUE",
+            (1, "europe: europa league"): "UEFA - EUROPA LEAGUE",
+            (1, "europe: conference league"): "UEFA - CONFERENCE LEAGUE",
             (3, "usa: nba"): "AMERİKA - NBA",
             (3, "usa: wnba"): "AMERİKA - WNBA",
             (3, "usa: ncaa"): "AMERİKA - NCAA",
@@ -803,9 +813,10 @@ class V19Master:
         except Exception as e:
             self.log(f"SPOREKRANI HATASI | {e}")
 
-        # 0b. Flashscore official TV broadcast feed (Football + Basketball, today + next 4 days)
+        # 0b. Flashscore official TV broadcast feed + today's live/final scores (Football + Basketball)
         flashscore_tur_tv = []
         flashscore_foreign_tv = []
+        flashscore_scores = []
         try:
             fs_headers = dict(headers)
             fs_headers["x-fsign"] = "SW9D1eZo"
@@ -814,36 +825,60 @@ class V19Master:
                 "dazn", "canal+", "disney+", "fiba tv", "euroleague tv",
                 "cbs", "nbc", "abc", "movistar", "sport tv", "arena sport"
             )
+            now_unix = int(time.time())
+
+            def parse_fs_min(sport_id, ac, ao):
+                if ac in ("3", "10", "11"):
+                    return "MS"
+                if ac == "38":
+                    return "İY"
+                if sport_id == 3:
+                    return {"22": "1Ç", "23": "2Ç", "24": "3Ç", "25": "4Ç", "26": "UZ", "46": "UZ"}.get(ac, "CANLI")
+                ao_i = int(ao) if str(ao or "").isdigit() else 0
+                if ac == "12":
+                    return f"{max(1, min(45, (now_unix - ao_i) // 60 + 1))}'" if ao_i > 0 else "1Y"
+                if ac == "13":
+                    return f"{max(46, min(90, (now_unix - ao_i) // 60 + 46))}'" if ao_i > 0 else "2Y"
+                if ac in ("46", "47"):
+                    return "UZ"
+                return "CANLI"
 
             def fetch_fs_day(sport_day):
                 sport_id, day_off = sport_day
                 t_kind = "futbol" if sport_id == 1 else "basketbol"
                 url = f"https://global.flashscore.ninja/2/x/feed/f_{sport_id}_{day_off}_3_en_1"
-                tur_out, for_out = [], []
+                tur_out, for_out, sc_out = [], [], []
                 try:
                     fr = requests.get(url, headers=fs_headers, timeout=10)
                     if fr.status_code != 200 or len(fr.text) < 20:
-                        return tur_out, for_out
+                        return tur_out, for_out, sc_out
                     for blk in fr.text.split("~AA÷")[1:]:
                         flds = {}
                         for part in blk.split("¬"):
                             if "÷" in part:
                                 k, v = part.split("÷", 1)
                                 flds[k] = v
-                        al_raw = flds.get("AL")
-                        if not al_raw:
-                            continue
                         home_n = flds.get("AE", "").strip()
                         away_n = flds.get("AF", "").strip()
-                        ad_ts = flds.get("AD", "")
                         if not home_n or not away_n:
                             continue
+                        ad_ts = flds.get("AD", "")
                         dt_s = ""
                         tm_s = ""
                         if ad_ts.isdigit():
                             dt_tr = datetime.datetime.fromtimestamp(int(ad_ts), tz=timezone.utc) + timedelta(hours=TR_TIME_OFFSET)
                             dt_s = dt_tr.strftime("%Y-%m-%d")
                             tm_s = dt_tr.strftime("%H:%M")
+                        if day_off == 0 and flds.get("AB") in ("2", "3") and flds.get("AG") is not None and flds.get("AH") is not None:
+                            st_val = "live" if flds.get("AB") == "2" else "ft"
+                            mn_val = "MS" if st_val == "ft" else parse_fs_min(sport_id, flds.get("AC", ""), flds.get("AO", ""))
+                            sc_out.append({
+                                "t": t_kind, "home": home_n, "away": away_n, "dt": dt_s,
+                                "sc": f"{flds.get('AG')} - {flds.get('AH')}", "st": st_val, "mn": mn_val
+                            })
+                        al_raw = flds.get("AL")
+                        if not al_raw:
+                            continue
                         try:
                             tv_list = (json.loads(al_raw).get("1") or [])
                         except Exception:
@@ -887,14 +922,15 @@ class V19Master:
                                 })
                 except Exception:
                     pass
-                return tur_out, for_out
+                return tur_out, for_out, sc_out
 
             fs_pairs = [(sp, d) for sp in (1, 3) for d in range(5)]
             with ThreadPoolExecutor(max_workers=6) as pool:
-                for tur_res, for_res in pool.map(fetch_fs_day, fs_pairs):
+                for tur_res, for_res, sc_res in pool.map(fetch_fs_day, fs_pairs):
                     flashscore_tur_tv.extend(tur_res)
                     flashscore_foreign_tv.extend(for_res)
-            self.log(f"FLASHSCORE TV | TR: {len(flashscore_tur_tv)} | Yabancı: {len(flashscore_foreign_tv)}")
+                    flashscore_scores.extend(sc_res)
+            self.log(f"FLASHSCORE TV | TR: {len(flashscore_tur_tv)} | Yabancı: {len(flashscore_foreign_tv)} | Skor: {len(flashscore_scores)}")
         except Exception as e:
             self.log(f"FLASHSCORE TV HATASI | {e}")
 
@@ -1146,6 +1182,17 @@ class V19Master:
                 item["nesine"] = 1
             elif "nesine" in item:
                 del item["nesine"]
+
+            # Live/Final score attachment from Flashscore today feed
+            if flashscore_scores and item_dt == self.tr_now().strftime("%Y-%m-%d"):
+                for fs_sc in flashscore_scores:
+                    if fs_sc["t"] != item_t:
+                        continue
+                    if self._match_pair_fuzzy(item_m, fs_sc["home"], fs_sc["away"], lig_name=lig_str):
+                        item["sc"] = fs_sc["sc"]
+                        item["st"] = fs_sc["st"]
+                        item["mn"] = fs_sc["mn"]
+                        break
 
     def run(self):
         self.log("V19 RADAR MOTOR BAŞLADI")
