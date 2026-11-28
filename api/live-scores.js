@@ -68,9 +68,55 @@ export default async function handler(req, res) {
     return out;
   }
 
+  async function fetchEspnNba() {
+    const out = [];
+    try {
+      const r = await fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard", { headers });
+      if (!r.ok) return out;
+      const d = await r.json();
+      const events = Array.isArray(d?.events) ? d.events : [];
+      for (const ev of events) {
+        const comp = ev?.competitions?.[0];
+        if (!comp) continue;
+        const stObj = comp.status || {};
+        const state = stObj?.type?.state; // "pre" | "in" | "post"
+        if (state !== "in" && state !== "post") continue;
+        const cs = Array.isArray(comp.competitors) ? comp.competitors : [];
+        const home = cs.find(c => c.homeAway === "home") || cs[0];
+        const away = cs.find(c => c.homeAway === "away") || cs[1];
+        if (!home || !away) continue;
+        const hName = home?.team?.displayName || "";
+        const aName = away?.team?.displayName || "";
+        if (!hName || !aName) continue;
+        const st = state === "in" ? "live" : "ft";
+        let mn = "MS";
+        if (st === "live") {
+          const desc = String(stObj?.type?.description || "").toLowerCase();
+          const period = Number(stObj?.period || 0);
+          const clock = String(stObj?.displayClock || "").trim();
+          if (desc.includes("halftime")) mn = "İY";
+          else if (period >= 1 && period <= 4) mn = clock ? `${period}Ç ${clock}` : `${period}Ç`;
+          else if (period > 4) mn = clock ? `UZ ${clock}` : "UZ";
+          else mn = "CANLI";
+        }
+        out.push({
+          t: "basketbol",
+          h: hName,
+          a: aName,
+          hs: String(home.score ?? "0"),
+          as: String(away.score ?? "0"),
+          st,
+          mn,
+        });
+      }
+    } catch (_) {}
+    return out;
+  }
+
   try {
-    const [fb, bk] = await Promise.all([fetchSport(1), fetchSport(3)]);
-    return res.status(200).json({ ok: true, ts: Date.now(), scores: [...fb, ...bk] });
+    const [fb, bk, nba] = await Promise.all([fetchSport(1), fetchSport(3), fetchEspnNba()]);
+    // ESPN NBA comes first so live NBA scores & exact quarter clock override slower Flashscore NBA entries
+    return res.status(200).json({ ok: true, ts: Date.now(), scores: [...nba, ...fb, ...bk] });
   } catch (err) {
     return res.status(500).json({ ok: false, error: String(err?.message || err), scores: [] });
   }
