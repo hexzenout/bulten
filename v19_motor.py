@@ -10,6 +10,7 @@ except ImportError:
         def __init__(self, status, body):
             self.status_code = status
             self._body = body
+            self.text = body
         def json(self):
             return json.loads(self._body)
     class _ShimReq:
@@ -262,13 +263,23 @@ class V19Master:
         return True
 
     def _norm_team_tokens(self, name):
-        s = str(name or "").lower()
-        for a, b in (("ğ", "g"), ("ü", "u"), ("ş", "s"), ("ı", "i"), ("ö", "o"), ("ç", "c"), ("İ", "i")):
+        import unicodedata
+        s = str(name or "").replace("İ", "i").replace("ı", "i").lower()
+        for a, b in (("ğ", "g"), ("ü", "u"), ("ş", "s"), ("ö", "o"), ("ç", "c")):
             s = s.replace(a, b)
+        s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode("ascii")
         out = []
         stop = {"sk", "fk", "fc", "bc", "sc", "ac", "as", "cf", "cd", "club", "sportif", "faaliyetler", "belediye", "belediyesi", "bld", "spor", "basketbol", "basketball", "k", "vs", "de", "la", "el"}
+        aliases = {
+            "man": "manchester", "utd": "united", "atl": "atletico", "atletico": "atletico",
+            "wolves": "wolverhampton", "spurs": "tottenham", "kopenhag": "kobenhavn",
+            "munih": "munich", "bayern": "bayern", "psg": "paris", "inter": "internazionale",
+            "gladbach": "monchengladbach", "brentford": "brentford", "leeds": "leeds",
+            "ipswich": "ipswich", "villa": "villa", "alaves": "alaves", "malaga": "malaga"
+        }
         cleaned = "".join(ch if ch.isalnum() else " " for ch in s)
         for tok in cleaned.split():
+            tok = aliases.get(tok, tok)
             if len(tok) >= 3 and tok not in stop:
                 out.append(tok)
         return set(out)
@@ -309,6 +320,9 @@ class V19Master:
             m_low = str(item.get("m") or "").lower()
             if any(bad in m_low for bad in ("özel bahis", "haftalık bahis", "şampiyon", "gol kralı")):
                 continue
+            if item.get("l") not in ("TÜRKİYE - KBSL", "AMERİKA - WNBA"):
+                if any(w in m_low for w in ("(k)", "(w)", "kadın", "women")):
+                    continue
             parts = str(item.get("m") or "").split(" - ", 1)
             if len(parts) == 2 and self.is_duplicate_in_results(item.get("l"), parts[0], parts[1], item.get("dt"), item.get("tm")):
                 continue
@@ -320,17 +334,20 @@ class V19Master:
     def supplement_from_iddaa_and_espn(self):
         lig_by_name = {self.league_name(l): l for l in LIGLER}
 
-        def add_match(lig_name, home, away, dt_str, tm_str):
+        def add_match(lig_name, home, away, dt_str, tm_str, is_nesine=False):
             lig = lig_by_name.get(lig_name)
             if not lig or not home or not away:
                 return
             joined = f"{home} {away}".lower()
             if any(bad in joined for bad in ("özel bahis", "haftalık bahis", "şampiyon", "gol kralı")):
                 return
+            if lig_name not in ("TÜRKİYE - KBSL", "AMERİKA - WNBA"):
+                if any(w in joined for w in ("(k)", "(w)", "kadın", "women")):
+                    return
             if self.is_duplicate_in_results(lig_name, home, away, dt_str, tm_str):
                 return
             title = f"{home} - {away}"
-            self.results.append({
+            entry = {
                 "t": lig["t"],
                 "l": lig_name,
                 "f": lig["f"],
@@ -338,7 +355,10 @@ class V19Master:
                 "dt": dt_str,
                 "tm": tm_str,
                 "vip": lig["vip"],
-            })
+            }
+            if is_nesine:
+                entry["nesine"] = 1
+            self.results.append(entry)
             self.stats[lig_name] = self.stats.get(lig_name, 0) + 1
 
         # 0. Nesine official full bulletin (zero-key, quota-free, fastest & widest TR+Global coverage)
@@ -354,12 +374,15 @@ class V19Master:
             ("hollanda eredivisie", "HOLLANDA - EREDIVISIE", 1),
             ("portekiz", "PORTEKİZ - PRIMEIRA LIGA", 1),
             ("brezilya serie a", "BREZİLYA - BRAZIL SERIE A", 1),
-            ("arjantin", "ARJANTİN - ARGENTINA PRIMERA", 1),
+            ("arjantin premier", "ARJANTİN - ARGENTINA PRIMERA", 1),
+            ("arjantin primera", "ARJANTİN - ARGENTINA PRIMERA", 1),
+            ("arjantin profesyonel", "ARJANTİN - ARGENTINA PRIMERA", 1),
             ("abd mls", "AMERİKA - MLS", 1),
             ("abd major lig", "AMERİKA - MLS", 1),
-            ("şampiyonlar ligi", "AVRUPA - CHAMPIONS LEAGUE", 1),
-            ("avrupa ligi", "AVRUPA - EUROPA LEAGUE", 1),
-            ("konferans ligi", "AVRUPA - CONFERENCE LEAGUE", 1),
+            ("uefa şampiyonlar ligi", "AVRUPA - CHAMPIONS LEAGUE", 1),
+            ("uefa avrupa ligi", "AVRUPA - EUROPA LEAGUE", 1),
+            ("uefa konferans ligi", "AVRUPA - CONFERENCE LEAGUE", 1),
+            ("avrupa konferans ligi", "AVRUPA - CONFERENCE LEAGUE", 1),
             ("nba", "AMERİKA - NBA", 2),
             ("abd kolej basketbol", "AMERİKA - NCAA", 2),
             ("euroleague", "AVRUPA - EUROLEAGUE", 2),
@@ -388,9 +411,31 @@ class V19Master:
         try:
             nr = requests.get("https://cdnbulten.nesine.com/api/bulten/getprebultenfull", headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
             if nr.status_code == 200:
-                sg = nr.json().get("sg") or {}
+                nj = nr.json()
+                sg = nj.get("sg") or {}
+                nsn = nj.get("nsn") or {}
+                bc_ids = set()
+                for bc in (nsn.get("nsnBroadcasts") or []):
+                    if bc.get("W") or bc.get("M"):
+                        if bc.get("E") is not None:
+                            bc_ids.add(bc.get("E"))
+                        if bc.get("NID") is not None:
+                            bc_ids.add(bc.get("NID"))
                 lmap = {x.get("LID"): x.get("N", "") for x in (sg.get("LA") or [])}
+                self.nesine_stream_events = []
                 for ev in (sg.get("EA") or []):
+                    d_raw = str(ev.get("D") or "")
+                    t_raw = str(ev.get("T") or "00:00")
+                    parts = d_raw.split(".")
+                    dt_str = f"{parts[2]}-{parts[1].zfill(2)}-{parts[0].zfill(2)}" if len(parts) == 3 else ""
+                    is_nesine_stream = (ev.get("C") in bc_ids or ev.get("NID") in bc_ids)
+                    if is_nesine_stream:
+                        self.nesine_stream_events.append({
+                            "home": ev.get("HN", ""),
+                            "away": ev.get("AN", ""),
+                            "dt": dt_str,
+                            "tm": t_raw
+                        })
                     ev_type = ev.get("TYPE")
                     if ev_type not in (1, 2):
                         continue
@@ -403,15 +448,9 @@ class V19Master:
                         if ev_type == expected_st and needle in clow:
                             target_lig = lig_name
                             break
-                    if not target_lig:
+                    if not target_lig or not dt_str:
                         continue
-                    d_raw = str(ev.get("D") or "")
-                    t_raw = str(ev.get("T") or "00:00")
-                    parts = d_raw.split(".")
-                    if len(parts) != 3:
-                        continue
-                    dt_str = f"{parts[2]}-{parts[1].zfill(2)}-{parts[0].zfill(2)}"
-                    add_match(target_lig, ev.get("HN", ""), ev.get("AN", ""), dt_str, t_raw)
+                    add_match(target_lig, ev.get("HN", ""), ev.get("AN", ""), dt_str, t_raw, is_nesine=is_nesine_stream)
         except Exception as e:
             self.log(f"NESINE FALLBACK HATASI | {e}")
 
@@ -428,11 +467,14 @@ class V19Master:
             ("hollanda eredivisie", "HOLLANDA - EREDIVISIE", 1),
             ("portekiz", "PORTEKİZ - PRIMEIRA LIGA", 1),
             ("brezilya serie a", "BREZİLYA - BRAZIL SERIE A", 1),
-            ("arjantin", "ARJANTİN - ARGENTINA PRIMERA", 1),
+            ("arjantin premier", "ARJANTİN - ARGENTINA PRIMERA", 1),
+            ("arjantin primera", "ARJANTİN - ARGENTINA PRIMERA", 1),
+            ("arjantin profesyonel", "ARJANTİN - ARGENTINA PRIMERA", 1),
             ("abd mls", "AMERİKA - MLS", 1),
-            ("şampiyonlar ligi", "AVRUPA - CHAMPIONS LEAGUE", 1),
-            ("avrupa ligi", "AVRUPA - EUROPA LEAGUE", 1),
-            ("konferans ligi", "AVRUPA - CONFERENCE LEAGUE", 1),
+            ("uefa şampiyonlar ligi", "AVRUPA - CHAMPIONS LEAGUE", 1),
+            ("uefa avrupa ligi", "AVRUPA - EUROPA LEAGUE", 1),
+            ("uefa konferans ligi", "AVRUPA - CONFERENCE LEAGUE", 1),
+            ("avrupa konferans ligi", "AVRUPA - CONFERENCE LEAGUE", 1),
             ("abd amerika basketbol", "AMERİKA - NBA", 2),
             ("abd kolej basketbol", "AMERİKA - NCAA", 2),
             ("euroleague", "AVRUPA - EUROLEAGUE", 2),
@@ -486,7 +528,8 @@ class V19Master:
         except Exception as e:
             self.log(f"IDDAA FALLBACK HATASI | {e}")
 
-        # 2. ESPN public scoreboard fallback (zero-key, quota-free)
+        # 2. ESPN public scoreboard fallback (zero-key, quota-free) + foreign broadcast collector
+        self.espn_broadcasts = []
         ESPN_FALLBACKS = [
             ("TÜRKİYE - SÜPER LİG", "https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/scoreboard"),
             ("İNGİLTERE - PREMIER LEAGUE", "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard"),
@@ -503,8 +546,6 @@ class V19Master:
             ("AMERİKA - WNBA", "https://site.api.espn.com/apis/site/v2/sports/basketball/wnba/scoreboard"),
         ]
         for lig_name, url in ESPN_FALLBACKS:
-            if self.stats.get(lig_name, 0) > 0:
-                continue
             try:
                 r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
                 if r.status_code != 200:
@@ -519,9 +560,514 @@ class V19Master:
                         continue
                     dt_utc = datetime.fromisoformat(date_iso.replace("Z", "+00:00"))
                     dt_tr = dt_utc + timedelta(hours=TR_TIME_OFFSET)
-                    add_match(lig_name, home, away, dt_tr.strftime("%Y-%m-%d"), dt_tr.strftime("%H:%M"))
+                    dt_s = dt_tr.strftime("%Y-%m-%d")
+                    bcs = comp.get("broadcasts") or []
+                    bc_names = []
+                    for b in bcs:
+                        for nm in (b.get("names") or []):
+                            if nm and nm not in bc_names:
+                                bc_names.append(nm)
+                    if bc_names:
+                        self.espn_broadcasts.append({
+                            "home": home, "away": away, "dt": dt_s, "tv": bc_names[0]
+                        })
+                    if self.stats.get(lig_name, 0) == 0:
+                        add_match(lig_name, home, away, dt_s, dt_tr.strftime("%H:%M"))
             except Exception as e:
                 self.log(f"ESPN FALLBACK HATASI | {lig_name} | {e}")
+
+    def _is_youth_or_women_text(self, txt):
+        low = f" {str(txt or '').lower()} "
+        youth_markers = (" u19", " u20", " u21", " u23", " u18", " u17", " (u19)", " (u21)", " (u23)", " b ", " ii ", " rezerv", " paf ", " youth", " gelişim")
+        women_markers = (" (k)", " (w)", " kadın", " kadin", " women", " bayan", " kbsl", " wnba")
+        is_youth = any(m in low for m in youth_markers)
+        is_women = any(m in low for m in women_markers)
+        return is_youth, is_women
+
+    def _normalize_tv_name(self, raw_name):
+        s = str(raw_name or "").strip()
+        if not s:
+            return ""
+        low = s.lower()
+        blocked = (
+            "yayın yok", "yayin yok", "yarıştayız", "yaristayiz", "gt world", "yaay",
+            "fb tv", "fbtv", "gs tv", "gstv", "bjk tv", "bjktv", "ts tv", "tstv",
+            "radyo", "radio", "digiturk", "d-smart", "idman tv", "idmantv", "cbc sport"
+        )
+        if any(b in low for b in blocked):
+            return ""
+        # Canonical Turkish & global channel names
+        if "bein sports haber" in low:
+            return "beIN Sports Haber"
+        if "bein sports max 1" in low:
+            return "beIN Sports Max 1"
+        if "bein sports max 2" in low:
+            return "beIN Sports Max 2"
+        if "bein connect" in low:
+            return "beIN Connect"
+        for n in ("1", "2", "3", "4", "5"):
+            if f"bein sports {n}" in low:
+                return f"beIN Sports {n}"
+        if "s sport plus" in low:
+            return "S Sport Plus"
+        if "s sport 2" in low:
+            return "S Sport 2"
+        if low in ("s sport", "s sport 1"):
+            return "S Sport"
+        if "trt spor yıldız" in low or "trt spor yildiz" in low:
+            return "TRT Spor Yıldız"
+        if "trt spor" in low:
+            return "TRT Spor"
+        if "trt avaz" in low:
+            return "TRT Avaz"
+        if "trt türk" in low or "trt turk" in low:
+            return "TRT Türk"
+        if low in ("trt 1", "trt1"):
+            return "TRT 1"
+        if "ht spor" in low:
+            return "HT Spor"
+        if "a spor" in low or "aspor" in low:
+            return "A Spor"
+        if low == "atv":
+            return "ATV"
+        if "tv8,5" in low or "tv8.5" in low or "tv 8.5" in low:
+            return "TV8.5"
+        if "tbf tv" in low:
+            return "TBF TV Youtube"
+        if "spor smart" in low or "smart spor" in low:
+            if "2" in low:
+                return "Spor Smart 2"
+            return "Spor Smart"
+        if "tivibu spor" in low:
+            for n in ("1", "2", "3", "4"):
+                if n in low:
+                    return f"Tivibu Spor {n}"
+            return "Tivibu Spor"
+        if "exxen" in low:
+            return "Exxen"
+        if "tabii" in low:
+            return "Tabii Spor"
+        if "prime video" in low:
+            return "Prime Video"
+        if "idman tv" in low:
+            return "Idman TV"
+        if "cbc sport" in low:
+            return "CBC Sport"
+        return s
+
+    def _match_pair_fuzzy(self, m_title, h2, a2, lig_name="", extra_txt=""):
+        parts = str(m_title or "").split(" - ", 1)
+        if len(parts) != 2:
+            return False
+        iy, iw = self._is_youth_or_women_text(f"{lig_name} {m_title}")
+        cy, cw = self._is_youth_or_women_text(f"{h2} {a2} {extra_txt}")
+        if iy != cy or (not iw and cw):
+            return False
+        h1, a1 = self._norm_team_tokens(parts[0]), self._norm_team_tokens(parts[1])
+        ht, at = self._norm_team_tokens(h2), self._norm_team_tokens(a2)
+        if not h1 or not a1 or not ht or not at:
+            return False
+        hm = bool(h1 & ht) or any(x in y or y in x for x in h1 for y in ht if len(x) >= 5 and len(y) >= 5)
+        am = bool(a1 & at) or any(x in y or y in x for x in a1 for y in at if len(x) >= 5 and len(y) >= 5)
+        return hm and am
+
+    def enrich_tv_channels(self):
+        import re as _re
+        import datetime
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"}
+
+        # 0. sporekrani.com - Full Turkish sports TV schedule (Süper Lig, 1. Lig, Premier, La Liga, Serie A, BSL, KBSL, NBA, etc.)
+        sporekrani_matches = []
+        try:
+            today = datetime.date.today()
+            dates = [(today + datetime.timedelta(days=i)).strftime("%Y-%m-%d") for i in range(4)]
+            for d_str in dates:
+                url = f"https://www.sporekrani.com/home/day/{d_str}" if d_str != today.strftime("%Y-%m-%d") else "https://www.sporekrani.com/"
+                try:
+                    r = requests.get(url, headers=headers, timeout=8)
+                    if r.status_code != 200:
+                        continue
+                    idx = r.text.find("window.__INITIAL_STATE__=")
+                    if idx == -1:
+                        continue
+                    start_idx = idx + len("window.__INITIAL_STATE__=")
+                    end_idx = r.text.find(";document.currentScript", start_idx)
+                    raw = r.text[start_idx:end_idx].strip()
+                    if raw.endswith(";"):
+                        raw = raw[:-1]
+                    common = json.loads(raw).get("common", {})
+                    channels = common.get("eventChannels", {})
+                    rows = common.get("eventRows", [])
+                    for row in rows:
+                        if row.get("sport_name") in ("Futbol", "Basketbol"):
+                            ch_ids = row.get("channels", [])
+                            ch_names = []
+                            for cid in ch_ids:
+                                nm = self._normalize_tv_name(channels.get(str(cid), {}).get("name", ""))
+                                if nm and nm not in ch_names:
+                                    ch_names.append(nm)
+                            if not ch_names:
+                                continue
+                            dt_val = str(row.get("date_time", ""))
+                            row_title = str(row.get("name") or "")
+                            h_name = row.get("home_name") or (row_title.split(" - ")[0] if " - " in row_title else "")
+                            a_name = row.get("away_name") or (row_title.split(" - ")[1] if " - " in row_title else "")
+                            comp_txt = f"{row.get('tournament_name', '')} {row_title}"
+                            sporekrani_matches.append({
+                                "t": "futbol" if row.get("sport_name") == "Futbol" else "basketbol",
+                                "home": h_name,
+                                "away": a_name,
+                                "extra": comp_txt,
+                                "dt": dt_val[:10],
+                                "tm": dt_val[11:16],
+                                "tvs": ch_names[:4]
+                            })
+                except Exception:
+                    pass
+        except Exception as e:
+            self.log(f"SPOREKRANI HATASI | {e}")
+
+        # 0b. Flashscore official TV broadcast feed (Football + Basketball, today + next 4 days)
+        flashscore_tur_tv = []
+        flashscore_foreign_tv = []
+        try:
+            fs_headers = dict(headers)
+            fs_headers["x-fsign"] = "SW9D1eZo"
+            preferred_foreign = (
+                "prime video", "espn", "nba tv", "tnt sports", "sky sports",
+                "dazn", "canal+", "disney+", "fiba tv", "euroleague tv",
+                "cbs", "nbc", "abc", "movistar", "sport tv", "arena sport"
+            )
+
+            def fetch_fs_day(sport_day):
+                sport_id, day_off = sport_day
+                t_kind = "futbol" if sport_id == 1 else "basketbol"
+                url = f"https://global.flashscore.ninja/2/x/feed/f_{sport_id}_{day_off}_3_en_1"
+                tur_out, for_out = [], []
+                try:
+                    fr = requests.get(url, headers=fs_headers, timeout=10)
+                    if fr.status_code != 200 or len(fr.text) < 20:
+                        return tur_out, for_out
+                    for blk in fr.text.split("~AA÷")[1:]:
+                        flds = {}
+                        for part in blk.split("¬"):
+                            if "÷" in part:
+                                k, v = part.split("÷", 1)
+                                flds[k] = v
+                        al_raw = flds.get("AL")
+                        if not al_raw:
+                            continue
+                        home_n = flds.get("AE", "").strip()
+                        away_n = flds.get("AF", "").strip()
+                        ad_ts = flds.get("AD", "")
+                        if not home_n or not away_n:
+                            continue
+                        dt_s = ""
+                        tm_s = ""
+                        if ad_ts.isdigit():
+                            dt_tr = datetime.datetime.fromtimestamp(int(ad_ts), tz=timezone.utc) + timedelta(hours=TR_TIME_OFFSET)
+                            dt_s = dt_tr.strftime("%Y-%m-%d")
+                            tm_s = dt_tr.strftime("%H:%M")
+                        try:
+                            tv_list = (json.loads(al_raw).get("1") or [])
+                        except Exception:
+                            continue
+                        if not tv_list:
+                            continue
+                        tur_names = []
+                        for_names = []
+                        for entry in tv_list:
+                            bn = str(entry.get("BN") or "").strip()
+                            if not bn:
+                                continue
+                            if "(Tur)" in bn:
+                                clean = self._normalize_tv_name(_re.sub(r"\s*\(Tur\)\s*", "", bn).strip())
+                                if clean and clean not in tur_names:
+                                    tur_names.append(clean)
+                            else:
+                                if bn not in for_names:
+                                    for_names.append(bn)
+                        if tur_names:
+                            tur_out.append({
+                                "t": t_kind, "home": home_n, "away": away_n,
+                                "dt": dt_s, "tm": tm_s, "tvs": tur_names[:4]
+                            })
+                        elif for_names:
+                            chosen = ""
+                            for pref in preferred_foreign:
+                                for cand in for_names:
+                                    if pref in cand.lower():
+                                        chosen = cand
+                                        break
+                                if chosen:
+                                    break
+                            if not chosen:
+                                chosen = for_names[0]
+                            chosen_clean = self._normalize_tv_name(_re.sub(r"\s*\([A-Za-z]{2,4}\)\s*$", "", chosen).strip())
+                            if chosen_clean:
+                                for_out.append({
+                                    "t": t_kind, "home": home_n, "away": away_n,
+                                    "dt": dt_s, "tm": tm_s, "tv": chosen_clean
+                                })
+                except Exception:
+                    pass
+                return tur_out, for_out
+
+            fs_pairs = [(sp, d) for sp in (1, 3) for d in range(5)]
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                for tur_res, for_res in pool.map(fetch_fs_day, fs_pairs):
+                    flashscore_tur_tv.extend(tur_res)
+                    flashscore_foreign_tv.extend(for_res)
+            self.log(f"FLASHSCORE TV | TR: {len(flashscore_tur_tv)} | Yabancı: {len(flashscore_foreign_tv)}")
+        except Exception as e:
+            self.log(f"FLASHSCORE TV HATASI | {e}")
+
+        # 1. Mackolik Program + Match/Default.aspx "Tv Yayını"
+        mackolik_tv_by_idx = {}
+        try:
+            pr = requests.get("https://arsiv.mackolik.com/Program/Program.aspx?st=1", headers=headers, timeout=12)
+            if pr.status_code == 200:
+                rows = _re.findall(r"popTeam\(\d+\)[^>]*>(.*?)<.*?popMatch\((\d+),.*?popTeam\(\d+\)[^>]*>(.*?)<", pr.text, _re.S)
+                mk_rows = [
+                    (_re.sub(r"<[^>]+>", "", h).strip(), mid, _re.sub(r"<[^>]+>", "", a).strip())
+                    for h, mid, a in rows
+                ]
+                tasks = {}
+                for idx, item in enumerate(self.results):
+                    if item.get("t") != "futbol":
+                        continue
+                    for hs, mid, as_ in mk_rows:
+                        if self._match_pair_fuzzy(item.get("m"), hs, as_):
+                            tasks[idx] = mid
+                            break
+
+                def fetch_mk_tv(idx_mid):
+                    idx, mid = idx_mid
+                    try:
+                        mr = requests.get(f"https://arsiv.mackolik.com/Match/Default.aspx?id={mid}", headers=headers, timeout=7)
+                        if mr.status_code != 200:
+                            return idx, ""
+                        m = _re.search(r'title="Tv Yayını"[^>]*>(.*?)</div>', mr.text, _re.S | _re.I)
+                        if not m:
+                            return idx, ""
+                        raw_tv = _re.sub(r"\s+", " ", _re.sub(r"<[^>]+>|&nbsp;", " ", m.group(1))).strip()
+                        return idx, raw_tv
+                    except Exception:
+                        return idx, ""
+
+                with ThreadPoolExecutor(max_workers=16) as pool:
+                    sorted_pairs = sorted(tasks.items(), key=lambda kv: self.results[kv[0]].get("dt", "9999"))
+                    futs = [pool.submit(fetch_mk_tv, pair) for pair in sorted_pairs[:200]]
+                    for fut in as_completed(futs):
+                        idx, raw_tv = fut.result()
+                        if raw_tv:
+                            mackolik_tv_by_idx[idx] = raw_tv
+        except Exception as e:
+            self.log(f"MACKOLIK TV HATASI | {e}")
+
+        # 2. beIN SPORTS 1/2/3/4 official schedule
+        tv_events = []
+        bein_map = {
+            "beinsports": "beIN SPORTS 1",
+            "beinsports-2": "beIN SPORTS 2",
+            "beinsports-3": "beIN SPORTS 3",
+            "beinsports-4": "beIN SPORTS 4",
+        }
+        for slug, ch_label in bein_map.items():
+            try:
+                r = requests.get(f"https://www.beinsports.com.tr/yayin-akisi/{slug}", headers=headers, timeout=8)
+                if r.status_code != 200:
+                    continue
+                m = _re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', r.text)
+                if not m:
+                    continue
+                nd = json.loads(m.group(1))
+                guides = (nd.get("props") or {}).get("pageProps", {}).get("data", {}).get("listTvGuides") or []
+                for g in guides:
+                    nm = str(g.get("name") or "")
+                    if " - " not in nm:
+                        continue
+                    hp, ap = nm.split(" - ", 1)
+                    ed = str(g.get("event_date") or "").split(" ")[0]
+                    et = str(g.get("event_time") or "00:00:00")[:5]
+                    ep = ed.split("/")
+                    if len(ep) == 3:
+                        dt_s = f"{ep[2]}-{ep[0].zfill(2)}-{ep[1].zfill(2)}"
+                        tv_events.append({"home": hp, "away": ap, "dt": dt_s, "tm": et, "tv": ch_label})
+            except Exception:
+                pass
+
+        # 3. S Sport / S Sport 2 official schedule
+        try:
+            r = requests.get("https://www.ssport.tv/yayin-akisi", headers=headers, timeout=8)
+            if r.status_code == 200:
+                txt = _re.sub(r"<[^>]+>", "\n", r.text)
+                lines = [ln.strip() for ln in txt.splitlines() if ln.strip()]
+                cur_ch = "S Sport"
+                for i, ln in enumerate(lines):
+                    low = ln.lower()
+                    if low in ("s sport", "s sport 1"):
+                        cur_ch = "S Sport"
+                    elif low == "s sport 2":
+                        cur_ch = "S Sport 2"
+                    elif " - " in ln and len(ln) < 70 and not any(b in low for b in ("yayın", "hafta", "s sport", "turkiye")):
+                        if any("canli" in lines[j].lower() or "canlı" in lines[j].lower() for j in range(max(0, i-3), i)):
+                            hp, ap = ln.split(" - ", 1)
+                            tv_events.append({"home": hp, "away": ap, "dt": "", "tm": "", "tv": cur_ch})
+        except Exception:
+            pass
+
+        # 4. If nesine_stream_events wasn't populated yet, fetch from getprebultenfull (nsn.nsnBroadcasts ONLY)
+        nesine_streams = getattr(self, "nesine_stream_events", [])
+        if not nesine_streams:
+            try:
+                nr = requests.get("https://cdnbulten.nesine.com/api/bulten/getprebultenfull", headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+                if nr.status_code == 200:
+                    nj = nr.json()
+                    sg = nj.get("sg") or {}
+                    nsn = nj.get("nsn") or {}
+                    bc_ids = set()
+                    for bc in (nsn.get("nsnBroadcasts") or []):
+                        if bc.get("W") or bc.get("M"):
+                            if bc.get("E") is not None:
+                                bc_ids.add(bc.get("E"))
+                            if bc.get("NID") is not None:
+                                bc_ids.add(bc.get("NID"))
+                    for ev in (sg.get("EA") or []):
+                        if ev.get("C") in bc_ids or ev.get("NID") in bc_ids:
+                            d_raw = str(ev.get("D") or "")
+                            t_raw = str(ev.get("T") or "00:00")
+                            parts = d_raw.split(".")
+                            dt_s = f"{parts[2]}-{parts[1].zfill(2)}-{parts[0].zfill(2)}" if len(parts) == 3 else ""
+                            nesine_streams.append({
+                                "home": ev.get("HN", ""),
+                                "away": ev.get("AN", ""),
+                                "dt": dt_s,
+                                "tm": t_raw
+                            })
+                    self.nesine_stream_events = nesine_streams
+            except Exception:
+                pass
+
+        # Multi-source cross-verified TV matching:
+        # Collects Turkish TV candidates from Sporekrani, Flashscore (Tur), Mackolik, and beIN/S Sport official schedules.
+        # Enforces strict date, kickoff time (±75 min), youth/women isolation, and league broadcast sanity.
+        # Channels confirmed by 2+ sources rank highest!
+        for idx, item in enumerate(self.results):
+            lig_str = str(item.get("l") or "").upper()
+            is_tr_league = any(k in lig_str for k in ("TÜRKİYE", "SÜPER LİG", "1. LİG", "KBSL", "BSL"))
+            item_t = item.get("t")
+            item_dt = item.get("dt")
+            item_tm = item.get("tm")
+            item_m = item.get("m")
+
+            votes = {}       # channel_name -> set of source names
+            first_order = {} # channel_name -> insertion order
+
+            def add_vote(ch_raw, src):
+                ch = self._normalize_tv_name(ch_raw)
+                if not ch:
+                    return
+                if ch not in votes:
+                    votes[ch] = set()
+                    first_order[ch] = len(first_order)
+                votes[ch].add(src)
+
+            # Source 1: Sporekrani (strict date + time + youth/women)
+            for se in sporekrani_matches:
+                if se["t"] != item_t:
+                    continue
+                if se["dt"] and item_dt and se["dt"] != item_dt:
+                    continue
+                if se["tm"] and item_tm and abs(self._tm_mins(se["tm"]) - self._tm_mins(item_tm)) > 75:
+                    continue
+                if self._match_pair_fuzzy(item_m, se["home"], se["away"], lig_name=lig_str, extra_txt=se.get("extra", "")):
+                    for ch in se["tvs"]:
+                        add_vote(ch, "sporekrani")
+                    break
+
+            # Source 2: Flashscore Turkish (Tur) (strict date + time + youth/women)
+            for fs in flashscore_tur_tv:
+                if fs["t"] != item_t:
+                    continue
+                if fs["dt"] and item_dt and fs["dt"] != item_dt:
+                    continue
+                if fs["tm"] and item_tm and abs(self._tm_mins(fs["tm"]) - self._tm_mins(item_tm)) > 75:
+                    continue
+                if self._match_pair_fuzzy(item_m, fs["home"], fs["away"], lig_name=lig_str):
+                    for ch in fs["tvs"]:
+                        add_vote(ch, "flashscore")
+                    break
+
+            # Source 3: Mackolik TV
+            mk_raw = mackolik_tv_by_idx.get(idx, "")
+            if mk_raw:
+                for ch in _re.split(r"[,/|]", mk_raw):
+                    add_vote(ch, "mackolik")
+
+            # Source 4: beIN / S Sport official schedules
+            for te in tv_events:
+                if te["dt"] and item_dt and te["dt"] != item_dt:
+                    continue
+                if te["tm"] and item_tm and abs(self._tm_mins(te["tm"]) - self._tm_mins(item_tm)) > 75:
+                    continue
+                if self._match_pair_fuzzy(item_m, te["home"], te["away"], lig_name=lig_str):
+                    add_vote(te["tv"], "official")
+                    break
+
+            matched_tv = ""
+            if votes:
+                src_weight = {"official": 4, "sporekrani": 3, "mackolik": 2, "flashscore": 1}
+                ranked = sorted(
+                    votes.keys(),
+                    key=lambda ch: (
+                        -len(votes[ch]),
+                        -max(src_weight.get(s, 0) for s in votes[ch]),
+                        first_order[ch],
+                    )
+                )
+                # Drop generic "beIN Connect" if a specific "beIN Sports X" is already confirmed
+                has_specific_bein = any("bein sports " in c.lower() for c in ranked)
+                if has_specific_bein:
+                    ranked = [c for c in ranked if c.lower() != "bein connect"]
+                matched_tv = ", ".join(ranked[:4])
+
+            # Foreign TV fallback ONLY if no Turkish channel found and NOT a Turkish league
+            if not matched_tv and not is_tr_league:
+                for fs in flashscore_foreign_tv:
+                    if fs["t"] != item_t:
+                        continue
+                    if fs["dt"] and item_dt and fs["dt"] != item_dt:
+                        continue
+                    if fs["tm"] and item_tm and abs(self._tm_mins(fs["tm"]) - self._tm_mins(item_tm)) > 75:
+                        continue
+                    if self._match_pair_fuzzy(item_m, fs["home"], fs["away"], lig_name=lig_str):
+                        matched_tv = fs["tv"]
+                        break
+            if not matched_tv and not is_tr_league:
+                for fb in getattr(self, "espn_broadcasts", []):
+                    if fb["dt"] == item_dt and self._match_pair_fuzzy(item_m, fb["home"], fb["away"], lig_name=lig_str):
+                        matched_tv = self._normalize_tv_name(fb["tv"])
+                        break
+
+            if matched_tv:
+                item["tv"] = matched_tv
+            elif "tv" in item:
+                del item["tv"]
+
+            # Nesine Live Broadcast Matching: ONLY set if match is in Nesine's official nsn.nsnBroadcasts list
+            is_nsn = False
+            for ne in nesine_streams:
+                if ne["dt"] and item_dt and ne["dt"] != item_dt:
+                    continue
+                if self._match_pair_fuzzy(item_m, ne["home"], ne["away"], lig_name=lig_str):
+                    is_nsn = True
+                    break
+            if is_nsn:
+                item["nesine"] = 1
+            elif "nesine" in item:
+                del item["nesine"]
 
     def run(self):
         self.log("V19 RADAR MOTOR BAŞLADI")
@@ -538,6 +1084,7 @@ class V19Master:
             self.dedupe_results()
             self.supplement_from_iddaa_and_espn()
             self.dedupe_results()
+            self.enrich_tv_channels()
             self.save_json()
             return
 
@@ -565,6 +1112,7 @@ class V19Master:
 
         self.supplement_from_iddaa_and_espn()
         self.dedupe_results()
+        self.enrich_tv_channels()
         self.save_json()
         self.log("V19 RADAR MOTOR BİTTİ")
 

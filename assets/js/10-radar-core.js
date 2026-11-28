@@ -378,7 +378,7 @@ async function omega_InitializeEngine() {
                                     <i class="fa-solid fa-star fav-star-box ${isFav?'active':''}" onclick="omega_ToggleFavoriteMatch(event, '${mID}')"></i>
                                     <div class="match-clock-sup" style="width:60px;">${m.tm}</div>
                                     <div class="match-teams-main">${m.m}</div>
-                                    ${omega_RenderMatchStreamActions(mID, m.m, m.l)}
+                                    ${omega_RenderMatchStreamActions(mID, m.m, m.l, m.tv, m.nesine)}
                                 </div>
                             </div>`;
                     });
@@ -416,7 +416,7 @@ async function omega_InitializeEngine() {
                                     <i class="fa-solid fa-star fav-star-box ${isFav?'active':''}" onclick="omega_ToggleFavoriteMatch(event, '${mID}')"></i>
                                     <div class="match-clock-sup">${m.tm}</div>
                                     <div class="match-teams-main">${m.m}</div>
-                                    ${omega_RenderMatchStreamActions(mID, m.m, m.l)}
+                                    ${omega_RenderMatchStreamActions(mID, m.m, m.l, m.tv, m.nesine)}
                                 </div>`;
                         });
                         finalHtmlBuffer += `</div></div>`;
@@ -462,37 +462,128 @@ async function omega_InitializeEngine() {
             return null;
         }
 
-        function omega_IsNesineLeague(lig) {
-            const u = String(lig || '').toUpperCase();
-            if (/TÜRKİYE - SÜPER LİG|PREMIER LEAGUE/.test(u)) return false;
-            return /LA LIGA|SERIE A|BUNDESLIGA|LIGUE 1|EREDIVISIE|CHAMPIONSHIP|PORTEKİZ|LIGA PORTUGAL|BELÇİKA|İSKOÇYA|BREZİLYA|ARJANTİN|\bMLS\b|\bNBA\b|EUROLEAGUE|\bNCAA\b|\bACB\b|\bBBL\b|LEGA A|\bLNB\b|\bVTB\b|BASKETBOL SÜPER LİGİ|BSL/.test(u);
+        function omega_GetFreeChannelUrl(tvName) {
+            const u = String(tvName || '').toUpperCase();
+            if (!u) return '';
+            if (u.includes('TRT SPOR YILDIZ') || u.includes('TRT SPOR YİLDİZ')) return 'https://www.trtspor.com.tr/canli-yayin-izle/trt-spor-yildiz';
+            if (u.includes('TRT SPOR')) return 'https://www.trtspor.com.tr/canli-yayin-izle/trt-spor';
+            if (u.includes('TRT 1') || u === 'TRT1') return 'https://www.trtizle.com/canli/tv/trt-1';
+            if (u.includes('TRT AVAZ')) return 'https://www.trtizle.com/canli/tv/trt-avaz';
+            if (u.includes('TRT TÜRK') || u.includes('TRT TURK')) return 'https://www.trtizle.com/canli/tv/trt-turk';
+            if (u.includes('A SPOR') || u.includes('ASPOR')) return 'https://www.aspor.com.tr/webtv/canli-yayin';
+            if (u === 'ATV' || u.startsWith('ATV ')) return 'https://www.atv.com.tr/canli-yayin';
+            if (u.includes('HT SPOR')) return 'https://www.htspor.com/canli-yayin';
+            if (u.includes('TV8.5') || u.includes('TV8,5')) return 'https://www.tv8bucuk.com/tv8-5-canli-yayin';
+            if (u === 'TV8') return 'https://www.tv8.com.tr/canli-yayin';
+            if (u.includes('BEIN SPORTS HABER') || u.includes('BEİN SPORTS HABER')) return 'https://www.youtube.com/@beINSPORTSTurkiye/live';
+            if (u.includes('TBF TV') || u.includes('TBF')) return 'https://www.youtube.com/@TBF/live';
+            if (u.includes('YOUTUBE')) return `https://www.youtube.com/results?search_query=${encodeURIComponent(tvName + ' canlı')}&sp=EgJAAQ%253D%253D`;
+            return '';
         }
 
-        function omega_RenderMatchStreamActions(mID, matchTitle, leagueName) {
-            const custom = omega_GetMatchStream(mID);
-            const hasCustomStream = Boolean(custom?.url);
-            const safeMatchLabel = String(matchTitle || '').replace(/'/g, "\\'");
-            // Only show YouTube / TRT / A Spor when an actual live stream matching this match is confirmed!
-            const ytMatch = omega_MatchLiveYouTube(matchTitle);
-            const showNesine = omega_IsNesineLeague(leagueName);
+        function omega_GetTvBadgeClass(tvName) {
+            const u = String(tvName || '').toUpperCase();
+            if (u.includes('BEIN') || u.includes('BEİN')) return 'bein';
+            if (u.includes('S SPORT')) return 'ssport';
+            if (u.includes('TIVIBU') || u.includes('TİVİBU')) return 'tivibu';
+            if (u.includes('TRT')) return 'trt';
+            if (u.includes('TABII') || u.includes('TABİİ')) return 'tabii';
+            if (u.includes('HT SPOR')) return 'htspor';
+            if (u.includes('A SPOR') || u === 'ATV') return 'trt';
+            if (u.includes('SMART')) return 'smart';
+            if (u.includes('EXXEN') || u.includes('TV8')) return 'exxen';
+            if (u.includes('PRIME')) return 'prime';
+            if (u.includes('IDMAN') || u.includes('CBC')) return 'idman';
+            if (u.includes('YOUTUBE') || u.includes('TBF')) return 'yt';
+            return 'foreign';
+        }
 
-            const parts = [];
+        function omega_RenderSingleTvItem(tv) {
+            const safeTv = String(tv || '').replace(/"/g, '').trim();
+            if (!safeTv) return '';
+            const cls = omega_GetTvBadgeClass(safeTv);
+            const freeUrl = omega_GetFreeChannelUrl(safeTv);
+            if (freeUrl) {
+                const safeHref = freeUrl.replace(/'/g, "\\'");
+                return `<button type="button" class="badge-match-tv ${cls} is-free" title="${safeTv} — Ücretsiz Canlı İzle" onclick="omega_OpenFreeTv(event, '${safeHref}')"><span>${safeTv}</span><i class="fa-solid fa-arrow-up-right-from-square"></i></button>`;
+            }
+            return `<span class="badge-match-tv ${cls}" title="${safeTv}">${safeTv}</span>`;
+        }
+
+        function omega_OpenFreeTv(event, url) {
+            if (event) event.stopPropagation();
+            if (url) window.open(url, '_blank', 'noopener');
+        }
+
+        function omega_ToggleExtraStreams(event, btn) {
+            if (event) event.stopPropagation();
+            const wrap = btn?.closest('.match-stream-more-wrap');
+            if (!wrap) return;
+            const wasOpen = wrap.classList.contains('open');
+            document.querySelectorAll('.match-stream-more-wrap.open').forEach(el => el.classList.remove('open'));
+            if (!wasOpen) wrap.classList.add('open');
+        }
+
+        document.addEventListener('click', (event) => {
+            if (!event.target.closest('.match-stream-more-wrap')) {
+                document.querySelectorAll('.match-stream-more-wrap.open').forEach(el => el.classList.remove('open'));
+            }
+        });
+
+        function omega_RenderMatchStreamActions(mID, matchTitle, leagueName, tvChannel, isNesine) {
+            const ytMatch = omega_MatchLiveYouTube(matchTitle);
+            const showNesine = Boolean(isNesine);
+
+            const freeItems = [];
+            const paidItems = [];
+
             if (ytMatch) {
                 const chName = String(ytMatch.channelName || 'YouTube');
                 const isTrt = /TRT|A SPOR|HT SPOR/i.test(chName);
                 if (isTrt) {
-                    parts.push(`<button type="button" class="btn-match-trt" title="${chName.replace(/"/g,'')} Canlı İzle" onclick="omega_PlayMatchedYt(event, '${ytMatch.embedUrl}')">${chName.slice(0, 10)}</button>`);
+                    freeItems.push(`<button type="button" class="btn-match-trt" title="${chName.replace(/"/g,'')} Canlı İzle" onclick="omega_PlayMatchedYt(event, '${ytMatch.embedUrl}')">${chName.slice(0, 12)}</button>`);
                 } else {
-                    parts.push(`<button type="button" class="btn-match-yt live" title="Canlı Yayın: ${chName.replace(/"/g,'')}" onclick="omega_PlayMatchedYt(event, '${ytMatch.embedUrl}')"><i class="fa-brands fa-youtube"></i><span>${chName.slice(0, 8)}</span></button>`);
+                    freeItems.push(`<button type="button" class="btn-match-yt live" title="Canlı Yayın: ${chName.replace(/"/g,'')}" onclick="omega_PlayMatchedYt(event, '${ytMatch.embedUrl}')"><i class="fa-brands fa-youtube"></i><span>${chName.slice(0, 10)}</span></button>`);
                 }
             }
+
+            const rawTv = String(tvChannel || '').trim();
+            if (rawTv && !/yayın yok|yayin yok/i.test(rawTv)) {
+                const tvList = rawTv.split(',').map(s => s.trim()).filter(s => s && !/idman\s*tv|cbc\s*sport/i.test(s)).slice(0, 4);
+                tvList.forEach(tv => {
+                    const html = omega_RenderSingleTvItem(tv);
+                    if (!html) return;
+                    if (omega_GetFreeChannelUrl(tv)) {
+                        freeItems.push(html);
+                    } else {
+                        paidItems.push(html);
+                    }
+                });
+            }
+
             if (showNesine) {
-                parts.push(`<button type="button" class="btn-match-nesine" title="Nesine Canlı'da Aç" onclick="omega_OpenNesineMatch(event)"><img src="assets/icons/nesine-logo.jpg" alt="Nesine"></button>`);
+                freeItems.push(`<button type="button" class="btn-match-nesine" title="Nesine Canlı İzle (Ücretsiz)" onclick="omega_OpenNesineMatch(event)"><img src="assets/icons/nesine-logo.jpg" alt="Nesine"></button>`);
             }
-            if (hasCustomStream || !parts.length) {
-                parts.push(`<button type="button" class="btn-match-watch ${hasCustomStream ? 'has-link' : ''}" title="TV / Canlı Yayın (Sağ tık: link ekle)" oncontextmenu="omega_OpenMatchStreamModal(event, '${mID}', '${safeMatchLabel}');return false;" onclick="omega_WatchMatchStream(event, '${mID}')"><i class="fa-solid fa-tv"></i></button>`);
+
+            const ordered = [...freeItems, ...paidItems];
+            if (!ordered.length) return '';
+
+            if (ordered.length === 1) {
+                return `<div class="match-stream-actions">${ordered[0]}</div>`;
             }
-            return `<div class="match-stream-actions">${parts.join('')}</div>`;
+
+            const primary = ordered[0];
+            const extras = ordered.slice(1);
+            return `
+                <div class="match-stream-actions">
+                    ${primary}
+                    <div class="match-stream-more-wrap">
+                        <button type="button" class="btn-match-more" title="Diğer yayınlar (${extras.length})" onclick="omega_ToggleExtraStreams(event, this)">+${extras.length}<i class="fa-solid fa-chevron-down"></i></button>
+                        <div class="match-stream-more-menu">
+                            ${extras.map(item => `<div class="match-stream-more-item">${item}</div>`).join('')}
+                        </div>
+                    </div>
+                </div>`;
         }
 
         function omega_PlayMatchedYt(event, embedUrl) {
@@ -532,7 +623,7 @@ async function omega_InitializeEngine() {
 
         function omega_OpenNesineMatch(event) {
             if (event) event.stopPropagation();
-            window.open('https://www.nesine.com/iddaa/canli-bahis', '_blank', 'noopener');
+            window.open('https://www.nesine.com/iddaa/canli-izle', '_blank', 'noopener');
         }
 
         (function initYtLiveScanner(){
