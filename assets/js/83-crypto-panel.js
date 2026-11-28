@@ -54,9 +54,137 @@
     return `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
   }
 
+  let v512Repeat = localStorage.getItem("v512_mini_repeat") === "1";
+  let v512MiniVisible = false;
+  let v512LastTrackName = "";
+  let v512PausedAtSec = 0;
+
   function v26SyncAudioBanner() {
     document.getElementById("v26-floating-sound-stop")?.remove();
   }
+
+  let v512LastDuration = 0;
+
+  function v512UpdateMiniProgress(curSec, totalSec) {
+    const el = document.getElementById("v512-mini-player");
+    if (!el) return;
+    const total = Math.max(1, Number(totalSec || v512LastDuration || v512Duration || 1));
+    const cur = Math.max(0, Math.min(total, Number(curSec || 0)));
+    const curEl = el.querySelector("#v512-mp-cur");
+    const totEl = el.querySelector("#v512-mp-tot");
+    const seek = el.querySelector("#v512-mp-seek");
+    if (curEl) curEl.textContent = v512Time(cur);
+    if (totEl) totEl.textContent = v512Time(total);
+    if (seek && !seek.dataset.dragging) {
+      seek.max = Math.floor(total);
+      seek.value = Math.floor(cur);
+      const pct = Math.min(100, Math.max(0, (cur / total) * 100));
+      seek.style.setProperty("--mp-pct", pct.toFixed(1) + "%");
+    }
+  }
+
+  async function v512SyncMiniPlayer() {
+    let el = document.getElementById("v512-mini-player");
+    if (!v512MiniVisible) {
+      if (el) el.classList.remove("show");
+      return;
+    }
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "v512-mini-player";
+      el.className = "v512-mini-player";
+      el.innerHTML = `
+        <div class="v512-mp-top">
+          <span class="v512-mp-ico"><i class="fa-solid fa-music"></i></span>
+          <span class="v512-mp-title" id="v512-mp-title">Özel Ses</span>
+          <div class="v512-mp-ctrls">
+            <button type="button" class="v512-mp-btn" id="v512-mp-prev" title="Önceki Şarkı"><i class="fa-solid fa-backward-step"></i></button>
+            <button type="button" class="v512-mp-btn primary" id="v512-mp-toggle" title="Oynat / Duraklat"><i class="fa-solid fa-play"></i></button>
+            <button type="button" class="v512-mp-btn" id="v512-mp-next" title="Sonraki Şarkı"><i class="fa-solid fa-forward-step"></i></button>
+            <button type="button" class="v512-mp-btn" id="v512-mp-repeat" title="Tekrarla"><i class="fa-solid fa-repeat"></i></button>
+            <button type="button" class="v512-mp-btn close" id="v512-mp-close" title="Kapat"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        </div>
+        <div class="v512-mp-seek-row">
+          <span class="v512-mp-time" id="v512-mp-cur">0:00</span>
+          <input type="range" id="v512-mp-seek" class="v512-mp-seek" min="0" max="1" step="1" value="0">
+          <span class="v512-mp-time" id="v512-mp-tot">0:00</span>
+        </div>
+      `;
+      document.body.appendChild(el);
+      el.querySelector("#v512-mp-prev").onclick = () => v512SwitchTrack(-1);
+      el.querySelector("#v512-mp-next").onclick = () => v512SwitchTrack(1);
+      el.querySelector("#v512-mp-toggle").onclick = () => {
+        if (v512PreviewAudio) v512StopPreview();
+        else v512PlayCustom(false);
+      };
+      el.querySelector("#v512-mp-repeat").onclick = () => {
+        v512Repeat = !v512Repeat;
+        try { localStorage.setItem("v512_mini_repeat", v512Repeat ? "1" : "0"); } catch {}
+        v512SyncMiniPlayer();
+      };
+      el.querySelector("#v512-mp-close").onclick = () => {
+        v512MiniVisible = false;
+        v512PausedAtSec = 0;
+        v512StopPreview();
+        el.classList.remove("show");
+      };
+      const seekEl = el.querySelector("#v512-mp-seek");
+      seekEl.addEventListener("pointerdown", () => { seekEl.dataset.dragging = "1"; });
+      seekEl.addEventListener("pointerup", () => { delete seekEl.dataset.dragging; });
+      seekEl.addEventListener("input", () => {
+        const sec = Number(seekEl.value || 0);
+        const max = Math.max(1, Number(seekEl.max || v512LastDuration || 1));
+        seekEl.style.setProperty("--mp-pct", Math.min(100, (sec / max) * 100).toFixed(1) + "%");
+        const curEl = el.querySelector("#v512-mp-cur");
+        if (curEl) curEl.textContent = v512Time(sec);
+        v512PausedAtSec = sec;
+        v512Seek(sec);
+      });
+    }
+    const playing = Boolean(v512PreviewAudio);
+    el.classList.toggle("playing", playing);
+    el.classList.add("show");
+    const titleEl = el.querySelector("#v512-mp-title");
+    if (titleEl) {
+      titleEl.textContent = v512LastTrackName || "Özel Ses";
+      titleEl.title = v512LastTrackName || "Özel Ses";
+    }
+    const tog = el.querySelector("#v512-mp-toggle");
+    if (tog) tog.innerHTML = playing ? '<i class="fa-solid fa-pause"></i>' : '<i class="fa-solid fa-play"></i>';
+    const rep = el.querySelector("#v512-mp-repeat");
+    if (rep) rep.classList.toggle("active", v512Repeat);
+    v512UpdateMiniProgress(v512PreviewAudio ? v512PreviewAudio.currentTime : v512PausedAtSec, v512LastDuration || v512Duration);
+    const files = await v512Rows();
+    const multi = files.length > 1;
+    const prevBtn = el.querySelector("#v512-mp-prev");
+    const nextBtn = el.querySelector("#v512-mp-next");
+    if (prevBtn) prevBtn.disabled = !multi;
+    if (nextBtn) nextBtn.disabled = !multi;
+  }
+
+  async function v512SwitchTrack(step) {
+    const files = await v512Rows();
+    if (!files.length) return;
+    const curId = qs("#v512-custom-select")?.value || v512Settings().selectedCustomId;
+    let idx = files.findIndex(f => f.id === curId);
+    if (idx < 0) idx = 0;
+    const next = files[(idx + step + files.length) % files.length];
+    if (!next) return;
+    v512PausedAtSec = 0;
+    v512StopPreview();
+    if (window.V26AlarmAudio?.selectCustomFile) await window.V26AlarmAudio.selectCustomFile(next.id);
+    v512SetSettings({ sound: "custom", selectedCustomId: next.id, customStart: 0, customEnd: 0, volume: 1, enabled: true });
+    const sel = qs("#v512-custom-select");
+    if (sel) sel.value = next.id;
+    await v512RenderLibrary();
+    await v512LoadMeta();
+    await v512PlayCustom(true);
+  }
+
+  window.addEventListener("v26-alarm-fired", () => {
+    if (v512PreviewAudio) v512StopPreview();
+  });
 
   function v512SyncPlayButton(playing) {
     const test = qs("#v512-sound-test");
@@ -84,6 +212,7 @@
     v512PreviewUrl = "";
 
     if (Number.isFinite(keepSec) && keepSec > 0) {
+      v512PausedAtSec = keepSec;
       const progress = qs("#v512-progress");
       if (progress) progress.value = Math.floor(keepSec);
       v512Update(keepSec);
@@ -93,6 +222,7 @@
     const isAlarmRinging = Boolean(window.V26AlarmAudio?.isRinging?.());
     v512SyncPlayButton(isAlarmRinging);
     v26SyncAudioBanner(isAlarmRinging);
+    v512SyncMiniPlayer();
   }
 
   async function v512Rows() {
@@ -227,46 +357,67 @@
     v526SetFileNote(current ? v523CleanAudioName(current.name) : "Dosya seçilmedi", !!current);
   }
 
-  async function v512PlayCustom() {
+  async function v512PlayCustom(fromStart = false) {
     const row = await v512SelectedRow();
     if (!row?.blob) {
       alert("Önce özel ses seç veya dosya yükle.");
       return;
     }
 
-    const { start, end } = v512Segment();
-    const requestedProgress = Number(qs("#v512-progress")?.value || 0);
+    const s = v512Settings();
+    const hasSliders = Boolean(qs("#v512-start") && qs("#v512-end"));
+    const seg = hasSliders ? v512Segment() : { start: Number(s.customStart || 0), end: Number(s.customEnd || 0) };
+    const requestedProgress = fromStart ? seg.start : (hasSliders ? Number(qs("#v512-progress")?.value || v512PausedAtSec || 0) : Number(v512PausedAtSec || 0));
 
     v512StopPreview();
+    if (window.V26AlarmAudio?.stop) window.V26AlarmAudio.stop();
 
+    v512LastTrackName = v523CleanAudioName(row.name);
+    v512MiniVisible = true;
     v512PreviewUrl = URL.createObjectURL(row.blob);
     v512PreviewAudio = new Audio(v512PreviewUrl);
     v512PreviewAudio.volume = 1;
     v512PreviewAudio.onloadedmetadata = async () => {
+      if (!v512PreviewAudio) return;
       const total = Math.max(1, Number(v512PreviewAudio.duration || 1));
-      const safeEnd = Math.min(end > start ? end : total, total);
+      v512LastDuration = total;
+      const safeEnd = Math.min(seg.end > seg.start ? seg.end : total, total);
 
-      // V525: Dolum çubuğu neredeyse oynatma oradan başlar.
-      // Eğer progress bitiş aralığının dışındaysa güvenli şekilde başlangıca döner.
       let safeStart = Math.max(0, Math.min(requestedProgress, total - 0.1));
-      if (safeEnd > start && safeStart >= safeEnd) safeStart = start;
+      if (safeEnd > seg.start && safeStart >= safeEnd - 0.2) safeStart = seg.start;
       safeStart = Math.min(safeStart, total - 0.1);
+
+      const handleFinish = async () => {
+        v512PausedAtSec = 0;
+        if (v512Repeat) {
+          await v512PlayCustom(true);
+          return;
+        }
+        const files = await v512Rows();
+        if (files.length > 1) {
+          await v512SwitchTrack(1);
+          return;
+        }
+        v512StopPreview();
+      };
 
       v512PreviewAudio.currentTime = safeStart;
       v512Update(safeStart);
+      v512UpdateMiniProgress(safeStart, total);
       v512PreviewAudio.ontimeupdate = () => {
         if (!v512PreviewAudio) return;
         v512Update(v512PreviewAudio.currentTime);
-        if (v512PreviewAudio.currentTime >= safeEnd) v512StopPreview();
+        v512UpdateMiniProgress(v512PreviewAudio.currentTime, total);
+        if (v512PreviewAudio.currentTime >= safeEnd) handleFinish();
       };
-      v512PreviewAudio.onended = v512StopPreview;
+      v512PreviewAudio.onended = handleFinish;
       v512PreviewAudio.onerror = v512StopPreview;
       qs("#v512-play-custom")?.classList.add("playing");
       v512SyncPlayButton(true);
-      v26SyncAudioBanner(true, "Özel alarm sesi çalıyor");
+      v512SyncMiniPlayer();
       try {
         await v512PreviewAudio.play();
-        v512PreviewTimer = setTimeout(v512StopPreview, Math.max(500, (safeEnd - safeStart) * 1000 + 250));
+        v512PreviewTimer = setTimeout(handleFinish, Math.max(500, (safeEnd - safeStart) * 1000 + 350));
       } catch {
         v512StopPreview();
         alert("Ses çalınamadı. Dosyayı tekrar seçip deneyin.");
