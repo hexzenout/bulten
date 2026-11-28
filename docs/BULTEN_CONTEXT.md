@@ -1,7 +1,7 @@
 # BULTEN PROJE HAFIZASI
 
 ## Ana Proje
-Site: https://hexzenout.github.io/bulten/
+Site: https://thematrika.vercel.app/ (Yedek: https://hexzenout.github.io/bulten/)
 
 Amaç:
 Canlı Yayın, Oran Terminali, POLYMARKET, Rolling, Kripto Terminal, Kasa Yönetimi, Alarm Ses Merkezi, Firebase üyelik sistemi ve canlı skor/oran altyapısını temiz, stabil ve modüler şekilde geliştirmek.

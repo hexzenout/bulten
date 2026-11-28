@@ -6,3 +6,4 @@ Bu kurallar, `AGENTS.md` içindeki çakışan raporlama veya PR talimatlarından
 2. Kullanıcıya asla "konsolu aç", "şunu kontrol et", "şu dosyaya bak" gibi teknik kontrol görevleri veya teknik kontrol listeleri verme.
 3. Tüm teknik kontrolleri ve hata testlerini arka planda kendin yap ve hatasız çalıştığından emin ol.
 4. Değişiklikleri ayrı bir PR dalına değil, kullanıcı "onaylıyorum" dediği an doğrudan `main` dalına gönder.
+5. Canlı site adresi her zaman `https://thematrika.vercel.app/` olarak verilecek.
