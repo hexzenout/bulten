@@ -120,9 +120,9 @@
   function getSoundLabel() {
     try {
       const s = JSON.parse(localStorage.getItem("v28_alarm_audio_settings") || "{}");
-      return s.sound === "custom" ? "Özel Sesler" : "Standart Ses";
+      return s.selectedCustomId ? "Özel Ses" : "Sistem Sesi";
     } catch {
-      return "Standart Ses";
+      return "Sistem Sesi";
     }
   }
 
@@ -211,6 +211,7 @@
 
     card.addEventListener("click", e => {
       if (e.target.closest(".v26-ab-close")) {
+        if (window.V26AlarmAudio?.stop) window.V26AlarmAudio.stop();
         card.remove();
         return;
       }
@@ -236,17 +237,6 @@
 
     mount.innerHTML = `
       <div class="v28-alarm-card v26-pro-alarm-card">
-        <div class="v26-alarm-hero">
-          <div class="v26-alarm-hero-left">
-            <span class="v26-alarm-hero-pill active" id="v28-alarm-hero-active">0 Aktif</span>
-            <span class="v26-alarm-hero-sub">Otomatik fiyat takibi</span>
-          </div>
-          <button type="button" class="v26-alarm-sound-chip" id="v28-alarm-sound-jump" title="Ses ayarlarına git">
-            <i class="fa-solid fa-volume-high"></i>
-            <span id="v28-alarm-hero-sound">${getSoundLabel()}</span>
-          </button>
-        </div>
-
         <div class="v28-tabs-mini v26-alarm-tabs">
           <button class="active" data-v28-alarm-tab="active">Aktif <em id="v28-alarm-active-cnt">0</em></button>
           <button data-v28-alarm-tab="history">Geçmiş <em id="v28-alarm-hist-cnt">0</em></button>
@@ -367,9 +357,11 @@
       new MutationObserver(() => fillCurrentSymbol()).observe(titleEl, { childList: true, characterData: true, subtree: true });
     }
     document.getElementById("v28-alarm-clear-hit")?.addEventListener("click", () => {
+      const removed = state.alarms.filter(a => a.hit);
       state.alarms = state.alarms.filter(a => !a.hit);
       saveState();
       renderAll();
+      window.dispatchEvent(new CustomEvent("v26-alarms-synced", { detail: { clearHit: true, removed } }));
     });
     document.getElementById("v28-history-clear")?.addEventListener("click", () => {
       if (!confirm("Alarm geçmişi temizlensin mi?")) return;
@@ -498,8 +490,6 @@
           <div class="v26-ai-top">
             <div class="v26-ai-pair">
               <button type="button" class="v26-ai-jump" data-jump="${escapeHtml(a.key)}" title="Grafiğe git"><b>${p.symbol}</b> <i class="fa-solid fa-arrow-up-right-from-square"></i></button>
-              <span class="v26-ai-ex">${p.exchange.toUpperCase()}</span>
-              <span class="v26-ai-dir ${isAbove ? "above" : "below"}">${dirBadge}</span>
             </div>
             <span class="v26-ai-status ${statusCls}">${status}</span>
           </div>
@@ -548,9 +538,13 @@
 
     list.querySelectorAll("[data-delete]").forEach(btn => {
       btn.onclick = () => {
+        const target = state.alarms.find(a => a.id === btn.dataset.delete);
         state.alarms = state.alarms.filter(a => a.id !== btn.dataset.delete);
         saveState();
         renderAll();
+        if (target) {
+          window.dispatchEvent(new CustomEvent("v26-alarms-synced", { detail: { removed: [target] } }));
+        }
       };
     });
   }

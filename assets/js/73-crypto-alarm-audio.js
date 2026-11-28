@@ -290,10 +290,10 @@
     beep(1040, 180, "triangle", 0.2);
   }
 
-  function playBuiltinLoop(durationMs) {
-    const kind = settings.sound || "digital";
+  function playBuiltinLoop(durationMs, overrideKind) {
+    const kind = overrideKind || "chime";
     playBuiltinOnce(kind);
-    const every = kind === "siren" ? 700 : 1100;
+    const every = kind === "siren" ? 700 : 1200;
     const count = Math.max(1, Math.ceil(durationMs / every));
     for (let i = 1; i < count; i++) {
       ringTimers.push(setTimeout(() => {
@@ -307,8 +307,7 @@
     const src = await getObjectUrl(settings.selectedCustomId);
     if (!isRinging || sessionId !== playSessionId) return;
     if (!src) {
-      notify("Seçili özel ses bulunamadı.");
-      playBuiltinLoop(durationMs);
+      playBuiltinLoop(durationMs, "chime");
       return;
     }
 
@@ -379,8 +378,8 @@
 
     const durationMs = Math.max(3, Number(settings.durationSec || 60)) * 1000;
 
-    if (settings.sound === "custom") await playCustom(durationMs, mySession);
-    else playBuiltinLoop(durationMs);
+    if (settings.selectedCustomId) await playCustom(durationMs, mySession);
+    else playBuiltinLoop(durationMs, "chime");
   }
 
   function boot() {

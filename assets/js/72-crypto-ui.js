@@ -665,8 +665,9 @@
     if (!Number.isFinite(ax)) ax = (cw - 72) * 0.5;
     if (!Number.isFinite(ay)) ay = ch * 0.5;
     lastActionAnchor = { x: ax, y: ay };
-    const isAlarm = Boolean(d._isAlarm);
-    const barW = isAlarm ? 50 : 286;
+    const isAlarm = Boolean(d._isAlarm || d.type === "alarm" || state.selectedObject?.type === "alarm");
+    box.classList.toggle("is-alarm", isAlarm);
+    const barW = isAlarm ? 76 : 286;
     const x = Math.max(8, Math.min(cw - barW - 8, ax - barW * 0.5));
     const offsetY = d.note ? 70 : 46;
     const y = Math.max(8, ay - offsetY);
@@ -2091,7 +2092,7 @@
     add(p.liq, "LIQ", "#f97316", 2);
     p.tps.forEach(t => add(t.price, `TP${t.idx} %${t.pct || 0}`, "#10b981", 0));
     state.alarms.filter(a => a.key === alarmKey()).forEach(a => {
-      add(a.price, "", a.hit ? "rgba(16, 185, 129, 0.55)" : "rgba(245, 158, 11, 0.6)", 2, true, 1);
+      add(a.price, "", a.hit ? "#10b981" : "#fbbf24", 2, true, 1);
     });
 
     const sc = window.__v26ScalpLines;
@@ -2363,6 +2364,25 @@
       saveJSON("alarms", state.alarms);
       renderAlarms();
       renderPriceLines();
+    }
+  });
+
+  window.addEventListener("v26-alarms-synced", ev => {
+    const { clearHit, removed } = ev?.detail || {};
+    const before = state.alarms.length;
+    if (clearHit) {
+      state.alarms = state.alarms.filter(a => !a.hit);
+    }
+    if (Array.isArray(removed) && removed.length) {
+      state.alarms = state.alarms.filter(a => !removed.some(r =>
+        r.key === a.key && Math.abs(Number(r.price) - Number(a.price)) <= Math.max(1e-8, Math.abs(Number(r.price)) * 1e-5)
+      ));
+    }
+    if (state.alarms.length !== before) {
+      saveJSON("alarms", state.alarms);
+      renderAlarms();
+      renderPriceLines();
+      requestOverlayDraw();
     }
   });
 

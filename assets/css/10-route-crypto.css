@@ -1498,6 +1498,13 @@ body:has(#omega-crypto-block:not([style*="display:none"])) .center-wrapper {
     display: inline-flex !important;
 }
 
+#omega-crypto-block #v26-draw-actions.is-alarm .v26-act-colors,
+#omega-crypto-block #v26-draw-actions.is-alarm .v26-act-btn.width,
+#omega-crypto-block #v26-draw-actions.is-alarm .v26-act-btn.style,
+#omega-crypto-block #v26-draw-actions.is-alarm .v26-act-btn.lock {
+    display: none !important;
+}
+
 #omega-crypto-block #v26-draw-actions .v26-act-btn {
     width: 28px !important;
     height: 28px !important;

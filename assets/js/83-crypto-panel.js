@@ -7,7 +7,7 @@
   const PANEL_TITLES = {
     graph: ["Grafik Kontrolü", "Borsa, parite, coin ve zaman aralığı"],
     plan: ["İşlem Merkezi", ""],
-    alarm: ["Alarm Merkezi", "Aktif alarmlar ve geçmiş"],
+    alarm: ["Alarm Merkezi", ""],
     sound: ["Ses Ayarları", ""],
     draw: ["Çizimler", "Alarm çizgisi, fiyat çizgisi ve trend"],
     settings: ["Ayarlar", "Terminal verileri ve görünüm"]
@@ -54,32 +54,8 @@
     return `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
   }
 
-  function v26SyncAudioBanner(active, label = "Alarm sesi çalıyor") {
-    let bar = document.getElementById("v26-floating-sound-stop");
-    if (!active) {
-      if (bar) bar.classList.remove("show");
-      return;
-    }
-    if (!bar) {
-      bar = document.createElement("div");
-      bar.id = "v26-floating-sound-stop";
-      bar.className = "v26-floating-sound-stop";
-      bar.innerHTML = `
-        <div class="v26-fss-left">
-          <span class="v26-fss-pulse"><i class="fa-solid fa-volume-high"></i></span>
-          <span id="v26-fss-label">Alarm sesi çalıyor</span>
-        </div>
-        <button type="button" id="v26-fss-stop-btn" class="v26-fss-stop-btn"><i class="fa-solid fa-stop"></i> SESİ DURDUR</button>
-      `;
-      document.body.appendChild(bar);
-      bar.querySelector("#v26-fss-stop-btn")?.addEventListener("click", () => {
-        v512StopPreview();
-        if (window.V26AlarmAudio?.stop) window.V26AlarmAudio.stop();
-      });
-    }
-    const lblEl = bar.querySelector("#v26-fss-label");
-    if (lblEl) lblEl.textContent = label;
-    bar.classList.add("show");
+  function v26SyncAudioBanner() {
+    document.getElementById("v26-floating-sound-stop")?.remove();
   }
 
   function v512SyncPlayButton(playing) {
@@ -238,11 +214,13 @@
     if (!select) return;
     const s = v512Settings();
     const files = await v512Rows();
-    select.innerHTML = `<option value="">Özel ses seç...</option>` + files.map(file => {
-      const active = file.id === s.selectedCustomId;
-      const label = v523CleanAudioName(file.name);
-      return `<option value="${file.id}" ${active ? "selected" : ""}>${active ? "✓ " : ""}${label}</option>`;
-    }).join("");
+    select.innerHTML = files.length
+      ? files.map(file => {
+          const active = file.id === s.selectedCustomId;
+          const label = v523CleanAudioName(file.name);
+          return `<option value="${file.id}" ${active ? "selected" : ""}>${active ? "✓ " : ""}${label}</option>`;
+        }).join("")
+      : `<option value="" disabled selected>Kayıtlı ses yok</option>`;
     const current = files.find(f => f.id === s.selectedCustomId);
     if (current) select.value = current.id;
     select.title = current ? current.name : "Özel ses seç";
@@ -438,11 +416,8 @@
   function renderSoundRootV512(force = false) {
     const mount = qs("#v28-sound-mount");
     if (!mount) return;
-    const s = v512Settings();
-    const soundType = s.sound === "custom" ? "custom" : "digital";
-    const isCustom = soundType === "custom";
-    if (!force && ["v512","v514","v515"].includes(mount.dataset.ready) && mount.querySelector(".v512-sound-card")) return;
-    mount.dataset.ready = "v515";
+    if (!force && ["v512","v514","v515","v516"].includes(mount.dataset.ready) && mount.querySelector(".v512-sound-card")) return;
+    mount.dataset.ready = "v516";
     document.documentElement.classList.remove("v536-sound-preboot");
     document.documentElement.classList.remove("v534-sound-preboot");
     mount.innerHTML = `
@@ -452,24 +427,17 @@
             <span class="v26-sound-badge-ico"><i class="fa-solid fa-volume-high"></i></span>
             <div>
               <b>Alarm Ses Motoru</b>
-              <small>Tetiklenen alarmlarda çalacak uyarı tonu</small>
             </div>
           </div>
           <div class="v26-sound-play-bar">
-            <button id="v512-sound-test" type="button" class="v26-sound-btn play"><i class="fa-solid fa-play"></i> OYNAT</button>
-            <button id="v512-sound-stop" type="button" class="v26-sound-btn stop danger"><i class="fa-solid fa-stop"></i> DURDUR</button>
+            <button id="v512-sound-test" type="button" class="v26-sound-btn play" style="width:100%;"><i class="fa-solid fa-play"></i> OYNAT</button>
           </div>
         </div>
 
-        <div class="v26-sound-pills" id="v26-sound-type-pills">
-          <button type="button" class="v26-s-pill ${soundType !== "custom" ? "active" : ""}" data-sound-opt="digital"><i class="fa-solid fa-bell"></i><span>Standart Ses</span></button>
-          <button type="button" class="v26-s-pill ${soundType === "custom" ? "active" : ""}" data-sound-opt="custom"><i class="fa-solid fa-headphones"></i><span>Özel Sesler</span></button>
-        </div>
-
-        <div class="v512-field" style="display:none;"><label>Ses Tipi</label><select id="v512-sound-type"><option value="digital">Standart Ses</option><option value="custom">Özel Sesler</option></select></div>
-        <div class="v512-custom ${isCustom ? "show" : ""}" id="v512-custom-panel">
+        <div class="v512-field" style="display:none;"><select id="v512-sound-type"><option value="custom" selected>Özel Sesler</option></select></div>
+        <div class="v512-custom show" id="v512-custom-panel">
           <div class="v512-library-title"><i class="fa-solid fa-headphones"></i><b>Özel Ses Kütüphanesi</b></div>
-          <div class="v512-select-row"><button type="button" id="v512-play-custom" class="v512-play"><i class="fa-solid fa-play"></i><i class="fa-solid fa-pause"></i></button><select id="v512-custom-select"><option value="">Özel ses seç...</option></select><button type="button" id="v512-remove" class="danger">KALDIR</button></div>
+          <div class="v512-select-row"><button type="button" id="v512-play-custom" class="v512-play"><i class="fa-solid fa-play"></i><i class="fa-solid fa-pause"></i></button><select id="v512-custom-select"></select><button type="button" id="v512-remove" class="danger">KALDIR</button></div>
           <div class="v512-player">
             <div class="v512-time"><span id="v512-current">0:00</span><b>Alarm Aralığı: <strong id="v512-range-label">0:00 - 0:00</strong></b><span id="v512-total">0:00</span></div>
             <div class="v512-track" id="v512-track"><div class="v512-wave"></div><div class="v512-fill" id="v512-fill"></div><button type="button" class="v512-handle start" id="v512-start-handle" aria-label="Başlangıç tutamağı"></button><button type="button" class="v512-handle end" id="v512-end-handle" aria-label="Bitiş tutamağı"></button><input id="v512-progress" type="range" min="0" max="1" step="1" value="0"><input id="v512-start" type="range" min="0" max="1" step="1" value="0" hidden><input id="v512-end" type="range" min="0" max="1" step="1" value="1" hidden></div>
@@ -479,20 +447,8 @@
         </div>
       </div>
     `;
-    qs("#v512-sound-type").value = soundType;
-    qsa("#v26-sound-type-pills [data-sound-opt]").forEach(btn => {
-      btn.onclick = () => {
-        const val = btn.dataset.soundOpt;
-        const sel = qs("#v512-sound-type");
-        if (sel) sel.value = val;
-        v512SetSettings({ sound: val, volume: 1, enabled: true });
-        renderSoundRootV512(true);
-        window.dispatchEvent(new CustomEvent("v26-sound-changed", { detail: { sound: val } }));
-      };
-    });
-    qs("#v512-sound-stop").onclick = () => { v512StopPreview(); if (window.V26AlarmAudio?.stop) window.V26AlarmAudio.stop(); };
+    qs("#v512-sound-type").value = "custom";
     qs("#v512-sound-test").onclick = v512PlaySelected;
-    qs("#v512-sound-type").onchange = e => { v512SetSettings({ sound: e.target.value, volume: 1, enabled: true }); renderSoundRootV512(true); };
     qs("#v512-play-custom").onclick = async e => { e.preventDefault(); if (qs("#v512-play-custom")?.classList.contains("playing")) v512StopPreview(); else await v512PlayCustom(); };
     qs("#v512-file-pick").onclick = () => qs("#v512-file-input")?.click();
     qs("#v512-file-input").onchange = async e => {
