@@ -1047,6 +1047,7 @@
             }catch(e){}
         }
         function omega_V15PlayAlarmSound(sound){
+            if (window.V26AlarmAudio) return;
             sound = sound || _V15_SOUND_SETTINGS.sound || 'beep';
             const custom = _V15_SOUND_SETTINGS.customUrl || '';
             if(sound==='silent') return;

@@ -677,7 +677,7 @@
     const widthBtn = $("v26-act-width");
     const styleBtn = $("v26-act-style");
     const lockBtn = $("v26-act-lock");
-    if (noteBtn) noteBtn.style.display = isAlarm ? "none" : "inline-flex";
+    if (noteBtn) noteBtn.style.display = "inline-flex";
     if (colorsEl) colorsEl.style.display = isAlarm ? "none" : "inline-flex";
     if (widthBtn) {
       widthBtn.style.display = isAlarm ? "none" : "inline-flex";
@@ -701,47 +701,61 @@
   }
 
   let activeNoteTargetId = null;
-  function openNoteEditor(drawingId, anchorPos) {
+  let activeNoteTargetType = "drawing";
+  function openNoteEditor(targetId, anchorPos, targetType = "drawing") {
     const ed = $("v26-note-editor");
     const inp = $("v26-note-input");
     const chartBox = $("v26-tv-chart");
-    const d = state.drawings.find(x => x.id === drawingId);
-    if (!ed || !inp || !d || !chartBox) return;
-    activeNoteTargetId = drawingId;
+    if (!ed || !inp || !chartBox) return;
+    const isAlarm = targetType === "alarm";
+    const d = isAlarm
+      ? state.alarms.find(x => x.id === targetId)
+      : state.drawings.find(x => x.id === targetId);
+    if (!d) return;
+    activeNoteTargetId = targetId;
+    activeNoteTargetType = isAlarm ? "alarm" : "drawing";
     const cw = chartBox.clientWidth || 600;
     const ch = chartBox.clientHeight || 400;
-    const coords = drawingCoords(d);
     const pt = anchorPos || lastActionAnchor;
     let ax = Number.isFinite(pt?.x) ? pt.x : null;
     let ay = Number.isFinite(pt?.y) ? pt.y : null;
     if (ax == null || ay == null) {
-      if (coords && Number.isFinite(coords.x1) && Number.isFinite(coords.x2)) {
-        ax = (coords.x1 + coords.x2) / 2;
-        ay = d.type === "zone" ? Math.min(coords.y1, coords.y2) : (coords.y1 + coords.y2) / 2;
-      } else if (coords && Number.isFinite(coords.y)) {
-        ax = Number.isFinite(coords.x) ? coords.x : (cw - 72) * 0.5;
-        ay = coords.y;
-      } else {
+      if (isAlarm) {
+        const yy = yForPrice(d.price);
         ax = (cw - 72) * 0.5;
-        ay = ch * 0.5;
+        ay = Number.isFinite(yy) ? yy : ch * 0.5;
+      } else {
+        const coords = drawingCoords(d);
+        if (coords && Number.isFinite(coords.x1) && Number.isFinite(coords.x2)) {
+          ax = (coords.x1 + coords.x2) / 2;
+          ay = d.type === "zone" ? Math.min(coords.y1, coords.y2) : (coords.y1 + coords.y2) / 2;
+        } else if (coords && Number.isFinite(coords.y)) {
+          ax = Number.isFinite(coords.x) ? coords.x : (cw - 72) * 0.5;
+          ay = coords.y;
+        } else {
+          ax = (cw - 72) * 0.5;
+          ay = ch * 0.5;
+        }
       }
     }
     ed.style.left = `${Math.max(10, Math.min(cw - 340, ax - 150))}px`;
-    ed.style.top = `${Math.max(10, Math.min(ch - 52, ay + 14))}px`;
+    ed.style.top = `${Math.max(10, Math.min(ch - 56, ay + 14))}px`;
     const pricePill = $("v26-note-price-pill");
     if (pricePill) {
-      const np = d.type === "hline" ? d.price : (d.a?.price || d.price || 0);
+      const np = isAlarm ? d.price : (d.type === "hline" ? d.price : (d.a?.price || d.price || 0));
       pricePill.textContent = np > 0 ? fmtPrice(np) : "";
       pricePill.style.display = np > 0 ? "inline-flex" : "none";
     }
-    inp.value = d.note || "";
+    inp.placeholder = isAlarm ? "Alarm notu yaz (Enter = Kaydet)..." : "Not yaz...";
+    inp.value = (isAlarm && d.note === "Grafikten alarm") ? "" : (d.note || "");
     ed.classList.add("show");
-    setTimeout(() => { inp.focus(); inp.select(); }, 20);
+    setTimeout(() => { inp.focus(); inp.select(); }, 25);
   }
 
   function closeNoteEditor() {
     $("v26-note-editor")?.classList.remove("show");
     activeNoteTargetId = null;
+    activeNoteTargetType = "drawing";
   }
 
   function drawOverlay() {
@@ -1126,8 +1140,9 @@
       if (state.tool) {
         if (!p || t == null) return;
         if (state.tool === "alarm") {
-          addAlarmFromPrice(p);
+          const al = addAlarmFromPrice(p);
           setTool(null);
+          if (al) openNoteEditor(al.id, pos, "alarm");
           return;
         }
         if (state.tool === "hline") {
@@ -1336,33 +1351,41 @@
         renderPriceLines();
         requestOverlayDraw();
       }
+      if (menu.parentElement !== document.body) {
+        document.body.appendChild(menu);
+      }
       const priceStr = p > 0 ? fmtPrice(p) : "";
-      const hasSel = state.selectedObject?.type === "drawing";
+      const hasSel = Boolean(state.selectedObject);
       menu.innerHTML = `
-        <button type="button" data-ctx="select"><i class="fa-solid fa-arrow-pointer"></i><span>İmleç</span></button>
+        ${p > 0 ? `<button type="button" data-ctx="instant-alarm" class="amber"><i class="fa-solid fa-bell"></i><span>Alarm Ekle (${priceStr})</span></button>` : ""}
+        ${p > 0 ? `<button type="button" data-ctx="instant-note" class="violet"><i class="fa-solid fa-pen"></i><span>Buraya Not (${priceStr})</span></button>` : ""}
+        ${p > 0 ? `<button type="button" data-ctx="instant-hline" class="cyan"><i class="fa-solid fa-minus"></i><span>Buraya Yatay (${priceStr})</span></button>` : ""}
+        ${p > 0 ? `<div class="v26-ctx-sep"></div>` : ""}
         <button type="button" data-ctx="trend-green" class="green"><i class="fa-solid fa-chart-line"></i><span>Yeşil Trend</span></button>
         <button type="button" data-ctx="trend-red" class="red"><i class="fa-solid fa-chart-line"></i><span>Kırmızı Trend</span></button>
-        <button type="button" data-ctx="hline" class="cyan"><i class="fa-solid fa-grip-lines"></i><span>Yatay Çizgi</span></button>
         <button type="button" data-ctx="zone-green" class="green"><i class="fa-regular fa-square"></i><span>Destek Kutusu (Yeşil)</span></button>
         <button type="button" data-ctx="zone-red" class="red"><i class="fa-regular fa-square"></i><span>Direnç Kutusu (Kırmızı)</span></button>
         <button type="button" data-ctx="zone" class="gold"><i class="fa-regular fa-square"></i><span>Bölge Kutusu (Altın)</span></button>
-        <button type="button" data-ctx="note" class="violet"><i class="fa-solid fa-font"></i><span>Not Ekle</span></button>
-        <div class="v26-ctx-sep"></div>
-        ${p > 0 ? `<button type="button" data-ctx="instant-note" class="violet"><i class="fa-solid fa-pen"></i><span>Buraya Not (${priceStr})</span></button>` : ""}
-        ${p > 0 ? `<button type="button" data-ctx="instant-hline" class="cyan"><i class="fa-solid fa-minus"></i><span>Buraya Yatay (${priceStr})</span></button>` : ""}
-        ${p > 0 ? `<button type="button" data-ctx="instant-alarm" class="green"><i class="fa-solid fa-bell"></i><span>Buraya Alarm (${priceStr})</span></button>` : ""}
         <div class="v26-ctx-sep"></div>
         <button type="button" data-ctx="undo" ${undoStack.length ? "" : "disabled"}><i class="fa-solid fa-rotate-left"></i><span>Geri Al (Ctrl+Z)</span></button>
         <button type="button" data-ctx="redo" ${redoStack.length ? "" : "disabled"}><i class="fa-solid fa-rotate-right"></i><span>İleri Al (Ctrl+Y)</span></button>
         <button type="button" data-ctx="fit" class="blue"><i class="fa-solid fa-compress"></i><span>Grafiği Sığdır</span></button>
-        ${hasSel ? `<button type="button" data-ctx="del-sel" class="red"><i class="fa-solid fa-trash"></i><span>Seçili Çizimi Sil</span></button>` : ""}
+        ${hasSel ? `<button type="button" data-ctx="del-sel" class="red"><i class="fa-solid fa-trash"></i><span>Seçili Öğeyi Sil</span></button>` : ""}
         <button type="button" data-ctx="clear" class="red"><i class="fa-solid fa-trash-can"></i><span>Tümünü Temizle</span></button>
       `;
-      const cw = chartBox.clientWidth || 600;
-      const ch = chartBox.clientHeight || 400;
-      menu.style.left = `${Math.max(8, Math.min(cw - 210, pos.x))}px`;
-      menu.style.top = `${Math.max(8, Math.min(ch - 320, pos.y))}px`;
+      menu.style.visibility = "hidden";
       menu.classList.add("show");
+      const mw = menu.offsetWidth || 220;
+      const mh = menu.offsetHeight || 380;
+      const vw = window.innerWidth || 1280;
+      const vh = window.innerHeight || 720;
+      let left = ev.clientX;
+      let top = ev.clientY;
+      if (left + mw > vw - 10) left = Math.max(10, ev.clientX - mw);
+      if (top + mh > vh - 10) top = Math.max(10, vh - mh - 10);
+      menu.style.left = `${Math.round(left)}px`;
+      menu.style.top = `${Math.round(top)}px`;
+      menu.style.visibility = "visible";
       menu.onclick = (mev) => {
         const btn = mev.target.closest("[data-ctx]");
         if (!btn) return;
@@ -1372,9 +1395,12 @@
         else if (act === "trend-green" || act === "trend-red" || act === "hline" || act === "zone" || act === "zone-green" || act === "zone-red" || act === "note") setTool(act);
         else if (act === "instant-note" && p > 0 && t != null) {
           const d = addNote(t, p, "");
-          if (d) openNoteEditor(d.id, pos);
+          if (d) openNoteEditor(d.id, pos, "drawing");
         } else if (act === "instant-hline" && p > 0) addHLine(p, t);
-        else if (act === "instant-alarm" && p > 0) addAlarmFromPrice(p);
+        else if (act === "instant-alarm" && p > 0) {
+          const al = addAlarmFromPrice(p);
+          if (al) openNoteEditor(al.id, pos, "alarm");
+        }
         else if (act === "undo") undoDrawing();
         else if (act === "redo") redoDrawing();
         else if (act === "fit") fitChart();
@@ -1424,7 +1450,12 @@
       const hit = findHitObject(pos);
       if (hit && hit.type === "drawing") {
         state.selectedObject = { type: "drawing", id: hit.id };
-        openNoteEditor(hit.id, pos);
+        openNoteEditor(hit.id, pos, "drawing");
+        return;
+      }
+      if (hit && hit.type === "alarm") {
+        state.selectedObject = { type: "alarm", id: hit.id, _isAlarm: true };
+        openNoteEditor(hit.id, pos, "alarm");
         return;
       }
       const rect = chartBox.getBoundingClientRect();
@@ -1455,7 +1486,8 @@
 
     $("v26-tv-trash")?.addEventListener("click", () => deleteSelectedObject());
     $("v26-tv-note-btn")?.addEventListener("click", () => {
-      if (state.selectedObject?.type === "drawing") openNoteEditor(state.selectedObject.id);
+      if (state.selectedObject?.type === "drawing") openNoteEditor(state.selectedObject.id, null, "drawing");
+      else if (state.selectedObject?.type === "alarm") openNoteEditor(state.selectedObject.id, null, "alarm");
     });
     const mutateSelectedDrawing = (fn) => {
       if (state.selectedObject?.type !== "drawing") return;
@@ -1497,8 +1529,25 @@
     });
     const saveNote = () => {
       if (!activeNoteTargetId) return closeNoteEditor();
-      const d = state.drawings.find(x => x.id === activeNoteTargetId);
       const val = $("v26-note-input")?.value.trim() || "";
+      if (activeNoteTargetType === "alarm") {
+        const al = state.alarms.find(x => x.id === activeNoteTargetId);
+        if (al) {
+          al.note = val;
+          saveJSON("alarms", state.alarms);
+          renderAlarms();
+          renderPriceLines();
+          try {
+            if (window.V26AlarmCenter?.updateNote) {
+              window.V26AlarmCenter.updateNote(al.key, al.price, val);
+            }
+          } catch (_) {}
+          showToast(val ? "Alarm notu kaydedildi." : "Alarm notu temizlendi.");
+        }
+        closeNoteEditor();
+        return;
+      }
+      const d = state.drawings.find(x => x.id === activeNoteTargetId);
       if (d && d.note !== val) {
         pushHistory();
         d.note = val;
@@ -2041,17 +2090,19 @@
     add(p.stop, "STOP", "#ef4444", 0);
     add(p.liq, "LIQ", "#f97316", 2);
     p.tps.forEach(t => add(t.price, `TP${t.idx} %${t.pct || 0}`, "#10b981", 0));
-    state.alarms.filter(a => a.key === alarmKey()).forEach(a => add(a.price, a.dir === "above" ? "ALARM ÜST" : "ALARM ALT", a.hit ? "#10b981" : "#3b82f6", 1));
+    state.alarms.filter(a => a.key === alarmKey()).forEach(a => {
+      add(a.price, "", a.hit ? "rgba(16, 185, 129, 0.55)" : "rgba(245, 158, 11, 0.6)", 2, true, 1);
+    });
 
     const sc = window.__v26ScalpLines;
     if (sc && sc.enabled) {
-      if (sc.showLong !== false) {
+      if (sc.showLong) {
         add(sc.longLiq, "LONG LİKİT", "#ef4444", 2);
         add(sc.longTp, "LONG TP", "#10b981", 1);
       }
       if (sc.showShort) {
-        add(sc.shortLiq, "SHORT LİKİT", "#f97316", 2);
-        add(sc.shortTp, "SHORT TP", "#14b8a6", 1);
+        add(sc.shortLiq, "SHORT LİKİT", "#ef4444", 2);
+        add(sc.shortTp, "SHORT TP", "#10b981", 1);
       }
     }
 
@@ -2281,7 +2332,7 @@
   function addAlarmFromPrice(price) {
     const p = plan();
     const dir = price >= state.price ? "above" : "below";
-    const item = { id: Date.now(), key: alarmKey(p), symbol: p.pair, exchange: p.exchange, price, dir, note: "Grafikten alarm", hit: false, created: new Date().toISOString() };
+    const item = { id: Date.now(), key: alarmKey(p), symbol: p.pair, exchange: p.exchange, price, dir, note: "", hit: false, created: new Date().toISOString() };
     state.alarms.push(item);
     saveJSON("alarms", state.alarms);
     renderAlarms();
@@ -2290,12 +2341,30 @@
     // V27 Alarm Merkezi ile senkronla
     try {
       if (window.V26AlarmCenter?.add) {
-        window.V26AlarmCenter.add(`${p.exchange}:${p.pair}`, dir, price, "Grafikten alarm");
+        window.V26AlarmCenter.add(`${p.exchange}:${p.pair}`, dir, price, "");
       }
     } catch (_) {}
 
-    showToast("Grafikten alarm eklendi.");
+    showToast("Alarm eklendi.");
+    return item;
   }
+
+  window.addEventListener("v26-alarm-note-updated", ev => {
+    const { key, price, note } = ev?.detail || {};
+    if (!key) return;
+    let changed = false;
+    state.alarms.forEach(a => {
+      if (a.key === key && Math.abs(Number(a.price) - Number(price)) <= Math.max(1e-8, Math.abs(Number(price)) * 1e-5)) {
+        a.note = String(note || "").trim();
+        changed = true;
+      }
+    });
+    if (changed) {
+      saveJSON("alarms", state.alarms);
+      renderAlarms();
+      renderPriceLines();
+    }
+  });
 
   function addManualAlarm() {
     const price = number($("v12-alarm-price")?.value, 0);
@@ -2312,8 +2381,12 @@
   }
 
   function deleteAlarm(id) {
+    const target = state.alarms.find(a => a.id === id);
     state.alarms = state.alarms.filter(a => a.id !== id);
     saveJSON("alarms", state.alarms);
+    if (target && window.V26AlarmCenter?.removeByKeyPrice) {
+      try { window.V26AlarmCenter.removeByKeyPrice(target.key, target.price); } catch (_) {}
+    }
     renderAlarms();
     renderPriceLines();
   }
@@ -2354,7 +2427,6 @@
         showToast(msg);
         try {
           window.dispatchEvent(new CustomEvent("v26-alarm-fired", { detail: { message: msg, alarm: a, price: state.price } }));
-          if (window.V26AlarmAudio?.play) window.V26AlarmAudio.play(msg);
         } catch (_) {}
       }
     });

@@ -208,16 +208,33 @@
     return url;
   }
 
+  let playSessionId = 0;
+  const activeAudios = new Set();
+  let lastPlayAt = 0;
+  let lastPlayMsg = "";
+
   function clearTimers() {
     ringTimers.forEach(t => clearTimeout(t));
     ringTimers = [];
   }
 
   function stopAlarm() {
+    playSessionId += 1;
     clearTimers();
     isRinging = false;
     activeOscs.forEach(osc => { try { osc.stop(0); osc.disconnect(); } catch {} });
     activeOscs = [];
+    activeAudios.forEach(a => {
+      try {
+        a.onloadedmetadata = null;
+        a.ontimeupdate = null;
+        a.onended = null;
+        a.onerror = null;
+        a.pause();
+        a.currentTime = 0;
+      } catch {}
+    });
+    activeAudios.clear();
     if (ringAudio) {
       try {
         ringAudio.pause();
@@ -286,8 +303,9 @@
     ringTimers.push(setTimeout(stopAlarm, durationMs));
   }
 
-  async function playCustom(durationMs) {
+  async function playCustom(durationMs, sessionId) {
     const src = await getObjectUrl(settings.selectedCustomId);
+    if (!isRinging || sessionId !== playSessionId) return;
     if (!src) {
       notify("Seçili özel ses bulunamadı.");
       playBuiltinLoop(durationMs);
@@ -297,52 +315,71 @@
     const start = Math.max(0, Number(settings.customStart || 0));
     const end = Math.max(0, Number(settings.customEnd || 0));
 
-    ringAudio = new Audio(src);
-    ringAudio.volume = 1;
+    const audio = new Audio(src);
+    audio.volume = 1;
+    activeAudios.add(audio);
+    ringAudio = audio;
 
-    ringAudio.onloadedmetadata = () => {
+    audio.onloadedmetadata = () => {
+      if (sessionId !== playSessionId) return;
       try {
-        const total = Math.max(0, Number(ringAudio.duration || 0));
-        ringAudio.currentTime = total ? Math.min(start, Math.max(0, total - 0.1)) : start;
+        const total = Math.max(0, Number(audio.duration || 0));
+        audio.currentTime = total ? Math.min(start, Math.max(0, total - 0.1)) : start;
       } catch {}
     };
 
     const stopFromAudio = () => {
-      if (isRinging) stopAlarm();
+      if (isRinging && sessionId === playSessionId) stopAlarm();
     };
 
-    ringAudio.ontimeupdate = () => {
-      if (!isRinging || !ringAudio) return;
-      if (end > start && ringAudio.currentTime >= end) stopFromAudio();
+    audio.ontimeupdate = () => {
+      if (!isRinging || sessionId !== playSessionId) return;
+      if (end > start && audio.currentTime >= end) stopFromAudio();
     };
-    ringAudio.onended = stopFromAudio;
-    ringAudio.onerror = stopFromAudio;
+    audio.onended = stopFromAudio;
+    audio.onerror = stopFromAudio;
 
     try {
-      await ringAudio.play();
+      await audio.play();
+      if (!isRinging || sessionId !== playSessionId) {
+        try { audio.pause(); audio.currentTime = 0; } catch {}
+        activeAudios.delete(audio);
+        return;
+      }
     } catch (err) {
+      activeAudios.delete(audio);
+      if (!isRinging || sessionId !== playSessionId) return;
       notify("Özel ses çalamadı. Dosyayı tekrar seçip OYNAT'a bas.");
       playBuiltinLoop(durationMs);
       return;
     }
 
-    ringTimers.push(setTimeout(stopAlarm, durationMs));
+    ringTimers.push(setTimeout(() => {
+      if (sessionId === playSessionId) stopAlarm();
+    }, durationMs));
   }
 
   async function playAlarm(message = "Alarm sesi test edildi.") {
+    const now = Date.now();
+    if (isRinging && now - lastPlayAt < 1800 && message === lastPlayMsg) {
+      return;
+    }
     ensureAudioContext();
     settings.enabled = true;
     settings.volume = 1;
     saveSettings();
 
     stopAlarm();
+    const mySession = playSessionId;
+    lastPlayAt = now;
+    lastPlayMsg = message;
     isRinging = true;
     document.body.classList.add("v28-alarm-ringing");
     window.dispatchEvent(new CustomEvent("v46b-audio-ringing", { detail: { ringing: true } }));
 
     const durationMs = Math.max(3, Number(settings.durationSec || 60)) * 1000;
 
-    if (settings.sound === "custom") await playCustom(durationMs);
+    if (settings.sound === "custom") await playCustom(durationMs, mySession);
     else playBuiltinLoop(durationMs);
   }
 

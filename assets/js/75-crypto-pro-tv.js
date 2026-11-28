@@ -9,8 +9,8 @@
   const LS_MY_LIST = "v26_crypto_my_pairs_v1";
   const LS_CROSS_SEEDED = "v26_crypto_cross_fav_seeded_v1";
   const LS_TP_MULT = "v26_crypto_scalp_tpmult";
-  const LS_LONG = "v26_crypto_scalp_long";
-  const LS_SHORT = "v26_crypto_scalp_short";
+  const LS_LONG = "v26_crypto_scalp_long_v2";
+  const LS_SHORT = "v26_crypto_scalp_short_v2";
 
   const CROSS_FAV_PAIRS = [
     "ETHBTC", "XRPETH", "XRPBTC", "BNBBTC", "BNBETH",
@@ -35,8 +35,8 @@
     lev: Math.max(1, Math.min(100, Number(localStorage.getItem(LS_LEV) || 10))),
     maintMargin: 0.5,
     tpMult: Math.max(1.01, Number(localStorage.getItem(LS_TP_MULT) || 1.5)),
-    showLong: localStorage.getItem(LS_LONG) !== "0",
-    showShort: localStorage.getItem(LS_SHORT) !== "0",
+    showLong: localStorage.getItem(LS_LONG) === "1",
+    showShort: localStorage.getItem(LS_SHORT) === "1",
     watchTab: "all", // "my" | "all" | "bstocks"
     sortBy: "vol", // "vol" | "pct" | "price" | "base"
     sortDir: "desc",

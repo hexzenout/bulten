@@ -145,6 +145,8 @@
   }
 
   function jumpToPairChart(key) {
+    if (window.V26AlarmAudio?.stop) window.V26AlarmAudio.stop();
+    document.getElementById("v26-alarm-balloon-wrap")?.querySelectorAll(".v26-alarm-balloon").forEach(el => el.remove());
     const p = parseKey(key);
     if (typeof window.omega_SwitchTab === "function") {
       window.omega_SwitchTab("crypto");
@@ -508,6 +510,7 @@
           </div>
           ${a.note ? `<div class="v26-ai-note"><i class="fa-regular fa-note-sticky"></i> ${escapeHtml(a.note)}</div>` : ""}
           <div class="v26-ai-actions">
+            <button type="button" class="v26-ai-btn" data-edit-note="${a.id}"><i class="fa-regular fa-pen-to-square"></i> Not</button>
             <button type="button" class="v26-ai-btn toggle" data-toggle="${a.id}">${a.active ? '<i class="fa-solid fa-pause"></i> Duraklat' : '<i class="fa-solid fa-play"></i> Aktifleştir'}</button>
             <button type="button" class="v26-ai-btn del" data-delete="${a.id}"><i class="fa-solid fa-trash"></i> Sil</button>
           </div>
@@ -517,6 +520,19 @@
 
     list.querySelectorAll("[data-jump]").forEach(btn => {
       btn.onclick = () => jumpToPairChart(btn.dataset.jump);
+    });
+
+    list.querySelectorAll("[data-edit-note]").forEach(btn => {
+      btn.onclick = () => {
+        const a = state.alarms.find(x => x.id === btn.dataset.editNote);
+        if (!a) return;
+        const next = window.prompt("Alarm notu:", a.note || "");
+        if (next === null) return;
+        a.note = next.trim();
+        saveState();
+        renderAll();
+        window.dispatchEvent(new CustomEvent("v26-alarm-note-updated", { detail: { key: a.key, price: a.price, note: a.note } }));
+      };
     });
 
     list.querySelectorAll("[data-toggle]").forEach(btn => {
@@ -614,8 +630,6 @@
           window.dispatchEvent(new CustomEvent("v26-alarm-fired", {
             detail: { message: msg, alarm: a, price: data.price }
           }));
-
-          if (window.V26AlarmAudio?.play) window.V26AlarmAudio.play(msg);
         });
       } catch (err) {
         if (force) console.warn("Alarm fiyat kontrol hatası:", key, err);
@@ -681,6 +695,25 @@
       saveState();
       renderAll();
       checkAllAlarms(true);
+    },
+    updateNote(key, price, note) {
+      const nk = normalizeAlarmSymbol(key);
+      const np = Number(price);
+      let changed = false;
+      state.alarms.forEach(a => {
+        if (a.key === nk && Math.abs(Number(a.price) - np) <= Math.max(1e-8, Math.abs(np) * 1e-5)) {
+          a.note = String(note || "").trim();
+          changed = true;
+        }
+      });
+      if (changed) { saveState(); renderAll(); }
+    },
+    removeByKeyPrice(key, price) {
+      const nk = normalizeAlarmSymbol(key);
+      const np = Number(price);
+      const before = state.alarms.length;
+      state.alarms = state.alarms.filter(a => !(a.key === nk && Math.abs(Number(a.price) - np) <= Math.max(1e-8, Math.abs(np) * 1e-5)));
+      if (state.alarms.length !== before) { saveState(); renderAll(); }
     },
     list() { return [...state.alarms]; },
     history() { return [...history]; },
