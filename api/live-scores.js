@@ -2,7 +2,7 @@
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-  res.setHeader("Cache-Control", "s-maxage=25, stale-while-revalidate=30");
+  res.setHeader("Cache-Control", "s-maxage=10, stale-while-revalidate=15");
   if (req.method === "OPTIONS") return res.status(200).end();
 
   const headers = {
@@ -39,26 +39,32 @@ export default async function handler(req, res) {
   async function fetchSport(sportId) {
     const t = sportId === 1 ? "futbol" : "basketbol";
     const out = [];
-    try {
-      const r = await fetch(`https://global.flashscore.ninja/2/x/feed/f_${sportId}_0_3_en_1`, { headers });
-      if (!r.ok) return out;
-      const raw = await r.text();
-      const blocks = raw.split("~AA÷");
-      for (let i = 1; i < blocks.length; i++) {
-        const parts = blocks[i].split("¬");
-        const f = {};
-        for (let j = 0; j < parts.length; j++) {
-          const idx = parts[j].indexOf("÷");
-          if (idx > 0) f[parts[j].slice(0, idx)] = parts[j].slice(idx + 1);
+    const seen = new Set();
+    for (const dayOffset of [0, -1]) {
+      try {
+        const r = await fetch(`https://global.flashscore.ninja/2/x/feed/f_${sportId}_${dayOffset}_3_en_1`, { headers });
+        if (!r.ok) continue;
+        const raw = await r.text();
+        const blocks = raw.split("~AA÷");
+        for (let i = 1; i < blocks.length; i++) {
+          const parts = blocks[i].split("¬");
+          const f = {};
+          for (let j = 0; j < parts.length; j++) {
+            const idx = parts[j].indexOf("÷");
+            if (idx > 0) f[parts[j].slice(0, idx)] = parts[j].slice(idx + 1);
+          }
+          const ab = f.AB;
+          if (ab !== "2" && ab !== "3") continue;
+          if (f.AE == null || f.AF == null || f.AG == null || f.AH == null) continue;
+          const key = `${t}|${f.AE}|${f.AF}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const st = ab === "2" ? "live" : "ft";
+          const mn = st === "ft" ? "MS" : parseMinute(sportId, f.AC, f.AO);
+          out.push({ t, h: f.AE, a: f.AF, hs: f.AG, as: f.AH, st, mn });
         }
-        const ab = f.AB;
-        if (ab !== "2" && ab !== "3") continue;
-        if (f.AE == null || f.AF == null || f.AG == null || f.AH == null) continue;
-        const st = ab === "2" ? "live" : "ft";
-        const mn = st === "ft" ? "MS" : parseMinute(sportId, f.AC, f.AO);
-        out.push({ t, h: f.AE, a: f.AF, hs: f.AG, as: f.AH, st, mn });
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
     return out;
   }
 

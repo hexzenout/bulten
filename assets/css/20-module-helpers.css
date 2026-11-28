@@ -658,3 +658,286 @@
     border-radius: 14px;
     background: #080808;
 }
+
+/* ===============================
+   STREAM YOUTUBE LIVE SHELF (SCOPED)
+================================ */
+#omega-stream-block .yt-live-shelf {
+    margin: 0 0 12px 0;
+    background: #0b0d12;
+    border: 1px solid #232834;
+    border-radius: 12px;
+    padding: 10px 12px;
+}
+
+#omega-stream-block .yt-live-shelf-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+#omega-stream-block .yt-live-shelf-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    color: #f3f4f6;
+}
+
+#omega-stream-block .yt-live-pulse {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+    animation: ytLivePulse 1.6s infinite;
+    flex-shrink: 0;
+}
+
+@keyframes ytLivePulse {
+    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+    70% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+#omega-stream-block .yt-live-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+#omega-stream-block .yt-live-tab {
+    background: #141821;
+    color: #b6c0d2;
+    border: 1px solid #272e3d;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+#omega-stream-block .yt-live-tab:hover {
+    border-color: #3d475e;
+    color: #fff;
+}
+
+#omega-stream-block .yt-live-tab.active {
+    background: #fbbf24;
+    border-color: #fbbf24;
+    color: #111;
+}
+
+#omega-stream-block .yt-live-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+#omega-stream-block .yt-live-btn {
+    background: #161b26;
+    color: #d7deeb;
+    border: 1px solid #2b3344;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+#omega-stream-block .yt-live-btn:hover {
+    background: #1f2636;
+    color: #fff;
+}
+
+#omega-stream-block .yt-live-strip {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 10px 2px 4px;
+    scrollbar-width: thin;
+    scrollbar-color: #30384b transparent;
+}
+
+#omega-stream-block .yt-live-card {
+    flex: 0 0 232px;
+    background: #11151e;
+    border: 1px solid #242b3a;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+#omega-stream-block .yt-live-card:hover {
+    transform: translateY(-2px);
+    border-color: #fbbf24;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+#omega-stream-block .yt-live-card.playing {
+    border-color: #22c55e;
+    box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35);
+}
+
+#omega-stream-block .yt-live-thumb-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #05070a;
+    overflow: hidden;
+}
+
+#omega-stream-block .yt-live-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+#omega-stream-block .yt-live-badge {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    background: #dc2626;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.4px;
+}
+
+#omega-stream-block .yt-live-ch-badge {
+    position: absolute;
+    bottom: 6px;
+    left: 6px;
+    background: rgba(10, 12, 18, 0.88);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    font-size: 10px;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 5px;
+    max-width: calc(100% - 12px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#omega-stream-block .yt-live-playing-pill {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background: #16a34a;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+#omega-stream-block .yt-live-card-body {
+    padding: 8px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+}
+
+#omega-stream-block .yt-live-card-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #edf1f7;
+    line-height: 1.32;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 29px;
+}
+
+#omega-stream-block .yt-live-slot-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-top: auto;
+}
+
+#omega-stream-block .yt-live-slot-btn {
+    background: #1b2231;
+    color: #cbd5e1;
+    border: 1px solid #2e374d;
+    border-radius: 5px;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+#omega-stream-block .yt-live-slot-btn:hover {
+    background: #fbbf24;
+    border-color: #fbbf24;
+    color: #111;
+}
+
+#omega-stream-block .yt-live-empty {
+    padding: 10px 4px 2px;
+    font-size: 12px;
+    color: #94a3b8;
+    font-weight: 600;
+}
+
+#omega-stream-block .yt-live-btn.active {
+    background: #fbbf24;
+    border-color: #fbbf24;
+    color: #111;
+}
+
+#omega-stream-block .yt-tracked-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 9px 2px 2px;
+    border-top: 1px solid #1b202c;
+    margin-top: 8px;
+}
+
+#omega-stream-block .yt-tracked-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #121620;
+    border: 1px solid #232a39;
+    color: #7c879b;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+#omega-stream-block .yt-tracked-chip.is-live {
+    border-color: rgba(34, 197, 94, 0.5);
+    color: #f8fafc;
+    background: rgba(22, 163, 74, 0.16);
+}
+
+#omega-stream-block .yt-tracked-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #475569;
+}
+
+#omega-stream-block .yt-tracked-chip.is-live .yt-tracked-dot {
+    background: #22c55e;
+}

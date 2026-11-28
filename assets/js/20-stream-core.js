@@ -15,15 +15,79 @@ function omega_OpenChannelManager() {
             setTimeout(() => { document.getElementById('channel-manager-overlay').style.display = 'none'; }, 300);
         }
 
+        const OMEGA_YT_CHANNEL_IDS = {
+            '@aspor': 'UCJElRTCNEmLemgirqvsW63Q',
+            '@trtspor': 'UCfYNqluOf8EbQkL44otydMw',
+            '@trt1': 'UCvFudBDDILdDljN4VIZ4Msw',
+            '@htspor': 'UCK3mI2lsk3LSo8PBUc8JTSw',
+            '@beinsportstürkiye': 'UCPe9vNjHF1kEExT5kHwc7aw',
+            '@beinsportsturkiye': 'UCPe9vNjHF1kEExT5kHwc7aw',
+            '@b.leagueinternational': 'UCx4M7pOU3Yhq9VAxmEbe1Vg',
+            '@baloncestosuperiornacionalpr': 'UCZOFf3DbBqAMSwmzYl8RPnA',
+            '@basketballcl': 'UCZUkv6tSC5OfX54gLgjV9aw',
+            '@dpbcolombia': 'UCsgwugwJ4DQXhYr2dES3EBA',
+            'fiba': 'UCtInrnU3QbWqFGsdKT1GZtg',
+            '@fiba': 'UCtInrnU3QbWqFGsdKT1GZtg',
+            '@mpblofficial': 'UCbxiLsJzOnnpDOZSwB5HWUQ',
+            '@nbl': 'UCQOt5-Mc5m03JCO_W9SWySA',
+            '@onesportsphl': 'UCXDG9ue-emCN8Ad3h7lERqQ',
+            '@pleagueofficial': 'UCBGpG-uiIlxb348HZrEprEA',
+            '@tbf': 'UC0BH4JA92bO7AOtqOWBNqdg',
+            '@nblpilipinas': 'UCJDBLldRGVJPEvyjJdSHefw',
+            '@euroleague': 'UCGr3nR_XH9r6E5b09ZJAT9w',
+            '@fiba3x3': 'UC7LpyJP5fupiJu2CdzRQheg'
+        };
+
+        const OMEGA_YT_EMBED_PARAMS = "autoplay=1&rel=0&playsinline=1&enablejsapi=1";
+
         function omega_NormalizeStreamUrl(raw) {
             let url = String(raw || '').trim();
             if (!url) return '';
             if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-            const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))((\w|-){11})/);
-            if (ytMatch && ytMatch[1]) {
-                url = "https://www.youtube.com/embed/" + ytMatch[1] + "?autoplay=1";
+            if (/youtube\.com\/embed\/live_stream/i.test(url)) {
+                return url.includes('enablejsapi=1') ? url : url + (url.includes('?') ? '&' : '?') + OMEGA_YT_EMBED_PARAMS;
+            }
+            const chanIdMatch = url.match(/youtube\.com\/channel\/(UC[A-Za-z0-9_-]{22})/i);
+            if (chanIdMatch && chanIdMatch[1]) {
+                return "https://www.youtube.com/embed/live_stream?channel=" + chanIdMatch[1] + "&" + OMEGA_YT_EMBED_PARAMS;
+            }
+            const handleMatch = url.match(/youtube\.com\/(@?[^/?#]+)/i);
+            if (handleMatch && handleMatch[1]) {
+                let key = handleMatch[1];
+                try { key = decodeURIComponent(key); } catch(_) {}
+                const mappedId = OMEGA_YT_CHANNEL_IDS[key.toLowerCase()];
+                if (mappedId) {
+                    return "https://www.youtube.com/embed/live_stream?channel=" + mappedId + "&" + OMEGA_YT_EMBED_PARAMS;
+                }
+            }
+            const ytMatch = url.match(/(?:youtu\.be\/|(?:www\.|m\.)?youtube\.com\/(?:embed\/|v\/|live\/|shorts\/|watch\?v=|watch\?.+&v=))([A-Za-z0-9_-]{11})/);
+            if (ytMatch && ytMatch[1] && ytMatch[1] !== 'live_stream') {
+                url = "https://www.youtube.com/embed/" + ytMatch[1] + "?" + OMEGA_YT_EMBED_PARAMS;
             }
             return url;
+        }
+
+        window.omega_ToggleStreamMute = function(id, btn) {
+            const fr = document.getElementById('s-fr-' + id);
+            if (!fr || !fr.contentWindow) return;
+            const muted = btn && btn.dataset.muted === '1';
+            const cmd = muted ? 'unMute' : 'mute';
+            try {
+                fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: cmd, args: '' }), '*');
+                if (btn) {
+                    btn.dataset.muted = muted ? '0' : '1';
+                    btn.innerHTML = muted ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark"></i>';
+                    btn.style.color = muted ? '#f8fafc' : '#ef4444';
+                }
+            } catch (_) {}
+        };
+
+        function omega_MatchYtHandleStream(rawUrl, streams) {
+            const m = String(rawUrl || '').match(/youtube\.com\/(@[^/?#]+)/i);
+            if (!m || !Array.isArray(streams)) return '';
+            const target = decodeURIComponent(m[1]).toLowerCase();
+            const hit = streams.find(s => String(s?.channelHandle || '').toLowerCase() === target && s?.embedUrl);
+            return hit ? hit.embedUrl : '';
         }
 
         (function seedDefaultCanliTribun(){
@@ -142,7 +206,11 @@ function omega_OpenChannelManager() {
 
             const blocks = [];
             for(let i=1; i<=numScreens; i++) {
-                let savedUrl = _ACTIVE_STREAMS[i-1] || "";
+                let savedUrl = omega_NormalizeStreamUrl(_ACTIVE_STREAMS[i-1] || "");
+                if (savedUrl && savedUrl !== _ACTIVE_STREAMS[i-1]) {
+                    _ACTIVE_STREAMS[i-1] = savedUrl;
+                    try { localStorage.setItem('v19_streams', JSON.stringify(_ACTIVE_STREAMS)); } catch(_) {}
+                }
                 blocks.push(`
                     <div class="matrix-unit">
                         <div class="matrix-nav">
@@ -151,16 +219,18 @@ function omega_OpenChannelManager() {
                             </select>
                             <input id="s-in-${i}" value="${savedUrl}" onkeydown="if(event.key==='Enter'){event.preventDefault();omega_LaunchStreamUnit(${i});}" style="flex:1; background:#000; border:1px solid #333; color:#fff; padding:8px; border-radius:4px; font-size:11px;" placeholder="Yayın URL...">
                             <button onclick="omega_LaunchStreamUnit(${i})" style="background:var(--green); border:none; padding:0 12px; border-radius:4px; font-weight:800; cursor:pointer;">İZLE</button>
+                            <button onclick="omega_ToggleStreamMute(${i}, this)" title="Sesi Aç / Kapat" style="background:#272727; color:#f8fafc; border:none; padding:0 10px; border-radius:4px; cursor:pointer;"><i class="fa-solid fa-volume-high"></i></button>
                             <button onclick="omega_OpenExternalStream(${i})" title="Yeni Sekmede Aç" style="background:#272727; color:#f8fafc; border:none; padding:0 10px; border-radius:4px; cursor:pointer;"><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
                             <button onclick="omega_FullscreenIframe(${i})" style="background:#272727; color:var(--blue-accent); border:none; padding:0 12px; border-radius:4px; cursor:pointer;"><i class="fa-solid fa-expand"></i></button>
                             <button onclick="omega_TerminateStreamUnit(${i})" style="background:var(--red); color:#fff; border:none; padding:0 12px; border-radius:4px; cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
                         </div>
-                        <iframe id="s-fr-${i}" style="flex:1; border:none; background:#000000;" src="${savedUrl || 'about:blank'}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-read; clipboard-write; web-share" allowfullscreen></iframe>
+                        <iframe id="s-fr-${i}" style="flex:1; border:none; background:#000000;" src="${savedUrl || 'about:blank'}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-read; clipboard-write; web-share" allowfullscreen></iframe>
                     </div>`);
             }
 
             gridContainer.innerHTML = blocks.join('');
             window.scrollTo({ top: scrollY, left: 0, behavior: 'auto' });
+            if (typeof omega_RenderYtLiveShelf === 'function') omega_RenderYtLiveShelf();
         }
 
         function omega_LoadChannelToInput(id) {
@@ -178,16 +248,25 @@ function omega_OpenChannelManager() {
             if (url) window.open(url, '_blank', 'noopener');
         }
 
-        function omega_LaunchStreamUnit(id) {
+        async function omega_LaunchStreamUnit(id) {
             const inputEl = document.getElementById('s-in-' + id);
-            const url = omega_NormalizeStreamUrl(inputEl ? inputEl.value : '');
-            if(url) {
-                if (inputEl) inputEl.value = url;
-                const fr = document.getElementById('s-fr-' + id);
-                if (fr) fr.src = url;
-                _ACTIVE_STREAMS[id-1] = url;
-                localStorage.setItem('v19_streams', JSON.stringify(_ACTIVE_STREAMS));
+            let url = omega_NormalizeStreamUrl(inputEl ? inputEl.value : '');
+            if (!url) return;
+            if (/youtube\.com\/@[^/?#]+/i.test(url)) {
+                let resolved = omega_MatchYtHandleStream(url, window.__omegaLiveYtStreams);
+                if (!resolved && typeof omega_FetchYtLiveApi === 'function') {
+                    const list = await omega_FetchYtLiveApi('');
+                    if (list.length) window.__omegaLiveYtStreams = list;
+                    resolved = omega_MatchYtHandleStream(url, list);
+                }
+                if (resolved) url = resolved;
             }
+            if (inputEl) inputEl.value = url;
+            const fr = document.getElementById('s-fr-' + id);
+            if (fr) fr.src = url;
+            _ACTIVE_STREAMS[id-1] = url;
+            localStorage.setItem('v19_streams', JSON.stringify(_ACTIVE_STREAMS));
+            if (typeof omega_RenderYtLiveShelf === 'function') omega_RenderYtLiveShelf();
         }
 
         window.omega_PlayMatchStream = function(customUrl, forceExternal) {
@@ -219,6 +298,7 @@ function omega_OpenChannelManager() {
             document.getElementById('s-fr-' + id).src = "about:blank";
             _ACTIVE_STREAMS[id-1] = "";
             localStorage.setItem('v19_streams', JSON.stringify(_ACTIVE_STREAMS));
+            if (typeof omega_RenderYtLiveShelf === 'function') omega_RenderYtLiveShelf();
         }
 
 
@@ -245,6 +325,7 @@ function omega_BootStreamV49(forceOne = false) {
     window.__v523_stream_ready = true;
     document.documentElement.classList.remove('v536-stream-preboot');
     document.documentElement.classList.remove('v534-stream-preboot');
+    if (typeof omega_LoadYtLiveShelf === 'function') omega_LoadYtLiveShelf(false);
 }
 
 window.addEventListener('hashchange', () => {
@@ -336,4 +417,242 @@ window.addEventListener('hashchange', () => {
             }, 90);
         }
     });
+})();
+
+
+/* ===============================
+   YOUTUBE LIVE MATCHES SHELF (#stream)
+   Takip edilen YouTube kanallarından sadece o an CANLI olan
+   maç ve TV yayınlarını otomatik listeler, tek tıkla ekrana açar.
+================================ */
+(function(){
+    const YT_TRACKED_CHANNELS = [
+        { handle: '@b.leagueinternational', name: 'B.LEAGUE' },
+        { handle: '@BaloncestoSuperiorNacionalPR', name: 'BSN PR' },
+        { handle: '@BasketballCL', name: 'BCL' },
+        { handle: '@dpbcolombia', name: 'DPB Colombia' },
+        { handle: 'fiba', name: 'FIBA' },
+        { handle: '@MPBLOfficial', name: 'MPBL' },
+        { handle: '@nbl', name: 'NBL' },
+        { handle: '@OneSportsPHL', name: 'One Sports' },
+        { handle: '@PLEAGUEofficial', name: 'P.LEAGUE+' },
+        { handle: '@TBF', name: 'TBF' },
+        { handle: '@NBLPilipinas', name: 'NBL Pilipinas' },
+        { handle: '@EuroLeague', name: 'EuroLeague' },
+        { handle: '@FIBA3x3', name: 'FIBA 3x3' }
+    ];
+    const YT_TV_HANDLES = new Set(['@aspor', '@trtspor', '@trt1', '@htspor', '@beinsportstürkiye', '@beinsportsturkiye']);
+    const state = {
+        streams: [],
+        filter: localStorage.getItem('v1412_yt_shelf_filter') || 'match',
+        collapsed: localStorage.getItem('v1412_yt_shelf_collapsed') === '1',
+        showChannels: false,
+        loading: false,
+        lastFetch: 0,
+        timer: null
+    };
+
+    function escHtml(s) {
+        return String(s || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function getStreamGroup(s) {
+        if (s && (s.group === 'tv' || s.group === 'match')) return s.group;
+        const h = String(s?.channelHandle || '').toLowerCase();
+        return YT_TV_HANDLES.has(h) ? 'tv' : 'match';
+    }
+
+    function findPlayingSlot(videoId) {
+        if (!videoId || !Array.isArray(_ACTIVE_STREAMS)) return 0;
+        const count = Number(_ACTIVE_LAYOUT || 1);
+        for (let i = 0; i < count; i++) {
+            if (String(_ACTIVE_STREAMS[i] || '').includes(videoId)) return i + 1;
+        }
+        return 0;
+    }
+
+    function pickTargetSlot() {
+        const count = Number(_ACTIVE_LAYOUT || 1);
+        if (count <= 1) return 1;
+        for (let i = 0; i < count; i++) {
+            if (!String(_ACTIVE_STREAMS[i] || '').trim()) return i + 1;
+        }
+        return 1;
+    }
+
+    async function fetchYtLiveList(force) {
+        const q = force ? '?refresh=1' : '';
+        const endpoints = [`/api/yt-live${q}`, `https://thematrika.vercel.app/api/yt-live${q}`];
+        for (const url of endpoints) {
+            try {
+                const res = await fetch(url, { cache: 'no-store' });
+                if (!res.ok) continue;
+                const data = await res.json();
+                if (data && data.ok && Array.isArray(data.streams)) {
+                    if (data.streams.length || url.startsWith('/api/')) {
+                        return data.streams;
+                    }
+                }
+            } catch (_) {}
+        }
+        return Array.isArray(window.__omegaLiveYtStreams) ? window.__omegaLiveYtStreams : [];
+    }
+
+    window.omega_SetYtShelfFilter = function(filter) {
+        state.filter = ['match', 'tv', 'all'].includes(filter) ? filter : 'match';
+        try { localStorage.setItem('v1412_yt_shelf_filter', state.filter); } catch(_) {}
+        window.omega_RenderYtLiveShelf();
+    };
+
+    window.omega_ToggleYtShelfCollapse = function() {
+        state.collapsed = !state.collapsed;
+        try { localStorage.setItem('v1412_yt_shelf_collapsed', state.collapsed ? '1' : '0'); } catch(_) {}
+        window.omega_RenderYtLiveShelf();
+    };
+
+    window.omega_ToggleYtTrackedChannels = function() {
+        state.showChannels = !state.showChannels;
+        window.omega_RenderYtLiveShelf();
+    };
+
+    window.omega_PlayYtShelfItem = function(videoId, slotNum) {
+        if (!videoId) return;
+        const embedUrl = 'https://www.youtube.com/embed/' + encodeURIComponent(videoId) + '?' + OMEGA_YT_EMBED_PARAMS;
+        const target = slotNum ? Number(slotNum) : pickTargetSlot();
+        const inputEl = document.getElementById('s-in-' + target);
+        if (inputEl) {
+            inputEl.value = embedUrl;
+            omega_LaunchStreamUnit(target);
+        } else {
+            omega_BuildStreamMatrix(Math.max(Number(_ACTIVE_LAYOUT || 1), target));
+            setTimeout(() => {
+                const inRetry = document.getElementById('s-in-' + target);
+                if (inRetry) {
+                    inRetry.value = embedUrl;
+                    omega_LaunchStreamUnit(target);
+                }
+            }, 60);
+        }
+    };
+
+    window.omega_RenderYtLiveShelf = function() {
+        const host = document.getElementById('omega-yt-live-shelf');
+        if (!host) return;
+
+        const all = Array.isArray(state.streams) ? state.streams : [];
+        const matchList = all.filter(s => getStreamGroup(s) === 'match');
+        const layoutCount = Number(_ACTIVE_LAYOUT || 1);
+
+        let bodyHtml = '';
+        if (!state.collapsed) {
+            if (state.loading && !matchList.length) {
+                bodyHtml = `<div class="yt-live-empty">YouTube maç kanalları taranıyor...</div>`;
+            } else if (!matchList.length) {
+                bodyHtml = `<div class="yt-live-empty">Şu an takip edilen kanallarda canlı maç yayını yok. Maç başladığında burada otomatik görünecek.</div>`;
+            } else {
+                const cards = matchList.map(s => {
+                    const vid = String(s.videoId || '');
+                    const thumb = s.thumbnail || `https://i.ytimg.com/vi/${encodeURIComponent(vid)}/hqdefault.jpg`;
+                    const slot = findPlayingSlot(vid);
+                    let slotButtons = '';
+                    if (layoutCount > 1) {
+                        const btns = [];
+                        for (let i = 1; i <= layoutCount; i++) {
+                            btns.push(`<button type="button" class="yt-live-slot-btn" onclick="event.stopPropagation();omega_PlayYtShelfItem('${escHtml(vid)}',${i})" title="Ekran ${i}'de aç">${i}</button>`);
+                        }
+                        slotButtons = `<div class="yt-live-slot-row"><span style="font-size:10px;color:#8b95a7;font-weight:700;">Ekran:</span><div style="display:flex;gap:3px;">${btns.join('')}</div></div>`;
+                    }
+                    return `
+                        <div class="yt-live-card${slot ? ' playing' : ''}" onclick="omega_PlayYtShelfItem('${escHtml(vid)}', 0)" title="${escHtml(s.title)}">
+                            <div class="yt-live-thumb-wrap">
+                                <img class="yt-live-thumb" src="${escHtml(thumb)}" alt="${escHtml(s.channelName)}" loading="lazy">
+                                <span class="yt-live-badge">CANLI</span>
+                                ${slot ? `<span class="yt-live-playing-pill">EKRAN ${slot}</span>` : ''}
+                                <span class="yt-live-ch-badge">${escHtml(s.channelName)}</span>
+                            </div>
+                            <div class="yt-live-card-body">
+                                <div class="yt-live-card-title">${escHtml(s.title)}</div>
+                                ${slotButtons}
+                            </div>
+                        </div>`;
+                }).join('');
+                bodyHtml = `<div class="yt-live-strip">${cards}</div>`;
+            }
+        }
+
+        const liveHandles = new Set(matchList.map(s => String(s.channelHandle || '').toLowerCase()));
+        let trackedHtml = '';
+        if (state.showChannels) {
+            const chips = YT_TRACKED_CHANNELS.map(ch => {
+                const isLive = liveHandles.has(ch.handle.toLowerCase());
+                return `<span class="yt-tracked-chip${isLive ? ' is-live' : ''}"><span class="yt-tracked-dot"></span>${escHtml(ch.name)}</span>`;
+            }).join('');
+            trackedHtml = `<div class="yt-tracked-bar">${chips}</div>`;
+        }
+
+        host.innerHTML = `
+            <div class="yt-live-shelf-head">
+                <div class="yt-live-shelf-title">
+                    <span class="yt-live-pulse"></span>
+                    <span>CANLI YOUTUBE MAÇLARI (${matchList.length})</span>
+                </div>
+                <div class="yt-live-actions">
+                    <button type="button" class="yt-live-btn${state.showChannels ? ' active' : ''}" onclick="omega_ToggleYtTrackedChannels()">Takip Edilen (${YT_TRACKED_CHANNELS.length})</button>
+                    <button type="button" class="yt-live-btn" onclick="omega_LoadYtLiveShelf(true)">${state.loading ? 'Taranıyor...' : 'Yenile'}</button>
+                    <button type="button" class="yt-live-btn" onclick="omega_ToggleYtShelfCollapse()">${state.collapsed ? 'Göster' : 'Gizle'}</button>
+                </div>
+            </div>
+            ${trackedHtml}
+            ${bodyHtml}
+        `;
+    };
+
+    // Boş alana tıklayınca duraklamış YouTube oynatıcılarındaki "Diğer videolar" / üst kaplamaları kapatıp yayına devam et
+    document.addEventListener('click', function(e) {
+        const streamBlock = document.getElementById('omega-stream-block');
+        if (!streamBlock || streamBlock.style.display === 'none') return;
+        if (e.target.closest('button, input, select, a, .yt-live-card')) return;
+        const iframes = streamBlock.querySelectorAll('iframe[id^="s-fr-"]');
+        iframes.forEach(fr => {
+            try {
+                if (fr.src && fr.src.includes('youtube.com/embed/') && fr.contentWindow) {
+                    fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: '' }), '*');
+                }
+            } catch (_) {}
+        });
+        if (document.activeElement && document.activeElement.tagName === 'IFRAME') {
+            try { document.activeElement.blur(); } catch (_) {}
+        }
+    });
+
+    window.omega_LoadYtLiveShelf = async function(force) {
+        const now = Date.now();
+        if (state.loading) return;
+        if (!force && state.streams.length && (now - state.lastFetch < 45000)) {
+            window.omega_RenderYtLiveShelf();
+            return;
+        }
+        state.loading = true;
+        window.omega_RenderYtLiveShelf();
+        try {
+            const list = await fetchYtLiveList(Boolean(force));
+            state.streams = Array.isArray(list) ? list : [];
+            state.lastFetch = Date.now();
+            if (state.streams.length) window.__omegaLiveYtStreams = state.streams;
+        } finally {
+            state.loading = false;
+            window.omega_RenderYtLiveShelf();
+        }
+        if (!state.timer) {
+            state.timer = setInterval(() => {
+                const tab = String(location.hash || '').replace(/^#\/?/, '').split('/')[0];
+                if (tab === 'stream') window.omega_LoadYtLiveShelf(false);
+            }, 90000);
+        }
+    };
 })();
