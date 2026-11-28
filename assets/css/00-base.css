@@ -59,26 +59,49 @@
         body.dev-mode .center-wrapper { max-width: 100%; padding: 15px; }
 
         .controls-wrapper { margin-bottom: 25px; display: flex; flex-direction: column; gap: 15px; }
-        .filter-panel { display: flex; gap: 15px; align-items: center; background: #161616; padding: 15px 20px; border-radius: 12px; border: 1px solid var(--border); width: 100%; max-width: 680px; }
-        .select-supreme { background: #272727; border: 1px solid #3f3f3f; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 0.85em; font-weight: 600; cursor: pointer; min-width: 200px; }
-        .league-drop-wrapper { position: relative; min-width: 300px; }
-        .league-drop-trigger { background: #272727; border: 1px solid #3f3f3f; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 0.8em; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+        .filter-panel { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: #161616; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); width: 100%; max-width: 740px; }
+        .select-supreme { background: #272727; border: 1px solid #3f3f3f; color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 0.84em; font-weight: 600; cursor: pointer; min-width: 170px; }
+        .league-drop-wrapper { position: relative; min-width: 235px; flex: 1; }
+        .league-drop-trigger { background: #272727; border: 1px solid #3f3f3f; color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 0.8em; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
         .league-drop-menu { display: none; position: absolute; top: 115%; left: 0; right: 0; background: #282828; border: 1px solid #3f3f3f; z-index: 5000; max-height: 400px; overflow-y: auto; border-radius: 12px; box-shadow: 0 20px 40px rgba(0,0,0,0.6); }
         .league-drop-item { padding: 12px 16px; font-size: 0.85em; display: flex; align-items: center; cursor: pointer; color: #fff; border-bottom: 1px solid #333; }
         .league-drop-item:last-child { border-bottom: none; }
         .league-drop-item:hover { background: #3f3f3f; color: var(--gold); }
         .league-drop-item img { width: 20px; height: 13px; margin-right: 12px; border-radius: 2px; }
+        .sport-switch-pill { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 3px; border-radius: 10px; background: #0f0f0f; border: 1px solid #2b2b2b; flex-shrink: 0; }
+        .sport-switch-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 0.78em; font-weight: 800; letter-spacing: 0.4px; cursor: pointer; transition: 0.18s ease; white-space: nowrap; }
+        .sport-switch-btn i { font-size: 1.05em; }
+        .sport-switch-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+        .sport-switch-btn.futbol.active { background: rgba(16, 185, 129, 0.18); color: var(--green); box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.45); }
+        .sport-switch-btn.basketbol.active { background: rgba(249, 115, 22, 0.18); color: var(--orange); box-shadow: inset 0 0 0 1px rgba(249, 115, 22, 0.45); }
 
         .mode-row { display: flex; gap: 10px; }
         .btn-mode-supreme { background: #272727; border: 1px solid transparent; color: var(--muted); padding: 10px 25px; border-radius: 8px; font-size: 0.8em; font-weight: 700; cursor: pointer; transition: 0.2s; letter-spacing: 1px; text-transform: uppercase; }
         .btn-mode-supreme.active { background: #fff; color: #000; box-shadow: 0 0 15px rgba(255,255,255,0.2); }
 
         .league-container-pro { width: 100%; max-width: 580px; margin-bottom: 15px; border-radius: 10px; overflow: visible; background: #161616; border: 1px solid var(--border); box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .day-section-header { width: 100%; max-width: 580px; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--gold); font-size: 0.85em; font-weight: 900; margin: 24px 0 14px 0; letter-spacing: 1px; text-transform: uppercase; }
+        .day-section-left { display: inline-flex; align-items: center; gap: 10px; }
+        .btn-toggle-live { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.42); color: #fca5a5; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; cursor: pointer; transition: 0.16s ease; }
+        .btn-toggle-live .live-dot { width: 7px; height: 7px; border-radius: 999px; background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.9); }
+        .btn-toggle-live .live-cnt { font-style: normal; padding: 1px 5px; border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fecaca; font-size: 10px; }
+        .btn-toggle-live:hover { background: rgba(239, 68, 68, 0.22); color: #fff; border-color: #ef4444; }
+        .btn-toggle-live.active { background: #ef4444; border-color: #ef4444; color: #fff; box-shadow: 0 0 14px rgba(239, 68, 68, 0.45); }
+        .btn-toggle-live.active .live-dot { background: #fff; box-shadow: 0 0 6px #fff; }
+        .btn-toggle-live.active .live-cnt { background: rgba(0, 0, 0, 0.25); color: #fff; }
+        .live-empty-note { width: 100%; max-width: 580px; padding: 18px 20px; border-radius: 10px; background: #161616; border: 1px solid var(--border); color: var(--muted); font-size: 0.85em; font-weight: 600; }
+        .btn-toggle-ended { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: #1a1a1a; border: 1px solid #333; color: #a1a1aa; font-size: 11px; font-weight: 700; letter-spacing: 0.2px; text-transform: none; cursor: pointer; transition: 0.16s ease; }
+        .btn-toggle-ended:hover { background: #262626; color: #fff; border-color: #52525b; }
+        .btn-toggle-ended.active { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.45); color: #fbbf24; }
         .league-header-bar { background: #212121; padding: 12px 20px; font-weight: 800; font-size: 0.75em; color: #fff; display: flex; align-items: center; text-transform: uppercase; border-bottom: 1px solid #2a2a2a; border-radius: 10px 10px 0 0; }
         .match-row-pro { display: flex; align-items: center; padding: 12px 20px; font-size: 0.85em; transition: 0.2s; border-bottom: 1px solid #1f1f1f; }
         .match-row-pro:last-child { border-bottom: none; border-radius: 0 0 10px 10px; }
         .match-row-pro:hover { background: #222; }
-        .match-clock-sup { font-family: 'JetBrains Mono'; color: var(--green); width: 60px; font-weight: 800; font-size: 1.05em; }
+        .match-clock-sup { font-family: 'JetBrains Mono', ui-monospace, monospace; color: var(--green); width: 74px; flex-shrink: 0; font-weight: 800; font-size: 1.02em; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+        .match-clock-time { color: var(--green); }
+        .match-countdown { font-size: 9.5px; font-weight: 800; color: #fbbf24; letter-spacing: 0.25px; opacity: 0.95; white-space: nowrap; }
+        .match-countdown.is-live { color: #34d399; letter-spacing: 0.4px; }
+        .match-countdown.is-ended { color: #64748b; font-weight: 700; letter-spacing: 0.4px; }
         .match-teams-main { font-weight: 600; flex-grow: 1; display: flex; align-items: center; gap: 12px; color: #eee; }
         .fav-star-box { font-size: 1.2em; color: #333; cursor: pointer; margin-right: 15px; transition: 0.2s; }
         .fav-star-box.active { color: var(--gold); text-shadow: 0 0 10px var(--gold-glow); }

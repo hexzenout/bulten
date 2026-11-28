@@ -274,12 +274,14 @@ class V19Master:
             "man": "manchester", "utd": "united", "atl": "atletico", "atletico": "atletico",
             "wolves": "wolverhampton", "spurs": "tottenham", "kopenhag": "kobenhavn",
             "munih": "munich", "bayern": "bayern", "psg": "paris", "inter": "internazionale",
-            "gladbach": "monchengladbach", "brentford": "brentford", "leeds": "leeds",
+            "gladbach": "monchengladbach", "cologne": "koln", "brentford": "brentford", "leeds": "leeds",
             "ipswich": "ipswich", "villa": "villa", "alaves": "alaves", "malaga": "malaga"
         }
         cleaned = "".join(ch if ch.isalnum() else " " for ch in s)
         for tok in cleaned.split():
             tok = aliases.get(tok, tok)
+            if len(tok) >= 7 and tok.endswith("spor"):
+                tok = tok[:-4]
             if len(tok) >= 3 and tok not in stop:
                 out.append(tok)
         return set(out)
@@ -571,10 +573,83 @@ class V19Master:
                         self.espn_broadcasts.append({
                             "home": home, "away": away, "dt": dt_s, "tv": bc_names[0]
                         })
-                    if self.stats.get(lig_name, 0) == 0:
+                    today_s = self.tr_now().strftime("%Y-%m-%d")
+                    if self.stats.get(lig_name, 0) == 0 or dt_s == today_s:
                         add_match(lig_name, home, away, dt_s, dt_tr.strftime("%H:%M"))
             except Exception as e:
                 self.log(f"ESPN FALLBACK HATASI | {lig_name} | {e}")
+
+        # 3. Flashscore full daily fixture feed (Football + Basketball, today + next 2 days)
+        # Covers finished, live, and upcoming matches across ALL leagues (KBSL, BSL, Süper Lig, 1. Lig, NBA, EuroLeague, etc.)
+        FLASHSCORE_LEAGUE_EXACT = {
+            (1, "turkey: super lig"): "TÜRKİYE - SÜPER LİG",
+            (1, "turkey: 1. lig"): "TÜRKİYE - 1. LİG",
+            (1, "england: premier league"): "İNGİLTERE - PREMIER LEAGUE",
+            (1, "england: championship"): "İNGİLTERE - CHAMPIONSHIP",
+            (1, "spain: laliga"): "İSPANYA - LA LIGA",
+            (1, "germany: bundesliga"): "ALMANYA - BUNDESLIGA",
+            (1, "italy: serie a"): "İTALYA - SERIE A",
+            (1, "france: ligue 1"): "FRANSA - LIGUE 1",
+            (1, "netherlands: eredivisie"): "HOLLANDA - EREDIVISIE",
+            (1, "portugal: liga portugal"): "PORTEKİZ - PRIMEIRA LIGA",
+            (1, "brazil: serie a"): "BREZİLYA - BRAZIL SERIE A",
+            (1, "brazil: serie a betano"): "BREZİLYA - BRAZIL SERIE A",
+            (1, "argentina: liga profesional"): "ARJANTİN - ARGENTINA PRIMERA",
+            (1, "argentina: torneo betano"): "ARJANTİN - ARGENTINA PRIMERA",
+            (1, "usa: mls"): "AMERİKA - MLS",
+            (1, "europe: champions league"): "AVRUPA - CHAMPIONS LEAGUE",
+            (1, "europe: europa league"): "AVRUPA - EUROPA LEAGUE",
+            (1, "europe: conference league"): "AVRUPA - CONFERENCE LEAGUE",
+            (3, "usa: nba"): "AMERİKA - NBA",
+            (3, "usa: wnba"): "AMERİKA - WNBA",
+            (3, "usa: ncaa"): "AMERİKA - NCAA",
+            (3, "europe: euroleague"): "AVRUPA - EUROLEAGUE",
+            (3, "europe: eurocup"): "AVRUPA - EUROCUP",
+            (3, "europe: champions league"): "AVRUPA - BCL",
+            (3, "turkey: super lig"): "TÜRKİYE - BSL",
+            (3, "turkey: kbsl women"): "TÜRKİYE - KBSL",
+            (3, "spain: acb"): "İSPANYA - LIGA ACB",
+            (3, "italy: lega a"): "İTALYA - LEGA A",
+            (3, "france: lnb"): "FRANSA - LNB PRO A",
+            (3, "germany: bbl"): "ALMANYA - BBL",
+            (3, "russia: vtb united league"): "RUSYA - VTB",
+            (3, "australia: nbl"): "AVUSTRALYA - NBL",
+            (3, "japan: b.league one"): "JAPONYA - B.LEAGUE",
+            (3, "japan: b.league"): "JAPONYA - B.LEAGUE",
+            (3, "taiwan: p.league+"): "TAYVAN - P.LEAGUE+",
+            (3, "philippines: pba"): "FİLİPİNLER - PBA",
+            (3, "philippines: mpbl"): "FİLİPİNLER - MPBL",
+        }
+        try:
+            fs_hdr = {"User-Agent": "Mozilla/5.0", "x-fsign": "SW9D1eZo"}
+            for sport_id in (1, 3):
+                for day_off in (0, 1, 2):
+                    fr = requests.get(f"https://global.flashscore.ninja/2/x/feed/f_{sport_id}_{day_off}_3_en_1", headers=fs_hdr, timeout=10)
+                    if fr.status_code != 200 or len(fr.text) < 20:
+                        continue
+                    for seg in fr.text.split("~ZA÷")[1:]:
+                        raw_l = seg.split("¬", 1)[0].strip()
+                        base_l = raw_l.split(" - ", 1)[0].strip().lower()
+                        target_lig = FLASHSCORE_LEAGUE_EXACT.get((sport_id, base_l))
+                        if not target_lig and sport_id == 3 and "world cup" in base_l and "women" not in base_l:
+                            target_lig = "AVRUPA - FIBA"
+                        if not target_lig:
+                            continue
+                        for blk in seg.split("~AA÷")[1:]:
+                            flds = {}
+                            for part in blk.split("¬"):
+                                if "÷" in part:
+                                    k, v = part.split("÷", 1)
+                                    flds[k] = v
+                            hn = flds.get("AE", "").strip()
+                            an = flds.get("AF", "").strip()
+                            ad = flds.get("AD", "")
+                            if not hn or not an or not ad.isdigit():
+                                continue
+                            dt_tr = datetime.fromtimestamp(int(ad), tz=timezone.utc) + timedelta(hours=TR_TIME_OFFSET)
+                            add_match(target_lig, hn, an, dt_tr.strftime("%Y-%m-%d"), dt_tr.strftime("%H:%M"))
+        except Exception as e:
+            self.log(f"FLASHSCORE FIXTURE HATASI | {e}")
 
     def _is_youth_or_women_text(self, txt):
         low = f" {str(txt or '').lower()} "
@@ -1054,7 +1129,10 @@ class V19Master:
             if matched_tv:
                 item["tv"] = matched_tv
             elif "tv" in item:
-                del item["tv"]
+                # Preserve verified TV channel for today's already-started/finished matches
+                keep_old = (item_dt == self.tr_now().strftime("%Y-%m-%d")) and bool(self._normalize_tv_name(item.get("tv", "")))
+                if not keep_old:
+                    del item["tv"]
 
             # Nesine Live Broadcast Matching: ONLY set if match is in Nesine's official nsn.nsnBroadcasts list
             is_nsn = False
@@ -1087,6 +1165,14 @@ class V19Master:
             self.enrich_tv_channels()
             self.save_json()
             return
+
+        # Preserve today's already-started/finished matches from previous JSON so mid-day runs never drop them
+        today_tr = self.tr_now().strftime("%Y-%m-%d")
+        old_full = self.load_old_json()
+        if old_full and isinstance(old_full.get("veriler"), list):
+            for old_item in old_full.get("veriler", []):
+                if old_item.get("dt") == today_tr:
+                    self.results.append(dict(old_item))
 
         for lig in LIGLER:
             lig_full_name = self.league_name(lig)

@@ -64,6 +64,92 @@ async function omega_InitializeEngine() {
             return p[2] + " " + months[parseInt(p[1]) - 1];
         }
 
+        function omega_GetMatchKickoffMs(dt, tm) {
+            if (!dt || !tm) return 0;
+            const dp = String(dt).split('-').map(Number);
+            const tp = String(tm).split(':').map(Number);
+            if (dp.length < 3 || tp.length < 2) return 0;
+            // Match times in v19_rapor.json are TR time (UTC+3)
+            return Date.UTC(dp[0], dp[1] - 1, dp[2], tp[0] - 3, tp[1], 0);
+        }
+
+        function omega_GetMatchStatusInfo(diffMs, isBasket) {
+            if (!Number.isFinite(diffMs)) return { text: '', cls: '' };
+            if (diffMs > 0) {
+                const totalSec = Math.floor(diffMs / 1000);
+                const days = Math.floor(totalSec / 86400);
+                const hours = Math.floor((totalSec % 86400) / 3600);
+                const mins = Math.floor((totalSec % 3600) / 60);
+                const secs = totalSec % 60;
+                const pad = n => String(n).padStart(2, '0');
+                const text = days >= 1
+                    ? `${days}g ${pad(hours)}:${pad(mins)}`
+                    : hours >= 1
+                        ? `${pad(hours)}:${pad(mins)}:${pad(secs)}`
+                        : `${pad(mins)}:${pad(secs)}`;
+                return { text, cls: 'is-upcoming' };
+            }
+            const elapsedMin = Math.floor(-diffMs / 60000);
+            const liveLimit = isBasket ? 135 : 115;
+            if (elapsedMin < liveLimit) return { text: 'BAŞLADI', cls: 'is-live' };
+            return { text: 'BİTTİ', cls: 'is-ended' };
+        }
+
+        function omega_RenderMatchClock(dt, tm, ligName) {
+            const ms = omega_GetMatchKickoffMs(dt, tm);
+            const isBasket = omega_IsBasketballLeague(String(ligName || ''));
+            const info = ms ? omega_GetMatchStatusInfo(ms - Date.now(), isBasket) : { text: '', cls: '' };
+            const cdHtml = info.text
+                ? `<span class="match-countdown ${info.cls}" data-kickoff-ms="${ms}" data-basket="${isBasket ? '1' : '0'}">${info.text}</span>`
+                : '';
+            return `<div class="match-clock-sup"><span class="match-clock-time">${tm}</span>${cdHtml}</div>`;
+        }
+
+        function omega_TickMatchCountdowns() {
+            const nodes = document.querySelectorAll('.match-countdown[data-kickoff-ms]');
+            if (!nodes.length) return;
+            const now = Date.now();
+            nodes.forEach(el => {
+                const ms = Number(el.dataset.kickoffMs || 0);
+                if (!ms) return;
+                const isBasket = el.dataset.basket === '1';
+                const info = omega_GetMatchStatusInfo(ms - now, isBasket);
+                if (el.textContent !== info.text) el.textContent = info.text;
+                el.className = `match-countdown ${info.cls}`;
+            });
+        }
+        if (!window.__omegaCountdownTimer) {
+            window.__omegaCountdownTimer = setInterval(omega_TickMatchCountdowns, 1000);
+        }
+
+        function omega_GetMatchVisibilityBucket(m) {
+            const ms = omega_GetMatchKickoffMs(m?.dt, m?.tm);
+            if (!ms) return 'active';
+            const elapsedMin = (Date.now() - ms) / 60000;
+            if (elapsedMin < 180) return 'active';       // Maç öncesi + başlangıçtan itibaren ilk 3 saat
+            if (elapsedMin <= 420) return 'ended_drawer'; // 3 saat - 7 saat arası ("Bitenleri Göster" altında)
+            return 'expired';                             // 7 saatten fazla geçmişse tamamen gizle
+        }
+
+        function omega_IsMatchLiveOrSoon(m) {
+            const ms = omega_GetMatchKickoffMs(m?.dt, m?.tm);
+            if (!ms) return false;
+            const elapsedMin = (Date.now() - ms) / 60000;
+            const isBasket = omega_IsBasketballLeague(String(m?.l || ''));
+            const liveLimit = isBasket ? 135 : 115;
+            return elapsedMin >= -15 && elapsedMin < liveLimit;
+        }
+
+        function omega_ToggleOnlyLive() {
+            window._ONLY_LIVE_FILTER = !Boolean(window._ONLY_LIVE_FILTER);
+            omega_ExecuteRadarFilter();
+        }
+
+        function omega_ToggleOldEnded() {
+            window._SHOW_OLD_ENDED = !Boolean(window._SHOW_OLD_ENDED);
+            omega_ExecuteRadarFilter();
+        }
+
         function omega_GenerateMatchID(m) {
             return `${m.dt}_${m.tm}_${m.m.replace(/[^a-zA-Z0-9]/g, '')}`;
         }
@@ -179,6 +265,8 @@ async function omega_InitializeEngine() {
 
                 if (sportChanged) {
                     _ACTIVE_LEAGUE_FILTER = 'ALL';
+                    window._ONLY_LIVE_FILTER = false;
+                    window._SHOW_OLD_ENDED = false;
                     const dateSelect = document.getElementById('v19-date-select');
                     if (dateSelect) dateSelect.value = 'ALL';
                     const dropLabel = document.getElementById('drop-text-label');
@@ -191,6 +279,8 @@ async function omega_InitializeEngine() {
                         ? '<span style="color:var(--green)">/ FUTBOL</span>'
                         : '<span style="color:var(--orange)">/ BASKETBOL</span>';
                 }
+                document.getElementById('btn-sport-futbol')?.classList.toggle('active', targetModule === 'futbol');
+                document.getElementById('btn-sport-basketbol')?.classList.toggle('active', targetModule === 'basketbol');
                 omega_BuildUIComponents();
                 omega_ExecuteRadarFilter();
 
@@ -357,10 +447,97 @@ async function omega_InitializeEngine() {
                 groupedByDay[m.dt].push(m);
             });
 
-            Object.keys(groupedByDay).sort().forEach(day => {
-                finalHtmlBuffer += `<div style="color:var(--gold); font-size:0.85em; font-weight:900; margin:25px 0 15px 0; letter-spacing:1px; text-transform:uppercase;">${omega_FormatHumanDate(day)}</div>`;
+            const onlyLive = Boolean(window._ONLY_LIVE_FILTER);
+            const liveSoonAll = filteredData.filter(omega_IsMatchLiveOrSoon);
+            const liveSoonCount = liveSoonAll.length;
+            const liveToggleHtml = `<button type="button" class="btn-toggle-live ${onlyLive ? 'active' : ''}" onclick="omega_ToggleOnlyLive()"><span class="live-dot"></span><span>CANLI</span><em class="live-cnt">${liveSoonCount}</em></button>`;
+
+            if (onlyLive) {
+                finalHtmlBuffer += `<div class="day-section-header"><div class="day-section-left"><span>BUGÜN</span>${liveToggleHtml}</div></div>`;
+                if (!liveSoonAll.length) {
+                    finalHtmlBuffer += `<div class="live-empty-note">Şu an başlayan veya başlamasına 15 dakika kalan maç yok.</div>`;
+                } else {
+                    const liveByLeague = {};
+                    liveSoonAll.forEach(m => {
+                        if (!liveByLeague[m.l]) liveByLeague[m.l] = [];
+                        liveByLeague[m.l].push(m);
+                    });
+                    if (_ACTIVE_SORT_MODE === 'time') {
+                        liveSoonAll.sort((a, b) => a.tm.localeCompare(b.tm)).forEach(m => {
+                            const mID = omega_GenerateMatchID(m);
+                            const isFav = _FAV_MATCHES.includes(mID);
+                            const flagCode = omega_GetFlagCode(m.l);
+                            finalHtmlBuffer += `
+                                <div class="league-container-pro" style="margin-bottom:12px; border-radius:8px;">
+                                    <div class="league-header-bar" style="padding:10px 20px; font-size:0.7em; background:#1f1f1f; border-bottom:1px solid #2a2a2a; color:var(--muted);">
+                                        <div style="display:flex; align-items:center;">
+                                            <img src="https://flagcdn.com/w40/${flagCode}.png" style="width:16px; border-radius:2px; margin-right:12px;">
+                                            <span>${m.l}</span>
+                                        </div>
+                                    </div>
+                                    <div class="match-row-pro" style="padding:12px 20px;">
+                                        <i class="fa-solid fa-star fav-star-box ${isFav?'active':''}" onclick="omega_ToggleFavoriteMatch(event, '${mID}')"></i>
+                                        ${omega_RenderMatchClock(m.dt, m.tm, m.l)}
+                                        <div class="match-teams-main">${m.m}</div>
+                                        ${omega_RenderMatchStreamActions(mID, m.m, m.l, m.tv, m.nesine)}
+                                    </div>
+                                </div>`;
+                        });
+                    } else {
+                        Object.keys(liveByLeague).sort((a, b) => (HIERARCHY_SCORES[b] || 0) - (HIERARCHY_SCORES[a] || 0)).forEach(ligName => {
+                            const flagCode = omega_GetFlagCode(ligName);
+                            finalHtmlBuffer += `
+                                <div class="league-container-pro">
+                                    <div class="league-header-bar">
+                                        <div>
+                                            <img src="https://flagcdn.com/w40/${flagCode}.png" style="width:20px; border-radius:2px; margin-right:12px; vertical-align:middle;">
+                                            <span>${ligName}</span>
+                                        </div>
+                                    </div>
+                                    <div class="league-content">`;
+                            liveByLeague[ligName].sort((a, b) => a.tm.localeCompare(b.tm)).forEach(m => {
+                                const mID = omega_GenerateMatchID(m);
+                                const isFav = _FAV_MATCHES.includes(mID);
+                                finalHtmlBuffer += `
+                                    <div class="match-row-pro">
+                                        <i class="fa-solid fa-star fav-star-box ${isFav?'active':''}" onclick="omega_ToggleFavoriteMatch(event, '${mID}')"></i>
+                                        ${omega_RenderMatchClock(m.dt, m.tm, m.l)}
+                                        <div class="match-teams-main">${m.m}</div>
+                                        ${omega_RenderMatchStreamActions(mID, m.m, m.l, m.tv, m.nesine)}
+                                    </div>`;
+                            });
+                            finalHtmlBuffer += `</div></div>`;
+                        });
+                    }
+                }
+                renderArea.innerHTML = finalHtmlBuffer;
+                return;
+            }
+
+            Object.keys(groupedByDay).sort().forEach((day, dayIdx) => {
+                const isToday = omega_FormatHumanDate(day) === 'BUGÜN';
+                const dayRaw = groupedByDay[day];
+                const dayAll = isToday
+                    ? dayRaw.filter(m => omega_GetMatchVisibilityBucket(m) !== 'expired')
+                    : dayRaw;
+                if (!dayAll.length) return;
+                const oldEndedCount = isToday
+                    ? dayAll.filter(m => omega_GetMatchVisibilityBucket(m) === 'ended_drawer').length
+                    : 0;
+                const showOldEnded = Boolean(window._SHOW_OLD_ENDED);
+                const dayMatches = (isToday && oldEndedCount > 0 && !showOldEnded)
+                    ? dayAll.filter(m => omega_GetMatchVisibilityBucket(m) === 'active')
+                    : dayAll;
+                const toggleBtnHtml = (isToday && oldEndedCount > 0)
+                    ? `<button type="button" class="btn-toggle-ended ${showOldEnded ? 'active' : ''}" onclick="omega_ToggleOldEnded()"><i class="fa-regular ${showOldEnded ? 'fa-eye-slash' : 'fa-eye'}"></i><span>${showOldEnded ? 'Bitenleri Gizle' : `Bitenleri Göster (${oldEndedCount})`}</span></button>`
+                    : '';
+                const leftHtml = (isToday || dayIdx === 0)
+                    ? `<div class="day-section-left"><span>${omega_FormatHumanDate(day)}</span>${liveToggleHtml}</div>`
+                    : `<span>${omega_FormatHumanDate(day)}</span>`;
+                finalHtmlBuffer += `<div class="day-section-header">${leftHtml}${toggleBtnHtml}</div>`;
+                if (!dayMatches.length) return;
                 if(_ACTIVE_SORT_MODE === 'time') {
-                    groupedByDay[day].sort((a,b) => a.tm.localeCompare(b.tm)).forEach(m => {
+                    dayMatches.sort((a,b) => a.tm.localeCompare(b.tm)).forEach(m => {
                         const mID = omega_GenerateMatchID(m);
                         const isFav = _FAV_MATCHES.includes(mID);
                         const hasCustomStream = Boolean(omega_GetMatchStream(mID)?.url);
@@ -376,7 +553,7 @@ async function omega_InitializeEngine() {
                                 </div>
                                 <div class="match-row-pro" style="padding:12px 20px;">
                                     <i class="fa-solid fa-star fav-star-box ${isFav?'active':''}" onclick="omega_ToggleFavoriteMatch(event, '${mID}')"></i>
-                                    <div class="match-clock-sup" style="width:60px;">${m.tm}</div>
+                                    ${omega_RenderMatchClock(m.dt, m.tm, m.l)}
                                     <div class="match-teams-main">${m.m}</div>
                                     ${omega_RenderMatchStreamActions(mID, m.m, m.l, m.tv, m.nesine)}
                                 </div>
@@ -384,7 +561,7 @@ async function omega_InitializeEngine() {
                     });
                 } else {
                     const leagueGroups = {};
-                    groupedByDay[day].forEach(m => {
+                    dayMatches.forEach(m => {
                         if(!leagueGroups[m.l]) leagueGroups[m.l] = [];
                         leagueGroups[m.l].push(m);
                     });
@@ -414,7 +591,7 @@ async function omega_InitializeEngine() {
                             finalHtmlBuffer += `
                                 <div class="match-row-pro">
                                     <i class="fa-solid fa-star fav-star-box ${isFav?'active':''}" onclick="omega_ToggleFavoriteMatch(event, '${mID}')"></i>
-                                    <div class="match-clock-sup">${m.tm}</div>
+                                    ${omega_RenderMatchClock(m.dt, m.tm, m.l)}
                                     <div class="match-teams-main">${m.m}</div>
                                     ${omega_RenderMatchStreamActions(mID, m.m, m.l, m.tv, m.nesine)}
                                 </div>`;
