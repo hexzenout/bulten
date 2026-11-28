@@ -25,7 +25,7 @@
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-  <link rel="stylesheet" href="assets/css/00-base.css?v=v529">
+  <link rel="stylesheet" href="assets/css/00-base.css?v=v531">
   <link rel="stylesheet" href="assets/css/10-route-crypto.css?v=v1403">
   <link rel="stylesheet" href="assets/css/20-module-helpers.css?v=v1397">
   <link rel="stylesheet" href="assets/css/30-finance-core.css?v=v517">
@@ -224,7 +224,7 @@ html.matrika-locked body > *:not(#matrika-gate-overlay) {
                 <i class="fa-solid fa-bars"></i>
             </button>
             <div class="header-title-box">
-                <a href="./" class="home-link">
+                <a href="#futbol" class="home-link" onclick="event.preventDefault(); if (typeof omega_SwitchMainTab === 'function') omega_SwitchMainTab('futbol', document.getElementById('nav-futbol')); else location.hash = '#futbol';">
                     <i class="fa-solid fa-house"></i> ANA SAYFA
                 </a>
                 <span class="module-name" id="active-module-name"></span>
@@ -727,7 +727,7 @@ html.matrika-locked body > *:not(#matrika-gate-overlay) {
 <script src="assets/js/80-app-fixes.js?v=v1296"></script>
 <script src="assets/js/pwa.js?v=v517"></script>
 <script type="module" src="assets/js/82-firebase-core.js?v=v1343"></script>
-<script src="assets/js/83-crypto-panel.js?v=v1401"></script>
+<script src="assets/js/83-crypto-panel.js?v=v1402"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script src="assets/js/85-cleanup-core.js?v=v1369"></script>
 <script src="assets/js/86-crypto-professional.js?v=v995"></script>

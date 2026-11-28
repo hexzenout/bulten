@@ -365,9 +365,15 @@
     }
 
     const s = v512Settings();
-    const hasSliders = Boolean(qs("#v512-start") && qs("#v512-end"));
-    const seg = hasSliders ? v512Segment() : { start: Number(s.customStart || 0), end: Number(s.customEnd || 0) };
-    const requestedProgress = fromStart ? seg.start : (hasSliders ? Number(qs("#v512-progress")?.value || v512PausedAtSec || 0) : Number(v512PausedAtSec || 0));
+    const startSlider = qs("#v512-start");
+    const endSlider = qs("#v512-end");
+    const hasLoadedSliders = Boolean(startSlider && endSlider && Number(endSlider.max || 0) > 1);
+    const seg = hasLoadedSliders
+      ? v512Segment()
+      : { start: Number(s.customStart || 0), end: Number(s.customEnd || 0) };
+    const requestedProgress = fromStart
+      ? seg.start
+      : (hasLoadedSliders ? Number(qs("#v512-progress")?.value || v512PausedAtSec || 0) : Number(v512PausedAtSec || 0));
 
     v512StopPreview();
     if (window.V26AlarmAudio?.stop) window.V26AlarmAudio.stop();
@@ -381,13 +387,17 @@
       if (!v512PreviewAudio) return;
       const total = Math.max(1, Number(v512PreviewAudio.duration || 1));
       v512LastDuration = total;
-      const safeEnd = Math.min(seg.end > seg.start ? seg.end : total, total);
+      const hasCustomEnd = seg.end > seg.start + 1 && seg.end < total - 0.5;
+      const safeEnd = hasCustomEnd ? seg.end : total;
 
       let safeStart = Math.max(0, Math.min(requestedProgress, total - 0.1));
-      if (safeEnd > seg.start && safeStart >= safeEnd - 0.2) safeStart = seg.start;
-      safeStart = Math.min(safeStart, total - 0.1);
+      if (hasCustomEnd && safeStart >= safeEnd - 0.2) safeStart = seg.start;
+      if (safeStart >= total - 0.3) safeStart = 0;
 
+      let finished = false;
       const handleFinish = async () => {
+        if (finished) return;
+        finished = true;
         v512PausedAtSec = 0;
         if (v512Repeat) {
           await v512PlayCustom(true);
@@ -402,13 +412,15 @@
       };
 
       v512PreviewAudio.currentTime = safeStart;
-      v512Update(safeStart);
+      if (hasLoadedSliders) v512Update(safeStart);
       v512UpdateMiniProgress(safeStart, total);
       v512PreviewAudio.ontimeupdate = () => {
         if (!v512PreviewAudio) return;
-        v512Update(v512PreviewAudio.currentTime);
-        v512UpdateMiniProgress(v512PreviewAudio.currentTime, total);
-        if (v512PreviewAudio.currentTime >= safeEnd) handleFinish();
+        const cur = v512PreviewAudio.currentTime;
+        v512PausedAtSec = cur;
+        if (qs("#v512-progress") && Number(qs("#v512-end")?.max || 0) > 1) v512Update(cur);
+        v512UpdateMiniProgress(cur, total);
+        if (hasCustomEnd && cur >= safeEnd) handleFinish();
       };
       v512PreviewAudio.onended = handleFinish;
       v512PreviewAudio.onerror = v512StopPreview;
@@ -417,7 +429,6 @@
       v512SyncMiniPlayer();
       try {
         await v512PreviewAudio.play();
-        v512PreviewTimer = setTimeout(handleFinish, Math.max(500, (safeEnd - safeStart) * 1000 + 350));
       } catch {
         v512StopPreview();
         alert("Ses çalınamadı. Dosyayı tekrar seçip deneyin.");
