@@ -139,6 +139,9 @@
   let polySdkCache = null;
   let polyClobClientCache = null;
   let polyClobClientCacheKey = "";
+  let pendingAccountsReqPromise = null;
+  let walletMsgClearTimer = null;
+  let ethEventsBound = false;
 
   function loadWalletPrefs() {
     try {
@@ -157,6 +160,154 @@
         sigType: Number(state.wallet.sigType || 0)
       }));
     } catch (_) {}
+  }
+
+  function setWalletFeedback(msg, tone = "info") {
+    clearTimeout(walletMsgClearTimer);
+    state.wallet.statusMsg = msg || "";
+    state.wallet.statusTone = tone;
+    if (state.playModal && state.playModal.kind === "polymarket" && msg) {
+      state.playModal.feedback = msg;
+      state.playModal.feedbackTone = tone;
+    }
+    if (tone === "ok" && msg) {
+      walletMsgClearTimer = setTimeout(() => {
+        if (state.wallet.statusTone === "ok") {
+          state.wallet.statusMsg = "";
+          const oddsBlock = document.getElementById("omega-odds-block");
+          if (oddsBlock && oddsBlock.style.display !== "none" && !state.playModal) render();
+        }
+      }, 6500);
+    }
+  }
+
+  function getEthProvider() {
+    const raw = window.ethereum;
+    if (!raw) return null;
+    let chosen = raw;
+    if (Array.isArray(raw.providers) && raw.providers.length) {
+      chosen = raw.providers.find(p => p && p.isRabby)
+        || raw.providers.find(p => p && p.isMetaMask && !p.isPhantom && !p.isBraveWallet)
+        || raw.providers.find(p => p && p.isMetaMask)
+        || raw.providers[0];
+    }
+    if (chosen && !ethEventsBound && typeof chosen.on === "function") {
+      ethEventsBound = true;
+      chosen.on("accountsChanged", accs => {
+        if (Array.isArray(accs) && accs.length && accs[0]) {
+          state.wallet.connected = true;
+          state.wallet.address = String(accs[0]);
+          polyClobClientCache = null;
+        } else {
+          state.wallet.connected = false;
+          state.wallet.address = "";
+          polyClobClientCache = null;
+        }
+        const oddsBlock = document.getElementById("omega-odds-block");
+        if (oddsBlock && oddsBlock.style.display !== "none") render();
+      });
+      chosen.on("chainChanged", () => {
+        polyClobClientCache = null;
+      });
+    }
+    return chosen;
+  }
+
+  async function silentSyncWallet() {
+    const eth = getEthProvider();
+    if (!eth || typeof eth.request !== "function") return;
+    try {
+      const accs = await eth.request({ method: "eth_accounts" });
+      if (Array.isArray(accs) && accs.length && accs[0]) {
+        const changed = !state.wallet.connected || state.wallet.address !== String(accs[0]);
+        state.wallet.connected = true;
+        state.wallet.address = String(accs[0]);
+        if (changed) {
+          const oddsBlock = document.getElementById("omega-odds-block");
+          if (oddsBlock && oddsBlock.style.display !== "none") render();
+        }
+      }
+    } catch (_) {}
+  }
+
+  function isPendingWalletError(err) {
+    const code = Number(err?.code);
+    const msg = String(err?.message || err?.reason || err || "");
+    return code === -32002 || /already pending|wallet_requestPermissions|requestPermissions/i.test(msg);
+  }
+
+  function formatFriendlyWalletError(err) {
+    const code = Number(err?.code);
+    const msg = String(err?.reason || err?.message || err || "");
+    if (isPendingWalletError(err)) {
+      return "🦊 Cüzdan onayı zaten açık bekliyor! Tarayıcınızın sağ üst köşesindeki tilki (MetaMask / Cüzdan) simgesine tıklayıp bekleyen pencereyi onaylayın.";
+    }
+    if (code === 4001 || /user rejected|user denied|rejected the request|action_rejected/i.test(msg)) {
+      return "Cüzdan penceresindeki onay iptal edildi. Hazır olduğunuzda tekrar basabilirsiniz.";
+    }
+    if (/not enough balance|allowance|insufficient/i.test(msg)) {
+      return "Cüzdanınızda bu tutar için yeterli Polygon USDC bakiyesi veya harcama onayı bulunmuyor.";
+    }
+    if (/invalid signature/i.test(msg)) {
+      return "İmza eşleşmedi. Polymarket site içi cüzdan kullanıyorsanız 'Polymarket Cüzdan / Proxy Ayarı' bölümüne profil adresinizi yazın.";
+    }
+    return "Cüzdan işlemi tamamlanamadı: " + msg.slice(0, 110);
+  }
+
+  function waitForPendingWalletCondition(checkFn, pendingMsg, timeoutMs = 90000) {
+    setWalletFeedback(pendingMsg, "warn");
+    render();
+    return new Promise((resolve, reject) => {
+      const started = Date.now();
+      const timer = setInterval(async () => {
+        try {
+          const res = await checkFn();
+          if (res) {
+            clearInterval(timer);
+            resolve(res);
+            return;
+          }
+          if (Date.now() - started >= timeoutMs) {
+            clearInterval(timer);
+            reject(new Error("Cüzdan onayı zaman aşımına uğradı. Sağ üstteki cüzdan simgesinden kilidi açıp tekrar deneyin."));
+          }
+        } catch (_) {}
+      }, 1200);
+    });
+  }
+
+  async function requestWalletAccounts(eth) {
+    try {
+      const existing = await eth.request({ method: "eth_accounts" });
+      if (Array.isArray(existing) && existing.length && existing[0]) {
+        return existing;
+      }
+    } catch (_) {}
+
+    if (pendingAccountsReqPromise) return pendingAccountsReqPromise;
+
+    pendingAccountsReqPromise = (async () => {
+      try {
+        const accs = await eth.request({ method: "eth_requestAccounts" });
+        if (Array.isArray(accs) && accs.length && accs[0]) return accs;
+        throw new Error("Cüzdan hesabı seçilmedi.");
+      } catch (err) {
+        if (isPendingWalletError(err)) {
+          return await waitForPendingWalletCondition(
+            async () => {
+              const accs = await eth.request({ method: "eth_accounts" }).catch(() => []);
+              return Array.isArray(accs) && accs.length && accs[0] ? accs : null;
+            },
+            "🦊 Cüzdan onayı zaten açık bekliyor! Tarayıcınızın sağ üst köşesindeki tilki (MetaMask / Cüzdan) simgesine tıklayıp şifrenizi girin ve izni onaylayın — onayladığınız an otomatik bağlanacak..."
+          );
+        }
+        throw err;
+      } finally {
+        pendingAccountsReqPromise = null;
+      }
+    })();
+
+    return pendingAccountsReqPromise;
   }
 
   async function loadPolyBrowserSdk() {
@@ -193,6 +344,14 @@
             blockExplorerUrls: ["https://polygonscan.com"]
           }]
         });
+      } else if (isPendingWalletError(switchErr)) {
+        await waitForPendingWalletCondition(
+          async () => {
+            const c = await eth.request({ method: "eth_chainId" }).catch(() => "");
+            return String(c).toLowerCase() === "0x89" ? true : null;
+          },
+          "🦊 Sağ üstteki cüzdan (MetaMask) simgesine tıklayıp Polygon ağına geçişi onaylayın..."
+        );
       } else {
         throw switchErr;
       }
@@ -200,19 +359,22 @@
   }
 
   async function connectPolyWallet({ deriveCreds = false } = {}) {
-    const eth = window.ethereum;
+    const eth = getEthProvider();
     if (!eth) {
-      state.wallet.statusMsg = "Tarayıcıda MetaMask / Rabby / Phantom cüzdan eklentisi bulunamadı.";
-      state.wallet.statusTone = "err";
+      setWalletFeedback("Tarayıcıda MetaMask / Rabby / Trust Wallet eklentisi bulunamadı. Önce cüzdan eklentisini açın veya Sanal Kasayla oynayın.", "err");
       render();
       return null;
     }
     state.wallet.busy = true;
-    state.wallet.statusMsg = "Cüzdan bağlanıyor (Polygon ağı kontrol ediliyor)...";
-    state.wallet.statusTone = "info";
+    setWalletFeedback("Cüzdan bağlantısı kontrol ediliyor (açılmazsa sağ üstteki cüzdan simgesine tıklayın)...", "info");
     render();
     try {
-      await eth.request({ method: "eth_requestAccounts" });
+      const accs = await requestWalletAccounts(eth);
+      const selectedAddr = String(accs[0] || "");
+      if (selectedAddr) {
+        state.wallet.connected = true;
+        state.wallet.address = selectedAddr;
+      }
       await ensurePolygonNetwork(eth);
       const { ethers, ClobClient } = await loadPolyBrowserSdk();
       const provider = new ethers.providers.Web3Provider(eth, "any");
@@ -223,8 +385,7 @@
 
       if (!deriveCreds) {
         state.wallet.busy = false;
-        state.wallet.statusMsg = `Cüzdan bağlandı: ${address.slice(0, 6)}...${address.slice(-4)}`;
-        state.wallet.statusTone = "ok";
+        setWalletFeedback(`✅ Cüzdan başarıyla bağlandı (${address.slice(0, 6)}...${address.slice(-4)} · Polygon Ağı hazır)`, "ok");
         render();
         return null;
       }
@@ -241,24 +402,36 @@
       }
 
       const relayHost = `${location.origin}/api/poly-clob`;
-      state.wallet.statusMsg = "Polymarket işlem yetkisi için cüzdanda ücretsiz imzayı onaylayın...";
-      render();
+      let creds = null;
+      try {
+        const cachedRaw = sessionStorage.getItem("bulten_poly_l2_" + cacheKey);
+        if (cachedRaw) {
+          const parsed = JSON.parse(cachedRaw);
+          if (parsed && parsed.key && parsed.secret && parsed.passphrase) creds = parsed;
+        }
+      } catch (_) {}
 
-      const l1Client = new ClobClient(relayHost, 137, signer, undefined, sigType, funder);
-      const creds = await l1Client.createOrDeriveApiKey();
+      if (!creds) {
+        setWalletFeedback("Polymarket işlem yetkisi için cüzdanınızda açılan ücretsiz imzayı onaylayın (açılmazsa sağ üstteki cüzdan simgesine tıklayın)...", "info");
+        render();
+        const l1Client = new ClobClient(relayHost, 137, signer, undefined, sigType, funder);
+        creds = await l1Client.createOrDeriveApiKey();
+        if (creds && creds.key) {
+          try { sessionStorage.setItem("bulten_poly_l2_" + cacheKey, JSON.stringify(creds)); } catch (_) {}
+        }
+      }
+
       const authedClient = new ClobClient(relayHost, 137, signer, creds, sigType, funder);
-
       polyClobClientCache = authedClient;
       polyClobClientCacheKey = cacheKey;
       state.wallet.busy = false;
-      state.wallet.statusMsg = "Cüzdan ve Polymarket emir bağlantısı hazır!";
-      state.wallet.statusTone = "ok";
+      setWalletFeedback("✅ Cüzdan ve Polymarket emir bağlantısı hazır!", "ok");
       render();
       return authedClient;
     } catch (err) {
       state.wallet.busy = false;
-      state.wallet.statusMsg = "Bağlantı/İmza iptal edildi veya hata: " + String(err?.reason || err?.message || err).slice(0, 110);
-      state.wallet.statusTone = "err";
+      const friendly = formatFriendlyWalletError(err);
+      setWalletFeedback(friendly, isPendingWalletError(err) ? "warn" : "err");
       render();
       return null;
     }
@@ -288,7 +461,7 @@
     if (!client) {
       pm.submitting = false;
       pm.feedback = state.wallet.statusMsg || "Cüzdan bağlanamadı.";
-      pm.feedbackTone = "err";
+      pm.feedbackTone = state.wallet.statusTone || "err";
       render();
       return;
     }
@@ -309,7 +482,7 @@
         return;
       }
 
-      pm.feedback = "Cüzdanınızda açılan emir imzasını onaylayın...";
+      pm.feedback = "Cüzdanınızda açılan emir imzasını onaylayın (açılmazsa sağ üstteki cüzdan simgesine tıklayın)...";
       pm.feedbackTone = "info";
       render();
 
@@ -350,14 +523,14 @@
         pm.feedbackTone = "ok";
       } else {
         const errDetail = resp?.errorMsg || resp?.error || JSON.stringify(resp || {});
-        pm.feedback = `Emir yanıtı: ${String(errDetail).slice(0, 130)}`;
+        pm.feedback = formatFriendlyWalletError({ message: errDetail });
         pm.feedbackTone = "err";
       }
       render();
     } catch (err) {
       pm.submitting = false;
-      pm.feedback = "Emir gönderilemedi: " + String(err?.reason || err?.message || err).slice(0, 130);
-      pm.feedbackTone = "err";
+      pm.feedback = formatFriendlyWalletError(err);
+      pm.feedbackTone = isPendingWalletError(err) ? "warn" : "err";
       render();
     }
   }
@@ -5445,14 +5618,18 @@
         </button>
       </div>
       <div class="v546-bankroll-right">
-        <button type="button" class="v546-wallet-btn ${state.wallet?.connected ? "connected" : ""}" data-odds-action="connect-wallet">
-          <i class="fa-solid fa-wallet"></i> ${state.wallet?.connected ? `${escapeHtml(state.wallet.address.slice(0, 6))}...${escapeHtml(state.wallet.address.slice(-4))}` : "Cüzdan Bağla"}
+        <button type="button" class="v546-wallet-btn ${state.wallet?.connected ? "connected" : ""} ${state.wallet?.busy ? "busy" : ""}" data-odds-action="connect-wallet">
+          <i class="fa-solid ${state.wallet?.busy ? "fa-spinner fa-spin" : "fa-wallet"}"></i> ${state.wallet?.busy ? "Cüzdan Bekleniyor..." : (state.wallet?.connected ? `${escapeHtml(state.wallet.address.slice(0, 6))}...${escapeHtml(state.wallet.address.slice(-4))}` : "Cüzdan Bağla")}
         </button>
         <button type="button" class="v546-paper-toggle ${state.paperDrawerOpen ? "active" : ""}" data-odds-action="toggle-paper-drawer">
           <i class="fa-solid fa-book-open"></i> İşlemlerim (${ps.open} açık · <b class="${ps.net >= 0 ? "pos" : "neg"}">${netText}</b>)
         </button>
       </div>
     </section>
+    ${!state.playModal && state.wallet?.statusMsg ? `<div class="v546-wallet-notice ${escapeAttr(state.wallet.statusTone || "info")}">
+      <span>${escapeHtml(state.wallet.statusMsg)}</span>
+      <button type="button" data-wallet-msg-close="1" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button>
+    </div>` : ""}
     ${state.paperDrawerOpen ? renderPaperDrawer(ps) : ""}`;
   }
 
@@ -7187,9 +7364,16 @@
       return;
     }
 
+    if (e.target.closest("[data-wallet-msg-close]")) {
+      e.preventDefault();
+      state.wallet.statusMsg = "";
+      render();
+      return;
+    }
+
     if (e.target.closest('[data-odds-action="connect-wallet"]')) {
       e.preventDefault();
-      connectPolyWallet({ deriveCreds: false });
+      if (!state.wallet.busy) connectPolyWallet({ deriveCreds: false });
       return;
     }
 
@@ -7865,6 +8049,7 @@
     const mount = qs("#omega-odds-render");
     if (!mount) return;
     startOddsCryptoWs();
+    silentSyncWallet();
     loadLivePolymarket();
     loadLiveSportsOdds();
     if (!state.sources || !state.snapshot) {
