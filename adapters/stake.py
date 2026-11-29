@@ -24,6 +24,10 @@ STAKE_PAGES: List[Tuple[str, bool, str]] = [
     ("football", False, "https://stake3117.com/tr/sports/soccer"),
     ("basketball", True, "https://stake3117.com/tr/sports/live/basketball"),
     ("basketball", False, "https://stake3117.com/tr/sports/basketball"),
+    ("tennis", True, "https://stake3117.com/tr/sports/live/tennis"),
+    ("tennis", False, "https://stake3117.com/tr/sports/tennis"),
+    ("volleyball", True, "https://stake3117.com/tr/sports/live/volleyball"),
+    ("volleyball", False, "https://stake3117.com/tr/sports/volleyball"),
 ]
 
 _FETCHED_SCRIPT_RE = re.compile(
@@ -99,7 +103,8 @@ class StakeAdapter(BaseOddsAdapter):
 
                 match_name = f"{home} - {away}"
                 fixture_norm = f"{normalize_team_name(home)}|{normalize_team_name(away)}"
-                league = str((fx.get("tournament") or {}).get("name") or ("Basketbol" if sport == "basketball" else "Futbol"))
+                sport_label = {"basketball": "Basketbol", "tennis": "Tenis", "volleyball": "Voleybol"}.get(sport, "Futbol")
+                league = str((fx.get("tournament") or {}).get("name") or sport_label)
                 kickoff = str(data.get("startTime") or datetime.now(timezone.utc).isoformat())
                 is_live = page_live or fx.get("status") == "live"
                 fx_id = str(fx.get("id") or normalize_team_name(match_name).replace(" ", "-"))
@@ -110,7 +115,7 @@ class StakeAdapter(BaseOddsAdapter):
                         for mk in tmpl.get("markets") or []:
                             mk_name = str(mk.get("name") or tmpl.get("name") or "").lower()
                             market_id = "match_winner"
-                            market_name = "Maç Kazananı" if sport == "basketball" else "Maç Sonucu"
+                            market_name = "Maç Sonucu" if sport == "football" else "Maç Kazananı"
                             if any(k in mk_name for k in ("toplam", "total", "alt", "üst", "over", "under")):
                                 market_id = "total_points_over_under" if sport == "basketball" else "total_goals_over_under"
                                 market_name = "Toplam Sayı Alt/Üst" if sport == "basketball" else "Toplam Gol Alt/Üst"
