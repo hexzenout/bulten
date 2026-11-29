@@ -342,6 +342,7 @@ export default async function handler(req, res) {
 
       const outcomes = safeParseArray(raw?.outcomes);
       const prices = safeParseArray(raw?.outcomePrices).map(Number);
+      const tokenIds = safeParseArray(raw?.clobTokenIds).map(String);
       if (prices.length < 2 || !Number.isFinite(prices[0]) || !Number.isFinite(prices[1])) continue;
 
       const p0 = prices[0];
@@ -456,6 +457,9 @@ export default async function handler(req, res) {
           ? `https://polymarket.com/market/${slug}`
           : "https://polymarket.com";
 
+      const tickSize = String(raw?.orderPriceMinTickSize ?? raw?.minimum_tick_size ?? "0.01");
+      const negRisk = Boolean(raw?.negRisk);
+
       markets.push({
         id,
         slug,
@@ -467,11 +471,16 @@ export default async function handler(req, res) {
         league: dom.label,
         outcome: `${pickLabel} (${Math.round(pickPrice * 100)}¢)`,
         rawOutcome: pickLabel,
+        pickIdx,
         pickPrice: Number(pickPrice.toFixed(3)),
         yesLabel: String(outcomes[0] || "EVET"),
         noLabel: String(outcomes[1] || "HAYIR"),
         yesPrice: Number(p0.toFixed(3)),
         noPrice: Number(p1.toFixed(3)),
+        yesTokenId: tokenIds[0] || "",
+        noTokenId: tokenIds[1] || "",
+        tickSize,
+        negRisk,
         current: impliedOdd,
         opening: impliedOdd,
         oneDayChangePct,

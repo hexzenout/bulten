@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/poly-clob/:path*",
+      "destination": "/api/poly-clob?__clob_path=:path*"
+    }
+  ]
+}

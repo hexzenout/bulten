@@ -107,7 +107,17 @@
       logs: [],
       seenIds: [],
       polyApiKeyMasked: ""
-    }
+    },
+    wallet: {
+      connected: false,
+      address: "",
+      proxyAddress: "",
+      sigType: 0,
+      busy: false,
+      statusMsg: "",
+      statusTone: "info"
+    },
+    playModal: null
   };
 
   const LIVE_POLYMARKET_API = "/api/polymarket";
@@ -126,6 +136,233 @@
   let botIntervalTimer = null;
   let oddsCryptoWs = null;
   let oddsCryptoWsFallbackUsed = false;
+  let polySdkCache = null;
+  let polyClobClientCache = null;
+  let polyClobClientCacheKey = "";
+
+  function loadWalletPrefs() {
+    try {
+      const w = JSON.parse(localStorage.getItem("bulten_poly_wallet_v1") || "null");
+      if (w && typeof w === "object") {
+        state.wallet.proxyAddress = String(w.proxyAddress || "");
+        state.wallet.sigType = Number(w.sigType || 0);
+      }
+    } catch (_) {}
+  }
+
+  function saveWalletPrefs() {
+    try {
+      localStorage.setItem("bulten_poly_wallet_v1", JSON.stringify({
+        proxyAddress: state.wallet.proxyAddress || "",
+        sigType: Number(state.wallet.sigType || 0)
+      }));
+    } catch (_) {}
+  }
+
+  async function loadPolyBrowserSdk() {
+    if (polySdkCache) return polySdkCache;
+    const [ethersMod, clobMod] = await Promise.all([
+      import("https://esm.sh/ethers@5.7.2?bundle"),
+      import("https://esm.sh/@polymarket/clob-client@4.14.0?bundle")
+    ]);
+    const ethers = ethersMod.ethers || ethersMod.default || ethersMod;
+    const ClobClient = clobMod.ClobClient || clobMod.default?.ClobClient;
+    const Side = clobMod.Side || clobMod.default?.Side || { BUY: "BUY", SELL: "SELL" };
+    const OrderType = clobMod.OrderType || clobMod.default?.OrderType || { GTC: "GTC", FOK: "FOK" };
+    polySdkCache = { ethers, ClobClient, Side, OrderType };
+    return polySdkCache;
+  }
+
+  async function ensurePolygonNetwork(eth) {
+    const chainHex = await eth.request({ method: "eth_chainId" });
+    if (String(chainHex).toLowerCase() === "0x89") return;
+    try {
+      await eth.request({
+        method: "wallet_switchEthereumChain",
+        params: [{ chainId: "0x89" }]
+      });
+    } catch (switchErr) {
+      if (switchErr?.code === 4902) {
+        await eth.request({
+          method: "wallet_addEthereumChain",
+          params: [{
+            chainId: "0x89",
+            chainName: "Polygon Mainnet",
+            nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 },
+            rpcUrls: ["https://polygon-rpc.com"],
+            blockExplorerUrls: ["https://polygonscan.com"]
+          }]
+        });
+      } else {
+        throw switchErr;
+      }
+    }
+  }
+
+  async function connectPolyWallet({ deriveCreds = false } = {}) {
+    const eth = window.ethereum;
+    if (!eth) {
+      state.wallet.statusMsg = "Tarayıcıda MetaMask / Rabby / Phantom cüzdan eklentisi bulunamadı.";
+      state.wallet.statusTone = "err";
+      render();
+      return null;
+    }
+    state.wallet.busy = true;
+    state.wallet.statusMsg = "Cüzdan bağlanıyor (Polygon ağı kontrol ediliyor)...";
+    state.wallet.statusTone = "info";
+    render();
+    try {
+      await eth.request({ method: "eth_requestAccounts" });
+      await ensurePolygonNetwork(eth);
+      const { ethers, ClobClient } = await loadPolyBrowserSdk();
+      const provider = new ethers.providers.Web3Provider(eth, "any");
+      const signer = provider.getSigner();
+      const address = await signer.getAddress();
+      state.wallet.connected = true;
+      state.wallet.address = address;
+
+      if (!deriveCreds) {
+        state.wallet.busy = false;
+        state.wallet.statusMsg = `Cüzdan bağlandı: ${address.slice(0, 6)}...${address.slice(-4)}`;
+        state.wallet.statusTone = "ok";
+        render();
+        return null;
+      }
+
+      const proxy = String(state.wallet.proxyAddress || "").trim();
+      const hasValidProxy = /^0x[a-fA-F0-9]{40}$/.test(proxy);
+      const sigType = hasValidProxy ? (Number(state.wallet.sigType) || 1) : 0;
+      const funder = hasValidProxy ? proxy : address;
+      const cacheKey = `${address.toLowerCase()}|${funder.toLowerCase()}|${sigType}`;
+
+      if (polyClobClientCache && polyClobClientCacheKey === cacheKey) {
+        state.wallet.busy = false;
+        return polyClobClientCache;
+      }
+
+      const relayHost = `${location.origin}/api/poly-clob`;
+      state.wallet.statusMsg = "Polymarket işlem yetkisi için cüzdanda ücretsiz imzayı onaylayın...";
+      render();
+
+      const l1Client = new ClobClient(relayHost, 137, signer, undefined, sigType, funder);
+      const creds = await l1Client.createOrDeriveApiKey();
+      const authedClient = new ClobClient(relayHost, 137, signer, creds, sigType, funder);
+
+      polyClobClientCache = authedClient;
+      polyClobClientCacheKey = cacheKey;
+      state.wallet.busy = false;
+      state.wallet.statusMsg = "Cüzdan ve Polymarket emir bağlantısı hazır!";
+      state.wallet.statusTone = "ok";
+      render();
+      return authedClient;
+    } catch (err) {
+      state.wallet.busy = false;
+      state.wallet.statusMsg = "Bağlantı/İmza iptal edildi veya hata: " + String(err?.reason || err?.message || err).slice(0, 110);
+      state.wallet.statusTone = "err";
+      render();
+      return null;
+    }
+  }
+
+  async function executeInSitePolyOrder() {
+    const pm = state.playModal;
+    if (!pm || pm.kind !== "polymarket") return;
+    const sideIdx = pm.selectedSide === "no" ? 1 : 0;
+    const tokenId = sideIdx === 0 ? pm.yesTokenId : pm.noTokenId;
+    const rawPrice = sideIdx === 0 ? Number(pm.yesPrice) : Number(pm.noPrice);
+    const stakeUsd = Math.max(1, Number(pm.stake || 10));
+
+    if (!tokenId) {
+      pm.feedback = "Bu kontratın emir defteri kimliği henüz yüklenmedi; lütfen Yenile butonuna basıp tekrar deneyin.";
+      pm.feedbackTone = "err";
+      render();
+      return;
+    }
+
+    pm.submitting = true;
+    pm.feedback = "Cüzdan hazırlanıyor...";
+    pm.feedbackTone = "info";
+    render();
+
+    const client = await connectPolyWallet({ deriveCreds: true });
+    if (!client) {
+      pm.submitting = false;
+      pm.feedback = state.wallet.statusMsg || "Cüzdan bağlanamadı.";
+      pm.feedbackTone = "err";
+      render();
+      return;
+    }
+
+    try {
+      const { Side, OrderType } = await loadPolyBrowserSdk();
+      const tick = Number(pm.tickSize || "0.01") || 0.01;
+      const decimals = tick < 0.005 ? 3 : tick < 0.05 ? 2 : 1;
+      // Add +1 tick marketable buffer so limit order fills immediately when liquidity is available
+      const limitPrice = Number(Math.min(0.96, Math.max(tick, rawPrice + tick)).toFixed(decimals));
+      const shares = Number((stakeUsd / limitPrice).toFixed(2));
+
+      if (shares < 5) {
+        pm.submitting = false;
+        pm.feedback = `Polymarket minimum emir büyüklüğü 5 paydır (en az ~$${Math.ceil(5 * limitPrice)} girin).`;
+        pm.feedbackTone = "err";
+        render();
+        return;
+      }
+
+      pm.feedback = "Cüzdanınızda açılan emir imzasını onaylayın...";
+      pm.feedbackTone = "info";
+      render();
+
+      const resp = await client.createAndPostOrder(
+        {
+          tokenID: String(tokenId),
+          price: limitPrice,
+          side: Side.BUY,
+          size: shares
+        },
+        {
+          tickSize: String(pm.tickSize || "0.01"),
+          negRisk: Boolean(pm.negRisk)
+        },
+        OrderType.GTC
+      );
+
+      pm.submitting = false;
+      if (resp && (resp.success || resp.orderID || resp.orderId)) {
+        const oid = String(resp.orderID || resp.orderId || "OK").slice(0, 14);
+        const odd = Number((1 / limitPrice).toFixed(2));
+        const profit = Number((stakeUsd * (odd - 1)).toFixed(2));
+        state.paperTrades = [{
+          id: "real_" + Date.now(),
+          engine: "polymarket",
+          engineLabel: "🦊 Gerçek Emir · Polymarket",
+          title: pm.title,
+          pick: `${sideIdx === 0 ? pm.yesLabel : pm.noLabel} (${Math.round(limitPrice * 100)}¢)`,
+          odd,
+          stake: stakeUsd,
+          potentialProfit: profit,
+          status: "open",
+          createdAt: new Date().toISOString()
+        }, ...(state.paperTrades || [])].slice(0, 120);
+        savePaperTrades();
+        playOpportunityChime();
+        pm.feedback = `✅ Gerçek emir Polymarket'e başarıyla iletildi! (Emir No: ${oid})`;
+        pm.feedbackTone = "ok";
+      } else {
+        const errDetail = resp?.errorMsg || resp?.error || JSON.stringify(resp || {});
+        pm.feedback = `Emir yanıtı: ${String(errDetail).slice(0, 130)}`;
+        pm.feedbackTone = "err";
+      }
+      render();
+    } catch (err) {
+      pm.submitting = false;
+      pm.feedback = "Emir gönderilemedi: " + String(err?.reason || err?.message || err).slice(0, 130);
+      pm.feedbackTone = "err";
+      render();
+    }
+  }
+
+  loadWalletPrefs();
 
   function updateCryptoStripDom(sym, price, chgPct) {
     state.livePolymarket.cryptoPrices = state.livePolymarket.cryptoPrices || {};
@@ -932,7 +1169,7 @@
       return [sourceId, { enabled, mode: normalizeDataMode(config?.mode || base?.mode || "planned"), displayName, notes, priority }];
     }));
     if (!["all", "football", "basketball", "polymarket"].includes(safe.sport)) safe.sport = "all";
-    if (!["all", "sports", "crypto", "economy", "news", "short", "liquid", "value"].includes(safe.polyFilter)) safe.polyFilter = "all";
+    if (!["all", "sports", "crypto", "economy", "news", "short", "ultra", "liquid", "value"].includes(safe.polyFilter)) safe.polyFilter = "all";
     const tabMap = {
       intelligence: "opportunities",
       compare: "opportunities",
@@ -941,7 +1178,7 @@
       lines: "all-sites"
     };
     safe.tab = tabMap[safe.tab] || safe.tab || DEFAULT_TAB;
-    if (!["opportunities", "markets", "all-sites", "drops", "sources"].includes(safe.tab)) safe.tab = DEFAULT_TAB;
+    if (!["opportunities", "markets", "all-sites", "drops", "sources", "bot"].includes(safe.tab)) safe.tab = DEFAULT_TAB;
     if (safe.sport === "polymarket") {
       safe.marketCategory = "all";
       safe.marketId = "all";
@@ -5208,10 +5445,11 @@
         </button>
       </div>
       <div class="v546-bankroll-right">
-        <span class="v546-live-dot ${liveSportsOn ? "on" : ""}"><i></i> Spor: ${liveSportsOn ? "Canlı" : "Hazır"}</span>
-        <span class="v546-live-dot ${livePolyOn ? "on" : ""}"><i></i> Polymarket: ${livePolyOn ? "Canlı" : "Hazır"}</span>
+        <button type="button" class="v546-wallet-btn ${state.wallet?.connected ? "connected" : ""}" data-odds-action="connect-wallet">
+          <i class="fa-solid fa-wallet"></i> ${state.wallet?.connected ? `${escapeHtml(state.wallet.address.slice(0, 6))}...${escapeHtml(state.wallet.address.slice(-4))}` : "Cüzdan Bağla"}
+        </button>
         <button type="button" class="v546-paper-toggle ${state.paperDrawerOpen ? "active" : ""}" data-odds-action="toggle-paper-drawer">
-          <i class="fa-solid fa-book-open"></i> Sanal Kasa (${ps.open} açık · <b class="${ps.net >= 0 ? "pos" : "neg"}">${netText}</b>)
+          <i class="fa-solid fa-book-open"></i> İşlemlerim (${ps.open} açık · <b class="${ps.net >= 0 ? "pos" : "neg"}">${netText}</b>)
         </button>
       </div>
     </section>
@@ -5305,7 +5543,9 @@
             <div class="v546-site-row"><span>Manuel Oyna:</span>${siteBtnsHtml}</div>
             <div class="v546-hot-foot">
               <span class="stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
-              <button type="button" class="v546-track-btn" data-paper-add="1" data-paper-engine="${escapeAttr(engine)}" data-paper-title="${escapeAttr(r.match)}" data-paper-pick="${escapeAttr(pick)}" data-paper-odd="${escapeAttr(String(r.current))}" data-paper-stake="${escapeAttr(String(calc.stake))}" data-paper-profit="${escapeAttr(String(calc.potentialProfit))}">+ Takibe Al</button>
+              <div class="v546-hot-btns">
+                <button type="button" class="v546-insite-play-btn" data-open-sport-modal="1" data-sp-engine="${escapeAttr(engine)}" data-sp-title="${escapeAttr(r.match)}" data-sp-pick="${escapeAttr(pick)}" data-sp-odd="${escapeAttr(String(r.current))}" data-sp-stake="${escapeAttr(String(calc.stake))}"><i class="fa-solid fa-bolt"></i> Siteden Oyna</button>
+              </div>
             </div>
           </article>`;
         }).join("")}
@@ -5330,14 +5570,103 @@
             <div class="v546-hot-foot">
               <span class="stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
               <div class="v546-hot-btns">
-                <button type="button" class="v546-track-btn" data-paper-add="1" data-paper-engine="polymarket" data-paper-title="${escapeAttr(m.question)}" data-paper-pick="${escapeAttr(pick)}" data-paper-odd="${escapeAttr(String(m.current || 1.8))}" data-paper-stake="${escapeAttr(String(calc.stake))}" data-paper-profit="${escapeAttr(String(calc.potentialProfit))}">+ Takibe Al</button>
-                ${m.url ? `<a class="v541-poly-open-link" href="${escapeAttr(m.url)}" target="_blank" rel="noopener noreferrer">Hemen Oyna</a>` : ""}
+                <button type="button" class="v546-insite-play-btn" data-open-poly-modal="${escapeAttr(String(m.id || m.slug || ""))}" data-pm-stake="${escapeAttr(String(calc.stake))}"><i class="fa-solid fa-bolt"></i> Siteden Oyna</button>
               </div>
             </div>
           </article>`;
         }).join("")}
       </div>
     </section>`;
+  }
+
+  function renderQuickPlayModal() {
+    const pm = state.playModal;
+    if (!pm) return "";
+    const isPoly = pm.kind === "polymarket";
+    const sideIsNo = pm.selectedSide === "no";
+    const activePrice = isPoly
+      ? (sideIsNo ? Number(pm.noPrice || 0.5) : Number(pm.yesPrice || 0.5))
+      : Number(pm.price || 0.5);
+    const activeOdd = isPoly
+      ? Number((1 / Math.max(0.02, activePrice)).toFixed(2))
+      : Number(pm.odd || 1.8);
+    const activePick = isPoly
+      ? `${sideIsNo ? pm.noLabel : pm.yesLabel} (${Math.round(activePrice * 100)}¢)`
+      : pm.pickLabel;
+    const stake = Math.max(1, Number(pm.stake || 10));
+    const totalReturn = Number((stake * activeOdd).toFixed(2));
+    const netProfit = Number((totalReturn - stake).toFixed(2));
+    const shares = isPoly ? Number((stake / Math.max(0.02, activePrice)).toFixed(1)) : null;
+    const tier = getKasaChallengeRiskTier(state.bankroll || 200);
+    const kasaSuggested = Number((Math.max(1, Number(state.bankroll || 200)) * tier.ratio).toFixed(2));
+
+    return `<div class="v546-play-modal-backdrop" data-play-modal-backdrop="1">
+      <div class="v546-play-modal" role="dialog" aria-modal="true" aria-label="Siteden Anlık İşlem Kuponu">
+        <div class="v546-pm-head">
+          <div>
+            <span class="v546-pm-kicker">${isPoly ? "⚡ SİTEDEN ANLIK POLYMARKET İŞLEMİ" : "⚡ ANLIK SPOR KUPONU"}</span>
+            <h3>${escapeHtml(pm.title)}</h3>
+          </div>
+          <button type="button" class="v546-pm-close" data-play-modal-close="1"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        ${isPoly ? `<div class="v546-pm-sides">
+          <button type="button" class="${!sideIsNo ? "active yes" : ""}" data-pm-side="yes">
+            <span>${escapeHtml(pm.yesLabel)}</span>
+            <b>${Math.round(Number(pm.yesPrice || 0.5) * 100)}¢ · Oran ${(1 / Math.max(0.02, Number(pm.yesPrice || 0.5))).toFixed(2)}</b>
+          </button>
+          <button type="button" class="${sideIsNo ? "active no" : ""}" data-pm-side="no">
+            <span>${escapeHtml(pm.noLabel)}</span>
+            <b>${Math.round(Number(pm.noPrice || 0.5) * 100)}¢ · Oran ${(1 / Math.max(0.02, Number(pm.noPrice || 0.5))).toFixed(2)}</b>
+          </button>
+        </div>` : `<div class="v546-pm-sport-pick">Seçim: <b>${escapeHtml(activePick)}</b> · Oran: <b>${activeOdd.toFixed(2)}</b></div>`}
+
+        <div class="v546-pm-stake-box">
+          <div class="v546-pm-stake-top">
+            <label for="v546-pm-stake-input">İşlem Tutarı ($)</label>
+            <div class="v546-pm-quick">
+              ${[5, 10, 25, 50, 100].map(v => `<button type="button" data-pm-quick-stake="${v}">$${v}</button>`).join("")}
+              <button type="button" class="kasa" data-pm-quick-stake="${kasaSuggested}">${escapeHtml(tier.label)} ($${kasaSuggested})</button>
+            </div>
+          </div>
+          <input id="v546-pm-stake-input" type="number" min="1" step="1" data-pm-stake-input="1" value="${escapeAttr(String(stake))}">
+        </div>
+
+        <div class="v546-pm-summary">
+          ${shares != null ? `<div><span>Alınacak Pay</span><b>${shares} adet</b></div>` : ""}
+          <div><span>Oran</span><b>${activeOdd.toFixed(2)}</b></div>
+          <div><span>Toplam Ödeme</span><b>$${totalReturn.toFixed(2)}</b></div>
+          <div><span>Net Kâr</span><b class="pos">+$${netProfit.toFixed(2)}</b></div>
+        </div>
+
+        ${isPoly ? `<details class="v546-pm-proxy-details">
+          <summary>Polymarket Cüzdan / Proxy Ayarı (İsteğe bağlı)</summary>
+          <div class="v546-pm-proxy-body">
+            <small>Bakiyeniz doğrudan MetaMask'teyse boş bırakın. Polymarket site içi (email/proxy) cüzdan kullanıyorsanız Polymarket profil adresinizi (0x...) buraya yazın:</small>
+            <div class="row">
+              <input type="text" data-pm-proxy-input="1" placeholder="0x... Polymarket Proxy Adresi (opsiyonel)" value="${escapeAttr(state.wallet.proxyAddress || "")}">
+              <select data-pm-sigtype-select="1">
+                <option value="0" ${Number(state.wallet.sigType) === 0 ? "selected" : ""}>Standart Cüzdan (EOA)</option>
+                <option value="1" ${Number(state.wallet.sigType) === 1 ? "selected" : ""}>Polymarket Proxy</option>
+                <option value="2" ${Number(state.wallet.sigType) === 2 ? "selected" : ""}>Gnosis Safe Proxy</option>
+              </select>
+            </div>
+          </div>
+        </details>` : `<div class="v546-site-row"><span>Bahis Sitesinde Aç:</span>${renderQuickPlaySites()}</div>`}
+
+        ${pm.feedback ? `<div class="v546-pm-feedback ${escapeAttr(pm.feedbackTone || "info")}">${escapeHtml(pm.feedback)}</div>` : ""}
+
+        <div class="v546-pm-actions">
+          ${isPoly ? `<button type="button" class="v546-pm-real-btn" data-pm-submit-real="1" ${pm.submitting ? "disabled" : ""}>
+            <i class="fa-solid fa-bolt"></i> ${pm.submitting ? "İşleniyor..." : (state.wallet.connected ? `Cüzdanla Hemen Al ($${stake})` : `Cüzdan Bağla & Hemen Al ($${stake})`)}
+          </button>` : ""}
+          <button type="button" class="v546-pm-paper-btn" data-pm-submit-paper="1">
+            <i class="fa-solid fa-check"></i> Sanal Kasayla Hemen Oyna ($${stake})
+          </button>
+          ${pm.url ? `<a class="v546-pm-ext" href="${escapeAttr(pm.url)}" target="_blank" rel="noopener noreferrer">Polymarket Sayfası <i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : ""}
+        </div>
+      </div>
+    </div>`;
   }
 
   function shell() {
@@ -5370,6 +5699,7 @@
         </div>
 
         <div class="odds-v528-content odds-tab-${escapeAttr(state.tab)}" data-odds-content data-odds-active-tab="${escapeAttr(state.tab)}">${content()}</div>
+        ${renderQuickPlayModal()}
       </div>`;
   }
 
@@ -5593,12 +5923,13 @@
 
       <div class="v546-bot-wallet-box">
         <div>
-          <b>Polymarket Doğrudan Emir Bağlantısı ${b.polyApiKeyMasked ? `(${escapeHtml(b.polyApiKeyMasked)})` : "(İsteğe Bağlı)"}</b>
-          <small>Önce Sanal Otomatik modda stratejinin kârlılığını görün; hazır olduğunuzda Polymarket işlem anahtarınızı bağlayıp gerçek cüzdan emrine geçebilirsiniz.</small>
+          <b>Site İçi Gerçek Polymarket Cüzdan Bağlantısı ${state.wallet?.connected ? `(${escapeHtml(state.wallet.address.slice(0, 6))}...${escapeHtml(state.wallet.address.slice(-4))})` : ""}</b>
+          <small>Tarayıcı cüzdanınızı (MetaMask / Rabby / Phantom / Trust Wallet) bağlayarak herhangi bir karttaki <b>⚡ Siteden Oyna</b> butonuyla siteden çıkmadan anında gerçek Polymarket emri gönderebilirsiniz.</small>
         </div>
         <div class="v546-bot-wallet-form">
-          <input type="password" id="odds-bot-poly-key" placeholder="Polymarket API anahtarı (cihazınızda gizli tutulur)" autocomplete="off">
-          <button type="button" class="v546-track-btn" data-bot-save-key="1">Kaydet</button>
+          <button type="button" class="v546-wallet-btn ${state.wallet?.connected ? "connected" : ""}" data-odds-action="connect-wallet">
+            <i class="fa-solid fa-wallet"></i> ${state.wallet?.connected ? `Bağlı: ${escapeHtml(state.wallet.address.slice(0, 6))}...${escapeHtml(state.wallet.address.slice(-4))}` : "Cüzdan Bağla"}
+          </button>
         </div>
       </div>
 
@@ -5725,8 +6056,7 @@
       <div class="v541-poly-card-foot">
         <span class="v546-card-stake">Tutar: <b>$${calc.stake}</b> → Kâr: <b>+$${calc.potentialProfit}</b></span>
         <div class="v546-hot-btns">
-          <button type="button" class="v546-track-btn" data-paper-add="1" data-paper-engine="polymarket" data-paper-title="${escapeAttr(title)}" data-paper-pick="${escapeAttr(pickText)}" data-paper-odd="${escapeAttr(String(r.current || 1.8))}" data-paper-stake="${escapeAttr(String(calc.stake))}" data-paper-profit="${escapeAttr(String(calc.potentialProfit))}">+ Takip</button>
-          ${openLinkHtml}
+          <button type="button" class="v546-insite-play-btn" data-open-poly-modal="${escapeAttr(String(r.id || r.slug || r.matchId || ""))}" data-pm-stake="${escapeAttr(String(calc.stake))}"><i class="fa-solid fa-bolt"></i> Siteden Oyna</button>
         </div>
       </div>
     </article>`;
@@ -5791,7 +6121,7 @@
                   ? `MS ${o.outcome}`
                   : `${o.line ?? ""} ${o.outcome}`.trim();
                 const isAdv = Number(o.evPct || 0) >= 3 || Number(o.lineGap || 0) >= 1.5;
-                return `<button type="button" class="v546-odd-pill ${isAdv ? "adv" : ""}" data-paper-add="1" data-paper-engine="${escapeAttr(engine)}" data-paper-title="${escapeAttr(m.match)}" data-paper-pick="${escapeAttr(shortMkt)}" data-paper-odd="${escapeAttr(String(o.current))}" data-paper-stake="${escapeAttr(String(calc.stake))}" data-paper-profit="${escapeAttr(String(calc.potentialProfit))}" title="Takibe al: $${calc.stake} → +$${calc.potentialProfit}">
+                return `<button type="button" class="v546-odd-pill ${isAdv ? "adv" : ""}" data-open-sport-modal="1" data-sp-engine="${escapeAttr(engine)}" data-sp-title="${escapeAttr(m.match)}" data-sp-pick="${escapeAttr(shortMkt)}" data-sp-odd="${escapeAttr(String(o.current))}" data-sp-stake="${escapeAttr(String(calc.stake))}" title="Siteden oyna: $${calc.stake} → +$${calc.potentialProfit}">
                   <span>${escapeHtml(shortMkt)}</span>
                   <b>${money(o.current)}</b>
                 </button>`;
@@ -6857,6 +7187,129 @@
       return;
     }
 
+    if (e.target.closest('[data-odds-action="connect-wallet"]')) {
+      e.preventDefault();
+      connectPolyWallet({ deriveCreds: false });
+      return;
+    }
+
+    const openPolyBtn = e.target.closest("[data-open-poly-modal]");
+    if (openPolyBtn) {
+      e.preventDefault();
+      const targetId = openPolyBtn.dataset.openPolyModal;
+      const allPoly = polymarketRecords(true);
+      const found = allPoly.find(x => String(x.id || x.slug || x.matchId || "") === targetId) || allPoly[0];
+      if (!found) return;
+      const defaultStake = Number(openPolyBtn.dataset.pmStake) || computeSmartStake(found.edgePct || 4, found.current || 1.8).stake;
+      state.playModal = {
+        kind: "polymarket",
+        id: found.id || found.slug || "",
+        title: found.question || found.match || "Polymarket",
+        yesLabel: found.yesLabel || "EVET",
+        noLabel: found.noLabel || "HAYIR",
+        yesPrice: Number(found.yesPrice || 0.5),
+        noPrice: Number(found.noPrice || 0.5),
+        yesTokenId: found.yesTokenId || "",
+        noTokenId: found.noTokenId || "",
+        tickSize: found.tickSize || "0.01",
+        negRisk: Boolean(found.negRisk),
+        selectedSide: Number(found.pickIdx) === 1 ? "no" : "yes",
+        stake: defaultStake,
+        url: found.url || "",
+        submitting: false,
+        feedback: "",
+        feedbackTone: "info"
+      };
+      render();
+      return;
+    }
+
+    const openSportBtn = e.target.closest("[data-open-sport-modal]");
+    if (openSportBtn) {
+      e.preventDefault();
+      const odd = Number(openSportBtn.dataset.spOdd || 1.8);
+      const stake = Number(openSportBtn.dataset.spStake) || computeSmartStake(4, odd).stake;
+      state.playModal = {
+        kind: "sport",
+        engine: openSportBtn.dataset.spEngine || "football",
+        title: openSportBtn.dataset.spTitle || "Maç",
+        pickLabel: openSportBtn.dataset.spPick || "MS 1",
+        odd,
+        stake,
+        submitting: false,
+        feedback: "",
+        feedbackTone: "info"
+      };
+      render();
+      return;
+    }
+
+    if (e.target.closest("[data-play-modal-close]") || (e.target.hasAttribute && e.target.hasAttribute("data-play-modal-backdrop"))) {
+      e.preventDefault();
+      state.playModal = null;
+      render();
+      return;
+    }
+
+    const pmSideBtn = e.target.closest("[data-pm-side]");
+    if (pmSideBtn && state.playModal) {
+      e.preventDefault();
+      state.playModal.selectedSide = pmSideBtn.dataset.pmSide === "no" ? "no" : "yes";
+      state.playModal.feedback = "";
+      render();
+      return;
+    }
+
+    const pmQuickBtn = e.target.closest("[data-pm-quick-stake]");
+    if (pmQuickBtn && state.playModal) {
+      e.preventDefault();
+      const v = Number(pmQuickBtn.dataset.pmQuickStake);
+      if (Number.isFinite(v) && v >= 1) {
+        state.playModal.stake = v;
+        render();
+      }
+      return;
+    }
+
+    if (e.target.closest("[data-pm-submit-real]") && state.playModal) {
+      e.preventDefault();
+      executeInSitePolyOrder();
+      return;
+    }
+
+    if (e.target.closest("[data-pm-submit-paper]") && state.playModal) {
+      e.preventDefault();
+      const pm = state.playModal;
+      const isPoly = pm.kind === "polymarket";
+      const sideIsNo = pm.selectedSide === "no";
+      const price = isPoly ? (sideIsNo ? Number(pm.noPrice || 0.5) : Number(pm.yesPrice || 0.5)) : 0.5;
+      const odd = isPoly ? Number((1 / Math.max(0.02, price)).toFixed(2)) : Number(pm.odd || 1.8);
+      const pick = isPoly ? `${sideIsNo ? pm.noLabel : pm.yesLabel} (${Math.round(price * 100)}¢)` : pm.pickLabel;
+      const stake = Math.max(1, Number(pm.stake || 10));
+      const profit = Number((stake * (odd - 1)).toFixed(2));
+      const engine = isPoly ? "polymarket" : (pm.engine || "football");
+      const engineLabel = isPoly ? "⚡ Siteden · Polymarket" : (engine === "basketball" ? "⚡ Siteden · Basketbol" : "⚡ Siteden · Futbol");
+
+      state.paperTrades = [{
+        id: "insite_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        engine,
+        engineLabel,
+        title: pm.title,
+        pick,
+        odd,
+        stake,
+        potentialProfit: profit,
+        status: "open",
+        createdAt: new Date().toISOString()
+      }, ...(state.paperTrades || [])].slice(0, 120);
+      savePaperTrades();
+      playOpportunityChime();
+      state.playModal = null;
+      state.paperDrawerOpen = true;
+      render();
+      return;
+    }
+
     if (e.target.closest("[data-odds-main-bot]")) {
       e.preventDefault();
       e.stopPropagation();
@@ -7151,6 +7604,46 @@
   }
 
   function handleOddsInput(e) {
+    if (e.target && e.target.hasAttribute("data-pm-stake-input") && state.playModal) {
+      const val = Number(e.target.value);
+      if (Number.isFinite(val) && val >= 1) {
+        state.playModal.stake = val;
+        const pm = state.playModal;
+        const isPoly = pm.kind === "polymarket";
+        const sideIsNo = pm.selectedSide === "no";
+        const activePrice = isPoly ? (sideIsNo ? Number(pm.noPrice || 0.5) : Number(pm.yesPrice || 0.5)) : 0.5;
+        const activeOdd = isPoly ? Number((1 / Math.max(0.02, activePrice)).toFixed(2)) : Number(pm.odd || 1.8);
+        const totalReturn = Number((val * activeOdd).toFixed(2));
+        const netProfit = Number((totalReturn - val).toFixed(2));
+        const shares = isPoly ? Number((val / Math.max(0.02, activePrice)).toFixed(1)) : null;
+        const sumBox = qs(".v546-pm-summary");
+        if (sumBox) {
+          sumBox.innerHTML = `
+            ${shares != null ? `<div><span>Alınacak Pay</span><b>${shares} adet</b></div>` : ""}
+            <div><span>Oran</span><b>${activeOdd.toFixed(2)}</b></div>
+            <div><span>Toplam Ödeme</span><b>$${totalReturn.toFixed(2)}</b></div>
+            <div><span>Net Kâr</span><b class="pos">+$${netProfit.toFixed(2)}</b></div>
+          `;
+        }
+        const realBtn = qs("[data-pm-submit-real]");
+        if (realBtn && !pm.submitting) realBtn.innerHTML = `<i class="fa-solid fa-bolt"></i> ${state.wallet.connected ? `Cüzdanla Hemen Al ($${val})` : `Cüzdan Bağla & Hemen Al ($${val})`}`;
+        const paperBtn = qs("[data-pm-submit-paper]");
+        if (paperBtn) paperBtn.innerHTML = `<i class="fa-solid fa-check"></i> Sanal Kasayla Hemen Oyna ($${val})`;
+      }
+      return;
+    }
+    if (e.target && e.target.hasAttribute("data-pm-proxy-input")) {
+      state.wallet.proxyAddress = String(e.target.value || "").trim();
+      polyClobClientCache = null;
+      saveWalletPrefs();
+      return;
+    }
+    if (e.target && e.target.hasAttribute("data-pm-sigtype-select")) {
+      state.wallet.sigType = Number(e.target.value || 0);
+      polyClobClientCache = null;
+      saveWalletPrefs();
+      return;
+    }
     if (e.target && e.target.hasAttribute("data-bankroll-input")) {
       const val = Number(e.target.value);
       if (Number.isFinite(val) && val >= 1) {
