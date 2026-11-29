@@ -72,8 +72,124 @@
     sourceConfigFilter: "all",
     sourceConfig: {},
     dryRunInput: "",
-    dryRunResult: null
+    dryRunResult: null,
+    livePolymarket: {
+      status: "idle",
+      markets: [],
+      updatedAt: null,
+      error: ""
+    },
+    liveSportsOdds: {
+      status: "idle",
+      records: [],
+      matchesCount: 0,
+      sourcesActive: [],
+      updatedAt: null,
+      error: ""
+    },
+    bankroll: 200,
+    riskProfile: "balanced",
+    paperDrawerOpen: false,
+    paperTrades: []
   };
+
+  const LIVE_POLYMARKET_API = "/api/polymarket";
+  const LIVE_POLYMARKET_TTL_MS = 45000;
+  const LIVE_SPORTS_API = "/api/odds-live";
+  const LIVE_SPORTS_TTL_MS = 60000;
+  const BANKROLL_STORE_KEY = "bulten_odds_bankroll_v1";
+  const PAPER_STORE_KEY = "bulten_odds_paper_v1";
+  let loadPromise = null;
+  let livePolymarketPromise = null;
+  let livePolymarketLastFetchMs = 0;
+  let liveSportsPromise = null;
+  let liveSportsLastFetchMs = 0;
+  let lastChimeSignalId = "";
+
+  function loadBankrollAndPaper() {
+    try {
+      const b = JSON.parse(localStorage.getItem(BANKROLL_STORE_KEY) || "null");
+      if (b && typeof b === "object") {
+        if (Number.isFinite(Number(b.bankroll)) && Number(b.bankroll) > 0) state.bankroll = Number(b.bankroll);
+        if (["safe", "balanced", "aggressive"].includes(b.riskProfile)) state.riskProfile = b.riskProfile;
+      }
+    } catch (_) {}
+    try {
+      const p = JSON.parse(localStorage.getItem(PAPER_STORE_KEY) || "[]");
+      if (Array.isArray(p)) state.paperTrades = p.slice(0, 120);
+    } catch (_) {}
+  }
+
+  function saveBankrollState() {
+    try {
+      localStorage.setItem(BANKROLL_STORE_KEY, JSON.stringify({
+        bankroll: Number(state.bankroll || 200),
+        riskProfile: state.riskProfile || "balanced"
+      }));
+    } catch (_) {}
+  }
+
+  function savePaperTrades() {
+    try {
+      localStorage.setItem(PAPER_STORE_KEY, JSON.stringify((state.paperTrades || []).slice(0, 120)));
+    } catch (_) {}
+  }
+
+  const KASA_CHALLENGE_RISK_TIERS = [
+    { min: 0, range: "$0 – $1,999", label: "1/2 Risk", pct: "%50.0", ratio: 1 / 2, color: "#ef4444" },
+    { min: 2000, range: "$2,000 – $2,999", label: "1/3 Risk", pct: "%33.3", ratio: 1 / 3, color: "#f59e0b" },
+    { min: 3000, range: "$3,000 – $9,999", label: "1/5 Risk", pct: "%20.0", ratio: 1 / 5, color: "#ec4899" },
+    { min: 10000, range: "$10,000 – $19,999", label: "1/7 Risk", pct: "%14.3", ratio: 1 / 7, color: "#8b5cf6" },
+    { min: 20000, range: "$20,000 – $39,999", label: "1/9 Risk", pct: "%11.1", ratio: 1 / 9, color: "#6366f1" },
+    { min: 40000, range: "$40,000 – $49,999", label: "1/12 Risk", pct: "%8.3", ratio: 1 / 12, color: "#3b82f6" },
+    { min: 50000, range: "$50,000 – $79,999", label: "1/14 Risk", pct: "%7.1", ratio: 1 / 14, color: "#38bdf8" },
+    { min: 80000, range: "$80,000 – $99,999", label: "1/16 Risk", pct: "%6.3", ratio: 1 / 16, color: "#06b6d4" },
+    { min: 100000, range: "$100,000 – $149,999", label: "1/20 Risk", pct: "%5.0", ratio: 1 / 20, color: "#14b8a6" },
+    { min: 150000, range: "$150,000+", label: "1/25 Risk", pct: "%4.0", ratio: 1 / 25, color: "#10b981" }
+  ];
+
+  function getKasaChallengeRiskTier(bankroll) {
+    const val = Math.max(0, Number(bankroll || 0));
+    let active = KASA_CHALLENGE_RISK_TIERS[0];
+    for (const tier of KASA_CHALLENGE_RISK_TIERS) {
+      if (val >= tier.min) active = tier;
+    }
+    return active;
+  }
+
+  function computeSmartStake(edgePct = 5, odd = 1.8) {
+    const bankroll = Math.max(1, Number(state.bankroll || 200));
+    const tier = getKasaChallengeRiskTier(bankroll);
+    const cleanOdd = Math.max(1.01, Number(odd || 1.8));
+    const stake = Number((bankroll * tier.ratio).toFixed(2));
+    const potentialProfit = Number((stake * (cleanOdd - 1)).toFixed(2));
+    return { stake, potentialProfit, tier };
+  }
+
+  function playOpportunityChime() {
+    if (!state.alarmEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      [660, 880].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + i * 0.11);
+        gain.gain.setValueAtTime(0.001, now + i * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + i * 0.11 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.11 + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.11);
+        osc.stop(now + i * 0.11 + 0.24);
+      });
+    } catch (_) {}
+  }
+
+  loadBankrollAndPaper();
 
   let curatedMarketCategoryCache = null;
   let marketCategoryCacheBySport = {};
@@ -626,10 +742,14 @@
     return [DATA_SNAPSHOT, DATA_SOURCES, DATA_RUNTIME, DATA_MARKET_CATALOG].includes(String(url || ""));
   }
 
-  async function loadJson(url, fallback) {
+  async function loadJson(url, fallback, { force = false } = {}) {
     if (!isRepoStaticDataPath(url)) return fallback;
     try {
-      const res = await fetch(url + "?t=" + Date.now(), { cache: "no-store" });
+      const sep = url.includes("?") ? "&" : "?";
+      const fetchUrl = force
+        ? `${url}${sep}t=${Date.now()}`
+        : `${url}${sep}v=${ODDS_TERMINAL_BUILD}`;
+      const res = await fetch(fetchUrl, force ? { cache: "no-store" } : { cache: "default" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       const json = await res.json();
       recordStaticAssetLoad(url, "loaded", { message: "JSON yüklendi." });
@@ -644,9 +764,143 @@
     }
   }
 
+  async function loadLivePolymarket({ force = false } = {}) {
+    const proto = String(location?.protocol || "");
+    if (proto !== "http:" && proto !== "https:") return state.livePolymarket;
+    const now = Date.now();
+    if (!force && state.livePolymarket.status === "live" && state.livePolymarket.markets.length && (now - livePolymarketLastFetchMs) < LIVE_POLYMARKET_TTL_MS) {
+      return state.livePolymarket;
+    }
+    if (livePolymarketPromise) return livePolymarketPromise;
+
+    state.livePolymarket = {
+      ...state.livePolymarket,
+      status: state.livePolymarket.markets.length ? "live" : "loading",
+      error: ""
+    };
+
+    livePolymarketPromise = (async () => {
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+      try {
+        const url = force ? `${LIVE_POLYMARKET_API}?t=${Date.now()}` : LIVE_POLYMARKET_API;
+        const res = await fetch(url, {
+          cache: force ? "no-store" : "default",
+          ...(controller ? { signal: controller.signal } : {})
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const rows = Array.isArray(data?.markets) ? data.markets : [];
+        if (data?.ok && rows.length) {
+          livePolymarketLastFetchMs = Date.now();
+          state.livePolymarket = {
+            status: "live",
+            markets: rows,
+            updatedAt: data.ts ? new Date(data.ts).toISOString() : new Date().toISOString(),
+            error: ""
+          };
+        } else {
+          state.livePolymarket = {
+            ...state.livePolymarket,
+            status: state.livePolymarket.markets.length ? "live" : "fallback",
+            error: data?.error || "Canlı kayıt dönmedi."
+          };
+        }
+      } catch (err) {
+        state.livePolymarket = {
+          ...state.livePolymarket,
+          status: state.livePolymarket.markets.length ? "live" : "fallback",
+          error: String(err?.message || err || "Bağlantı hatası")
+        };
+      } finally {
+        if (timer) clearTimeout(timer);
+        livePolymarketPromise = null;
+        const oddsBlock = document.getElementById("omega-odds-block");
+        const isVisible = oddsBlock && oddsBlock.style.display !== "none" && qs("#omega-odds-render .odds-v528-shell");
+        if (isVisible) {
+          render();
+        }
+      }
+      return state.livePolymarket;
+    })();
+
+    return livePolymarketPromise;
+  }
+
+  async function loadLiveSportsOdds({ force = false } = {}) {
+    const proto = String(location?.protocol || "");
+    if (proto !== "http:" && proto !== "https:") return state.liveSportsOdds;
+    const now = Date.now();
+    if (!force && state.liveSportsOdds.status === "live" && state.liveSportsOdds.records.length && (now - liveSportsLastFetchMs) < LIVE_SPORTS_TTL_MS) {
+      return state.liveSportsOdds;
+    }
+    if (liveSportsPromise) return liveSportsPromise;
+
+    state.liveSportsOdds = {
+      ...state.liveSportsOdds,
+      status: state.liveSportsOdds.records.length ? "live" : "loading",
+      error: ""
+    };
+
+    liveSportsPromise = (async () => {
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 14000) : null;
+      try {
+        const url = force ? `${LIVE_SPORTS_API}?t=${Date.now()}` : LIVE_SPORTS_API;
+        const res = await fetch(url, {
+          cache: force ? "no-store" : "default",
+          ...(controller ? { signal: controller.signal } : {})
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const rows = Array.isArray(data?.records) ? data.records : [];
+        if (data?.ok && rows.length) {
+          liveSportsLastFetchMs = Date.now();
+          state.liveSportsOdds = {
+            status: "live",
+            records: rows,
+            matchesCount: Number(data.matchesCount || 0),
+            sourcesActive: Array.isArray(data.sourcesActive) ? data.sourcesActive : [],
+            updatedAt: data.ts ? new Date(data.ts).toISOString() : new Date().toISOString(),
+            error: ""
+          };
+          const hotRow = rows.find(r => Number(r.evPct || 0) >= 6 || Number(r.lineGap || 0) >= 2);
+          if (hotRow) {
+            const sigId = `${hotRow.matchId}|${hotRow.market}|${hotRow.outcome}`;
+            if (sigId !== lastChimeSignalId) {
+              lastChimeSignalId = sigId;
+              playOpportunityChime();
+            }
+          }
+        } else {
+          state.liveSportsOdds = {
+            ...state.liveSportsOdds,
+            status: state.liveSportsOdds.records.length ? "live" : "fallback",
+            error: data?.error || "Canlı spor oranı dönmedi."
+          };
+        }
+      } catch (err) {
+        state.liveSportsOdds = {
+          ...state.liveSportsOdds,
+          status: state.liveSportsOdds.records.length ? "live" : "fallback",
+          error: String(err?.message || err || "Bağlantı hatası")
+        };
+      } finally {
+        if (timer) clearTimeout(timer);
+        liveSportsPromise = null;
+        const oddsBlock = document.getElementById("omega-odds-block");
+        const isVisible = oddsBlock && oddsBlock.style.display !== "none" && qs("#omega-odds-render .odds-v528-shell");
+        if (isVisible) render();
+      }
+      return state.liveSportsOdds;
+    })();
+
+    return liveSportsPromise;
+  }
+
   async function loadStaticOddsSnapshot(force = false) {
     if (!force && staticRepoDataCache?.snapshot) return staticRepoDataCache.snapshot;
-    const payload = await loadJson(DATA_SNAPSHOT, null);
+    const payload = await loadJson(DATA_SNAPSHOT, null, { force });
     const ok = Boolean(payload && typeof payload === "object" && Array.isArray(payload.records));
     return {
       ok,
@@ -660,7 +914,7 @@
 
   async function loadStaticOddsSources(force = false) {
     if (!force && staticRepoDataCache?.sources) return staticRepoDataCache.sources;
-    const payload = await loadJson(DATA_SOURCES, null);
+    const payload = await loadJson(DATA_SOURCES, null, { force });
     const ok = Boolean(payload && typeof payload === "object" && (Array.isArray(payload.sites) || Array.isArray(payload.groups)));
     return {
       ok,
@@ -681,7 +935,7 @@
 
   async function loadOddsRuntimeData({ force = false } = {}) {
     if (!force && oddsRuntimeDataMeta.status === "loaded") return oddsRuntimeDataMeta;
-    const payload = await loadJson(DATA_RUNTIME, null);
+    const payload = await loadJson(DATA_RUNTIME, null, { force });
     const ok = Boolean(payload && typeof payload === "object" && Array.isArray(payload.mockSourceRawRecords));
     applyOddsRuntimeData(ok ? payload : FALLBACK_RUNTIME_DATA, { ok, loadedAt: new Date().toISOString() });
     return oddsRuntimeDataMeta;
@@ -816,7 +1070,7 @@
 
   async function loadOddsMarketCatalogData({ force = false } = {}) {
     if (!force && marketCatalogDataMeta.status === "loaded") return marketCatalogDataMeta;
-    const payload = await loadJson(DATA_MARKET_CATALOG, null);
+    const payload = await loadJson(DATA_MARKET_CATALOG, null, { force });
     const ok = isUsableMarketCatalogPayload(payload);
     applyOddsMarketCatalogData(ok ? payload : FALLBACK_MARKET_CATALOG, { ok, loadedAt: new Date().toISOString() });
     if (!ok) {
@@ -3001,10 +3255,13 @@
 
   function records(raw = false) {
     if (state.sport === "polymarket") return [];
+    const hasLiveSports = state.liveSportsOdds?.status === "live" && Array.isArray(state.liveSportsOdds.records) && state.liveSportsOdds.records.length > 0;
     const adapter = collectAdapterResults();
-    const adapterRecords = Array.isArray(adapter.displayRecords) && adapter.displayRecords.length
-      ? adapter.displayRecords
-      : (Array.isArray(adapter.records) ? adapter.records.map((record, index) => standardRecordToDisplayRecord(record, adapter.rawRecords?.[index] || {}, adapter.dataMode || "fallback")) : []);
+    const adapterRecords = hasLiveSports
+      ? state.liveSportsOdds.records
+      : (Array.isArray(adapter.displayRecords) && adapter.displayRecords.length
+        ? adapter.displayRecords
+        : (Array.isArray(adapter.records) ? adapter.records.map((record, index) => standardRecordToDisplayRecord(record, adapter.rawRecords?.[index] || {}, adapter.dataMode || "fallback")) : []));
     const list = adapterRecords.filter(r => !isPolymarketRecord(r));
     if (raw) return list;
     const search = normalizeText(state.search || "");
@@ -3021,23 +3278,27 @@
   }
 
   function polymarketRecords(raw = false) {
-    const list = [...(state.snapshot?.records || []).filter(isPolymarketRecord), ...polymarketMockAdapterRecords()];
+    const hasLive = state.livePolymarket?.status === "live" && Array.isArray(state.livePolymarket.markets) && state.livePolymarket.markets.length > 0;
+    const list = hasLive
+      ? state.livePolymarket.markets
+      : [...(state.snapshot?.records || []).filter(isPolymarketRecord), ...polymarketMockAdapterRecords()];
     if (raw) return list;
     const search = normalizeText(isPolymarketMode() ? state.marketSearch : state.search || "");
     const tokens = search ? search.split(/\s+/).filter(Boolean) : [];
     return list.filter(r => {
+      const catKey = String(r.category || "").toLowerCase();
       const eventType = normalizeText(r.eventType || r.league || "");
-      const hours = hoursUntil(r.expiresAt || r.kickoff);
+      const hours = Number.isFinite(Number(r.hoursLeft)) ? Number(r.hoursLeft) : hoursUntil(r.expiresAt || r.kickoff);
       const filterOk = state.polyFilter === "all"
-        || (state.polyFilter === "sports" && (r.sport === "football" || r.sport === "basketball" || eventType.includes("spor")))
-        || (state.polyFilter === "crypto" && eventType.includes("kripto"))
-        || (state.polyFilter === "economy" && (eventType.includes("ekonomi") || eventType.includes("makro")))
-        || (state.polyFilter === "news" && eventType.includes("haber"))
+        || (state.polyFilter === "sports" && (catKey === "sports" || r.sport === "football" || r.sport === "basketball" || eventType.includes("spor")))
+        || (state.polyFilter === "crypto" && (catKey === "crypto" || eventType.includes("kripto")))
+        || (state.polyFilter === "economy" && (catKey === "economy" || eventType.includes("ekonomi") || eventType.includes("makro")))
+        || (state.polyFilter === "news" && (catKey === "news" || eventType.includes("haber")))
         || (state.polyFilter === "short" && Number.isFinite(hours) && hours > 0 && hours <= 48)
-        || (state.polyFilter === "liquid" && Number(r.liquidity || 0) >= 100000)
-        || (state.polyFilter === "value" && polymarketEdge(r) >= Number(state.minValuePct || 5));
-      const sportOk = state.sport === "polymarket" || state.sport === "all" || r.sport === state.sport || r.sport === "prediction";
-      const haystack = normalizeText([r.question, r.title, r.match, r.category, r.league, r.marketLabel, r.description, r.outcome, r.info, r.eventType, r.timeframe, r.tags, r.yesPrice != null ? "yes" : "", r.noPrice != null ? "no" : "", r.liquidity ? "likidite" : "", r.volume24h ? "24 saat" : ""].join(" "));
+        || (state.polyFilter === "liquid" && Number(r.liquidity || 0) >= 50000)
+        || (state.polyFilter === "value" && (Boolean(r.signalLabel) || polymarketEdge(r) >= Number(state.minValuePct || 5)));
+      const sportOk = state.sport === "polymarket" || state.sport === "all" || r.sport === state.sport || r.sport === "prediction" || catKey === "sports";
+      const haystack = normalizeText([r.question, r.title, r.match, r.category, r.league, r.marketLabel, r.description, r.outcome, r.info, r.eventType, r.signalLabel, r.timeframe, r.tags, r.yesPrice != null ? "yes" : "", r.noPrice != null ? "no" : "", r.liquidity ? "likidite" : "", r.volume24h ? "24 saat" : ""].join(" "));
       const searchOk = textMatchesTokens(haystack, tokens);
       return filterOk && sportOk && searchOk;
     });
@@ -4641,40 +4902,174 @@
   }
 
 
+  function paperSummaryStats() {
+    const list = Array.isArray(state.paperTrades) ? state.paperTrades : [];
+    const open = list.filter(t => t.status === "open");
+    const won = list.filter(t => t.status === "won");
+    const lost = list.filter(t => t.status === "lost");
+    const settled = won.length + lost.length;
+    const net = list.reduce((sum, t) => {
+      if (t.status === "won") return sum + Number(t.potentialProfit || 0);
+      if (t.status === "lost") return sum - Number(t.stake || 0);
+      return sum;
+    }, 0);
+    const winRate = settled ? Math.round((won.length / settled) * 100) : 0;
+    const byEngine = { polymarket: 0, football: 0, basketball: 0 };
+    list.forEach(t => {
+      const k = t.engine === "polymarket" ? "polymarket" : t.engine === "basketball" ? "basketball" : "football";
+      if (t.status === "won") byEngine[k] += Number(t.potentialProfit || 0);
+      if (t.status === "lost") byEngine[k] -= Number(t.stake || 0);
+    });
+    return { total: list.length, open: open.length, won: won.length, lost: lost.length, net, winRate, byEngine };
+  }
+
+  function renderBankrollCommandBar() {
+    const ps = paperSummaryStats();
+    const netText = `${ps.net >= 0 ? "+" : "-"}$${Math.abs(ps.net).toFixed(2)}`;
+    const liveSportsOn = state.liveSportsOdds?.status === "live";
+    const livePolyOn = state.livePolymarket?.status === "live";
+    const tier = getKasaChallengeRiskTier(state.bankroll || 200);
+    const suggestedNow = Number((Math.max(1, Number(state.bankroll || 200)) * tier.ratio).toFixed(2));
+    const tierTooltip = KASA_CHALLENGE_RISK_TIERS.map(t => `${t.range}: ${t.label} (${t.pct})`).join(" | ");
+    return `<section class="v546-bankroll-bar" aria-label="Akıllı Kasa ve Sanal Takip">
+      <div class="v546-bankroll-left">
+        <label class="v546-bankroll-field">
+          <span>Aktif Kasa ($)</span>
+          <input type="number" min="1" step="10" data-bankroll-input value="${escapeAttr(String(state.bankroll || 200))}">
+        </label>
+        <span class="v546-tier-pill" style="--tier-c:${escapeAttr(tier.color)}" title="${escapeAttr(tierTooltip)}">
+          <b>${escapeHtml(tier.label)}</b> · ${escapeHtml(tier.pct)} · Tutar: <b>$${suggestedNow}</b>
+        </span>
+        <button type="button" class="v546-alarm-toggle ${state.alarmEnabled ? "on" : ""}" data-odds-action="toggle-alarm">
+          <i class="fa-solid ${state.alarmEnabled ? "fa-bell" : "fa-bell-slash"}"></i> ${state.alarmEnabled ? "Alarm Açık" : "Alarm Kapalı"}
+        </button>
+      </div>
+      <div class="v546-bankroll-right">
+        <span class="v546-live-dot ${liveSportsOn ? "on" : ""}"><i></i> Spor: ${liveSportsOn ? "Canlı" : "Hazır"}</span>
+        <span class="v546-live-dot ${livePolyOn ? "on" : ""}"><i></i> Polymarket: ${livePolyOn ? "Canlı" : "Hazır"}</span>
+        <button type="button" class="v546-paper-toggle ${state.paperDrawerOpen ? "active" : ""}" data-odds-action="toggle-paper-drawer">
+          <i class="fa-solid fa-book-open"></i> Sanal Kasa (${ps.open} açık · <b class="${ps.net >= 0 ? "pos" : "neg"}">${netText}</b>)
+        </button>
+      </div>
+    </section>
+    ${state.paperDrawerOpen ? renderPaperDrawer(ps) : ""}`;
+  }
+
+  function renderPaperDrawer(ps) {
+    const list = Array.isArray(state.paperTrades) ? state.paperTrades : [];
+    const fmt = v => `${v >= 0 ? "+" : "-"}$${Math.abs(v).toFixed(2)}`;
+    return `<section class="v546-paper-drawer" aria-label="Sanal Kasa Performans Defteri">
+      <div class="v546-paper-kpis">
+        <div><span>Toplam Net</span><b class="${ps.net >= 0 ? "pos" : "neg"}">${fmt(ps.net)}</b></div>
+        <div><span>Başarı Oranı</span><b>%${ps.winRate}</b></div>
+        <div><span>Polymarket</span><b class="${ps.byEngine.polymarket >= 0 ? "pos" : "neg"}">${fmt(ps.byEngine.polymarket)}</b></div>
+        <div><span>Futbol</span><b class="${ps.byEngine.football >= 0 ? "pos" : "neg"}">${fmt(ps.byEngine.football)}</b></div>
+        <div><span>Basketbol</span><b class="${ps.byEngine.basketball >= 0 ? "pos" : "neg"}">${fmt(ps.byEngine.basketball)}</b></div>
+      </div>
+      ${list.length ? `<div class="v546-paper-list">${list.slice(0, 20).map(t => `
+        <div class="v546-paper-row status-${escapeAttr(t.status)}">
+          <div class="v546-paper-info">
+            <b>${escapeHtml(t.title)}</b>
+            <small>${escapeHtml(t.engineLabel)} · ${escapeHtml(t.pick)} · Oran ${money(t.odd)} · Tutar $${Number(t.stake).toFixed(2)} · Olası +$${Number(t.potentialProfit).toFixed(2)}</small>
+          </div>
+          <div class="v546-paper-actions">
+            ${t.status === "open" ? `
+              <button type="button" class="w" data-paper-settle="won" data-paper-id="${escapeAttr(t.id)}">Kazandı</button>
+              <button type="button" class="l" data-paper-settle="lost" data-paper-id="${escapeAttr(t.id)}">Kaybetti</button>
+            ` : `<span class="v546-paper-badge ${escapeAttr(t.status)}">${t.status === "won" ? "KAZANDI" : "KAYBETTİ"}</span>`}
+            <button type="button" class="del" data-paper-delete="${escapeAttr(t.id)}" title="Sil"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        </div>
+      `).join("")}</div>` : `<div class="v546-paper-empty">Henüz takibe alınan fırsat yok. Herhangi bir karttaki <b>+ Takibe Al</b> butonuna tıklayıp sanal kasada performansınızı ölçebilirsiniz.</div>`}
+    </section>`;
+  }
+
+  function renderLiveHotDeck() {
+    const sports = (state.liveSportsOdds?.records || []).filter(r => Number(r.evPct || 0) >= 2.5 || Number(r.lineGap || 0) >= 1.5).slice(0, 6);
+    const poly = (state.livePolymarket?.markets || []).filter(m => m.signalLabel || Number(m.edgePct || 0) >= 4).slice(0, 4);
+    if (!sports.length && !poly.length) return "";
+    return `<section class="v546-live-hot-deck" aria-label="Canlı Sıcak Fırsatlar">
+      <div class="v546-hot-head">
+        <div>
+          <span>CANLI AVCI RADARI</span>
+          <h3>Öne Çıkan Canlı Fırsatlar (Spor + Polymarket)</h3>
+        </div>
+        <button type="button" class="v541-poly-refresh-btn" data-odds-action="refresh"><i class="fa-solid fa-rotate"></i> Canlı Tara</button>
+      </div>
+      <div class="v546-hot-grid">
+        ${sports.map(r => {
+          const edge = Math.max(Number(r.evPct || 0), Number(r.lineGap || 0) * 2.5);
+          const calc = computeSmartStake(edge, r.current);
+          const engine = r.sport === "basketball" ? "basketball" : "football";
+          const engineLabel = engine === "basketball" ? "Basketbol" : "Futbol";
+          const pick = `${r.marketLabel || "Pazar"}: ${r.outcome}${r.line != null ? " (" + r.line + ")" : ""}`;
+          return `<article class="v546-hot-card sport">
+            <div class="v546-hot-top">
+              <span class="tag">${escapeHtml(engineLabel)} · ${escapeHtml(r.league || "")}</span>
+              <span class="edge">+%${edge.toFixed(1)}</span>
+            </div>
+            <b>${escapeHtml(r.match)}</b>
+            <div class="v546-hot-meta">
+              <span>Seçim: <b>${escapeHtml(pick)}</b></span>
+              <span>Oran: <b>${money(r.current)}</b>${r.referenceOdd ? ` (Ref ${money(r.referenceOdd)})` : ""}</span>
+            </div>
+            ${r.info ? `<p>${escapeHtml(r.info)}</p>` : ""}
+            <div class="v546-hot-foot">
+              <span class="stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
+              <button type="button" class="v546-track-btn" data-paper-add="1" data-paper-engine="${escapeAttr(engine)}" data-paper-title="${escapeAttr(r.match)}" data-paper-pick="${escapeAttr(pick)}" data-paper-odd="${escapeAttr(String(r.current))}" data-paper-stake="${escapeAttr(String(calc.stake))}" data-paper-profit="${escapeAttr(String(calc.potentialProfit))}">+ Takibe Al</button>
+            </div>
+          </article>`;
+        }).join("")}
+        ${poly.map(m => {
+          const calc = computeSmartStake(m.edgePct || 5, m.current || 1.8);
+          const pick = `${m.outcome || "YES"} (${m.signalLabel || "Canlı"})`;
+          return `<article class="v546-hot-card poly">
+            <div class="v546-hot-top">
+              <span class="tag">POLYMARKET · ${escapeHtml(m.eventType || "Piyasa")}</span>
+              <span class="edge">${m.edgePct > 0 ? "+%" + Number(m.edgePct).toFixed(1) : m.score + " puan"}</span>
+            </div>
+            <b>${escapeHtml(m.question)}</b>
+            <div class="v546-hot-meta">
+              <span>Öne Çıkan: <b>${escapeHtml(pick)}</b></span>
+              <span>Oran: <b>${money(m.current)}</b> · ${escapeHtml(formatDeadline(m.expiresAt))}</span>
+            </div>
+            ${m.info ? `<p>${escapeHtml(m.info)}</p>` : ""}
+            <div class="v546-hot-foot">
+              <span class="stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
+              <div class="v546-hot-btns">
+                <button type="button" class="v546-track-btn" data-paper-add="1" data-paper-engine="polymarket" data-paper-title="${escapeAttr(m.question)}" data-paper-pick="${escapeAttr(pick)}" data-paper-odd="${escapeAttr(String(m.current || 1.8))}" data-paper-stake="${escapeAttr(String(calc.stake))}" data-paper-profit="${escapeAttr(String(calc.potentialProfit))}">+ Takibe Al</button>
+                ${m.url ? `<a class="v541-poly-open-link" href="${escapeAttr(m.url)}" target="_blank" rel="noopener noreferrer">Aç</a>` : ""}
+              </div>
+            </div>
+          </article>`;
+        }).join("")}
+      </div>
+    </section>`;
+  }
+
   function shell() {
     const s = summary();
-    const mode = state.snapshot?.mode === "demo" ? "Demo veri" : "Veri";
     return `
-      <div class="odds-v528-shell">
-        <div class="odds-v528-hero">
-          <div>
-            <div class="odds-v528-kicker"><i class="fa-solid fa-chart-line"></i> ORAN TERMİNALİ</div>
-            <h2>Değerli Oran · Oran Düşüş Uyarısı · Barem Farkı · POLYMARKET</h2>
-            <p>${mode}. Futbol ve basketbol için oran kıyaslama ayrı çalışır; POLYMARKET kısa vadeli tahmin marketleri Oran Terminali altında kendi panelinde izlenir.</p>
+      <div class="odds-v528-shell v546-pro-clean">
+        <div class="v546-compact-header">
+          <div class="v546-compact-title">
+            <span class="v546-badge-kicker"><i class="fa-solid fa-bolt"></i> ORAN TERMİNALİ</span>
+            <div class="v546-mini-stats">
+              <span>Maç <b>${s.matches}</b></span>
+              <span>Fırsat <b>${s.values + s.lineGaps + s.arbs}</b></span>
+              <span class="poly">Polymarket <b>${s.polymarket}</b></span>
+            </div>
           </div>
-          <button type="button" class="odds-v528-refresh" data-odds-action="refresh"><i class="fa-solid fa-rotate"></i> VERİYİ YENİLE</button>
+          <button type="button" class="odds-v528-refresh" data-odds-action="refresh"><i class="fa-solid fa-rotate"></i> YENİLE</button>
         </div>
 
-        ${renderDataFlowStatusBand()}
-        ${renderUnifiedDataFlowPanel()}
+        ${renderBankrollCommandBar()}
 
-        <div class="odds-v528-kpis">
-          <div><span>Kaynak Site</span><b>${s.sources}</b></div>
-          <div><span>Maç</span><b>${s.matches}</b></div>
-          <div><span>Karşılaştırılan Oran</span><b>${s.records}</b></div>
-          <div><span>Market Türü</span><b>${s.markets}</b></div>
-          <div class="${s.arbs ? "hot" : ""}"><span>Arbitraj Adayı</span><b>${s.arbs}</b></div>
-          <div class="${s.values ? "hot" : ""}"><span>Değerli Oran</span><b>${s.values}</b></div>
-          <div class="${s.lineGaps ? "hot" : ""}"><span>Barem Farkı</span><b>${s.lineGaps}</b></div>
-          <div class="${s.critical ? "hot critical" : ""}"><span>Ciddi Sinyal</span><b>${s.critical}</b></div>
-          <div class="${s.polymarketValue ? "hot polymarket" : "polymarket"}"><span>POLYMARKET</span><b>${s.polymarket}</b></div>
-        </div>
-
-        <div class="odds-v528-toolbar v544-odds-toolbar">
+        <div class="odds-v528-toolbar v544-odds-toolbar v546-unified-toolbar">
           ${renderCategoryRow()}
           <div class="odds-v528-tabs v544-tabs">
-            ${tabButton("markets", "Marketler")}
             ${tabButton("opportunities", "Fırsat Radarı")}
+            ${tabButton("markets", "Marketler")}
             ${tabButton("all-sites", "Oran Karşılaştırma")}
             ${tabButton("drops", "Oran Hareketleri")}
             ${tabButton("sources", "Kaynaklar")}
@@ -4858,43 +5253,43 @@
   }
 
   function renderPolymarketMarkets() {
-    return `<div class="v546-market-search-panel">
-      <label for="odds-v546-market-search">Marketler</label>
-      <input id="odds-v546-market-search" type="search" placeholder="${escapeAttr(marketSearchPlaceholder())}" value="${escapeAttr(state.marketSearch || "")}">
-      <div class="v546-market-meta"><span>POLYMARKET</span><span>Spor · kripto · kısa vade · yüksek likidite</span></div>
-    </div>${renderPolymarket()}`;
+    return renderPolymarket();
   }
 
   function renderPolymarket() {
     const polyBase = polymarketRecords();
     const list = getPolymarketSignals(polyBase);
     const s = polymarketSummary(polyBase);
-    return `<section class="v541-polymarket-panel" aria-label="POLYMARKET ayrı alan">
-      <div class="v541-poly-hero">
-        <div>
-          <span>ORAN TERMİNALİ ALT PANELİ</span>
-          <h3>POLYMARKET Kısa Vadeli Market Radar</h3>
-          <p>Bu alan normal bahis oranlarından ayrıdır. Polymarket kayıtları burada; futbol/basket oran kıyaslama tabloları içinde karışmaz.</p>
+    const liveState = state.livePolymarket || {};
+    const isLive = liveState.status === "live" && Array.isArray(liveState.markets) && liveState.markets.length > 0;
+    const isLoading = liveState.status === "loading";
+    const liveTime = liveState.updatedAt
+      ? new Date(liveState.updatedAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
+      : "";
+    const statusBadge = isLive
+      ? `<span class="v541-poly-live-pill is-live"><i class="fa-solid fa-circle"></i> CANLI · ${escapeHtml(liveTime)}</span>`
+      : isLoading
+        ? `<span class="v541-poly-live-pill is-loading"><i class="fa-solid fa-spinner fa-spin"></i> Bağlanıyor...</span>`
+        : `<span class="v541-poly-live-pill is-fallback"><i class="fa-solid fa-shield-halved"></i> Önizleme</span>`;
+
+    return `<section class="v541-polymarket-panel v546-poly-clean" aria-label="POLYMARKET ayrı alan">
+      <div class="v546-poly-topbar">
+        <div class="v546-poly-title-wrap">
+          <h3>POLYMARKET</h3>
+          <span class="v546-poly-count">${s.records} piyasa · ${s.shortTerm} kısa vade · ${s.value} fırsat</span>
         </div>
-        <div class="v541-poly-badge"><i class="fa-solid fa-shield-halved"></i> Route izole: #odds içinde</div>
+        <div class="v546-poly-search-wrap">
+          <input id="odds-v546-market-search" type="search" placeholder="${escapeAttr(marketSearchPlaceholder())}" value="${escapeAttr(state.marketSearch || "")}">
+          ${statusBadge}
+          <button type="button" class="v541-poly-refresh-btn" data-odds-action="refresh-polymarket"><i class="fa-solid fa-rotate"></i> Yenile</button>
+        </div>
       </div>
 
       <div class="v544-poly-filters" role="group" aria-label="Polymarket filtreleri">
         ${polymarketFilters().map(([key, label]) => `<button type="button" class="${state.polyFilter === key ? "active" : ""}" data-poly-filter="${escapeAttr(key)}">${escapeHtml(label)}</button>`).join("")}
       </div>
 
-      <div class="v541-poly-kpis">
-        <div><span>Market</span><b>${s.records}</b></div>
-        <div><span>Kısa Vade</span><b>${s.shortTerm}</b></div>
-        <div><span>Avantaj Adayı</span><b>${s.value}</b></div>
-        <div><span>Ortalama Güven</span><b>${s.avgScore}</b></div>
-      </div>
-
-      ${renderV641PolymarketFinal(polyBase)}
-      ${list.length ? `<div class="v541-poly-grid v616-poly-card-grid">${list.map(renderPolymarketCard).join("")}</div>` : empty(state.marketSearch ? "Bu aramayla eşleşen Polymarket demo marketi bulunamadı." : "Polymarket kaydı yok. odds-snapshot.json içine bookmaker: polymarket kayıtları gelince burada görünecek.")}
-      ${renderDeveloperCollapse("POLYMARKET teknik arşivi", `
-        ${renderV651PolymarketSlimArchive(polyBase)}
-      `, "Prediction market teknik skorları tek özet altında tutulur; bookmaker motoruna karışmaz.")}
+      ${list.length ? `<div class="v546-poly-pro-grid">${list.map(renderPolymarketCard).join("")}</div>` : empty(state.marketSearch ? "Bu aramayla eşleşen Polymarket piyasası bulunamadı." : "Seçili filtrede şu an Polymarket piyasası yok.")}
     </section>`;
   }
 
@@ -4903,37 +5298,62 @@
     const edge = polymarketEdge(r);
     const yes = r.yesPrice != null ? Number(r.yesPrice) : null;
     const no = r.noPrice != null ? Number(r.noPrice) : null;
+    const change = Number.isFinite(Number(r.oneDayChangePct)) ? Number(r.oneDayChangePct) : null;
     const title = r.question || r.match || "Polymarket marketi";
-    const tone = edge >= Number(state.minValuePct || 5) ? "hot" : score >= 75 ? "watch" : "calm";
-    return `<article class="v541-poly-card ${tone}">
+    const tone = r.signalLabel || edge >= Number(state.minValuePct || 5) ? "hot" : score >= 75 ? "watch" : "calm";
+    const changeHtml = change != null && Math.abs(change) >= 0.5
+      ? `<span class="v541-poly-delta ${change > 0 ? "up" : "down"}">24s ${change > 0 ? "+" : ""}${change.toFixed(1)}¢</span>`
+      : "";
+    const signalHtml = r.signalLabel
+      ? `<span class="v541-poly-signal-tag">${escapeHtml(r.signalLabel)}</span>`
+      : "";
+    const calc = computeSmartStake(edge || 4, r.current || 1.8);
+    const pickText = `${r.outcome || "YES"}${r.signalLabel ? " · " + r.signalLabel : ""}`;
+    const openLinkHtml = r.url
+      ? `<a class="v541-poly-open-link" href="${escapeAttr(r.url)}" target="_blank" rel="noopener noreferrer">Polymarket'te Aç <i class="fa-solid fa-arrow-up-right-from-square"></i></a>`
+      : "";
+
+    const yesPct = yes != null ? Math.max(2, Math.min(98, yes * 100)) : 50;
+    const noPct = no != null ? Math.max(2, Math.min(98, no * 100)) : 100 - yesPct;
+    return `<article class="v541-poly-card v546-pro-card ${tone}">
       <div class="v541-poly-card-head">
         <div>
           <b>${escapeHtml(title)}</b>
-          <small>${escapeHtml(r.league || r.eventType || "Tahmin Marketi")} · ${escapeHtml(r.marketLabel || "Market")}</small>
+          <small>${escapeHtml(r.league || r.eventType || "Piyasa")} ${signalHtml ? "· " : ""}${signalHtml}</small>
         </div>
-        <span>${Math.min(99, Math.max(0, Math.round(score)))} güven</span>
+        <span class="v546-score-pill">${Math.min(99, Math.max(0, Math.round(score)))}</span>
       </div>
-      <div class="v541-poly-main">
-        <div><span>Seçim</span><b>${escapeHtml(r.outcome || "YES")}</b></div>
-        <div><span>Oran</span><b>${money(r.current)} ${oddDirectionHtml(r)}</b></div>
-        <div><span>Edge</span><b>${signedPct(edge)}</b></div>
+      ${yes != null ? `<div class="v546-prob-bar">
+        <div class="yes" style="width:${yesPct.toFixed(1)}%">${escapeHtml(r.yesLabel || "YES")} ${(yes * 100).toFixed(0)}¢</div>
+        <div class="no" style="width:${noPct.toFixed(1)}%">${escapeHtml(r.noLabel || "NO")} ${(no * 100).toFixed(0)}¢</div>
+      </div>` : ""}
+      <div class="v546-pro-metrics">
+        <div><span>Oran</span><b>${money(r.current)}</b></div>
+        <div><span>${r.dataMode === "live" && r.signalLabel === "Kısa Vade Kapanış" ? "Net Getiri" : "Avantaj"}</span><b class="${edge > 0 ? "pos" : ""}">${edge > 0 ? signedPct(edge) : "—"}</b></div>
         <div><span>Kapanış</span><b>${escapeHtml(formatDeadline(r.expiresAt || r.kickoff))}</b></div>
       </div>
       <div class="v541-poly-meta">
-        ${yes != null ? `<span>YES ${(yes * 100).toFixed(1)}¢</span>` : ""}
-        ${no != null ? `<span>NO ${(no * 100).toFixed(1)}¢</span>` : ""}
+        ${changeHtml}
         ${r.liquidity ? `<span>Likidite $${Number(r.liquidity).toLocaleString("en-US")}</span>` : ""}
         ${r.volume24h ? `<span>24s Hacim $${Number(r.volume24h).toLocaleString("en-US")}</span>` : ""}
       </div>
-      ${r.info ? `<p>${escapeHtml(r.info)}</p>` : ""}
+      ${r.info ? `<p class="v546-pro-note">${escapeHtml(r.info)}</p>` : ""}
+      <div class="v541-poly-card-foot">
+        <span class="v546-card-stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
+        <div class="v546-hot-btns">
+          <button type="button" class="v546-track-btn" data-paper-add="1" data-paper-engine="polymarket" data-paper-title="${escapeAttr(title)}" data-paper-pick="${escapeAttr(pickText)}" data-paper-odd="${escapeAttr(String(r.current || 1.8))}" data-paper-stake="${escapeAttr(String(calc.stake))}" data-paper-profit="${escapeAttr(String(calc.potentialProfit))}">+ Takibe Al</button>
+          ${openLinkHtml}
+        </div>
+      </div>
     </article>`;
   }
 
   function renderOpportunities() {
     const engine = oddsSignalEngineResults();
-    const megaReport = buildV617MegaConsolidationReport({ force: true });
+    const megaReport = buildV617MegaConsolidationReport();
     const decisionReport = buildV651CheckpointDecisionReport(megaReport);
     return `
+      ${renderLiveHotDeck()}
       ${renderV651CheckpointDecisionHero(megaReport)}
       ${renderV641OpportunityFinal(engine, megaReport)}
       ${renderDeveloperCollapse("Teknik arşiv: radar ve sinyal özeti", `
@@ -6100,10 +6520,85 @@
       return;
     }
 
+    const riskBtn = e.target.closest("[data-risk-profile]");
+    if (riskBtn) {
+      e.preventDefault();
+      state.riskProfile = riskBtn.dataset.riskProfile || "balanced";
+      saveBankrollState();
+      render();
+      return;
+    }
+
+    if (e.target.closest('[data-odds-action="toggle-paper-drawer"]')) {
+      e.preventDefault();
+      state.paperDrawerOpen = !state.paperDrawerOpen;
+      render();
+      return;
+    }
+
+    const addPaper = e.target.closest("[data-paper-add]");
+    if (addPaper) {
+      e.preventDefault();
+      const engine = addPaper.dataset.paperEngine || "polymarket";
+      const engineLabel = engine === "polymarket" ? "Polymarket" : engine === "basketball" ? "Basketbol" : "Futbol";
+      const trade = {
+        id: "pt_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        engine,
+        engineLabel,
+        title: addPaper.dataset.paperTitle || "Fırsat",
+        pick: addPaper.dataset.paperPick || "-",
+        odd: Number(addPaper.dataset.paperOdd || 1.8),
+        stake: Number(addPaper.dataset.paperStake || 5),
+        potentialProfit: Number(addPaper.dataset.paperProfit || 4),
+        status: "open",
+        createdAt: new Date().toISOString()
+      };
+      state.paperTrades = [trade, ...(state.paperTrades || [])].slice(0, 120);
+      savePaperTrades();
+      state.paperDrawerOpen = true;
+      render();
+      return;
+    }
+
+    const settleBtn = e.target.closest("[data-paper-settle]");
+    if (settleBtn) {
+      e.preventDefault();
+      const id = settleBtn.dataset.paperId;
+      const result = settleBtn.dataset.paperSettle;
+      state.paperTrades = (state.paperTrades || []).map(t => {
+        if (t.id !== id || t.status !== "open") return t;
+        if (result === "won") state.bankroll = Number((Number(state.bankroll || 200) + Number(t.potentialProfit || 0)).toFixed(2));
+        if (result === "lost") state.bankroll = Math.max(0, Number((Number(state.bankroll || 200) - Number(t.stake || 0)).toFixed(2)));
+        return { ...t, status: result };
+      });
+      saveBankrollState();
+      savePaperTrades();
+      render();
+      return;
+    }
+
+    const delBtn = e.target.closest("[data-paper-delete]");
+    if (delBtn) {
+      e.preventDefault();
+      const id = delBtn.dataset.paperDelete;
+      state.paperTrades = (state.paperTrades || []).filter(t => t.id !== id);
+      savePaperTrades();
+      render();
+      return;
+    }
+
+    const refreshPoly = e.target.closest('[data-odds-action="refresh-polymarket"]');
+    if (refreshPoly) {
+      e.preventDefault();
+      loadLivePolymarket({ force: true });
+      renderContentOnly();
+      return;
+    }
+
     const refresh = e.target.closest('[data-odds-action="refresh"]');
     if (refresh) {
       e.preventDefault();
-      load({ force: true }).then(render);
+      Promise.all([load({ force: true }), loadLivePolymarket({ force: true }), loadLiveSportsOdds({ force: true })]).then(render);
       return;
     }
 
@@ -6111,11 +6606,31 @@
       e.preventDefault();
       state.alarmEnabled = !state.alarmEnabled;
       saveLocalState();
-      renderContentOnly();
+      if (state.alarmEnabled) playOpportunityChime();
+      render();
     }
   }
 
   function handleOddsInput(e) {
+    if (e.target && e.target.hasAttribute("data-bankroll-input")) {
+      const val = Number(e.target.value);
+      if (Number.isFinite(val) && val >= 1) {
+        state.bankroll = val;
+        saveBankrollState();
+        clearTimeout(marketSearchRenderTimer);
+        marketSearchRenderTimer = setTimeout(() => {
+          const tier = getKasaChallengeRiskTier(state.bankroll);
+          const suggestedNow = Number((state.bankroll * tier.ratio).toFixed(2));
+          const pill = qs(".v546-tier-pill");
+          if (pill) {
+            pill.style.setProperty("--tier-c", tier.color);
+            pill.innerHTML = `<b>${escapeHtml(tier.label)}</b> · ${escapeHtml(tier.pct)} · Tutar: <b>$${suggestedNow}</b>`;
+          }
+          renderContentOnly();
+        }, 200);
+      }
+      return;
+    }
     if (e.target && e.target.id === "odds-v546-market-search") {
       state.marketSearch = e.target.value || "";
       saveLocalState();
@@ -6180,19 +6695,30 @@
   // Init / Public API
   // -------------------------------
   async function load({ force = false } = {}) {
-    await Promise.all([loadOddsRuntimeData({ force }), loadOddsMarketCatalogData({ force })]);
-    const repoData = await loadRepoStaticOddsData({ force });
-    state.sources = repoData.sources.ok ? repoData.sources.data : FALLBACK_SOURCES;
-    state.snapshot = repoData.snapshot.ok ? repoData.snapshot.data : FALLBACK_SNAPSHOT;
-    state.sourcesMeta = repoData.sources;
-    state.snapshotMeta = repoData.snapshot;
-    marketMapCache = null;
-    normalizedMockOddsCache = null;
-    mockComparisonCache = null;
-    polymarketAdapterRecordsCache = null;
-    clearSourceDerivedCaches();
-    validateMockOddsRecords();
-    state.lastLoadedAt = repoData.loadedAt || new Date().toISOString();
+    if (!force && loadPromise) return loadPromise;
+    loadPromise = (async () => {
+      const [, , repoData] = await Promise.all([
+        loadOddsRuntimeData({ force }),
+        loadOddsMarketCatalogData({ force }),
+        loadRepoStaticOddsData({ force })
+      ]);
+      state.sources = repoData.sources.ok ? repoData.sources.data : FALLBACK_SOURCES;
+      state.snapshot = repoData.snapshot.ok ? repoData.snapshot.data : FALLBACK_SNAPSHOT;
+      state.sourcesMeta = repoData.sources;
+      state.snapshotMeta = repoData.snapshot;
+      marketMapCache = null;
+      normalizedMockOddsCache = null;
+      mockComparisonCache = null;
+      polymarketAdapterRecordsCache = null;
+      clearSourceDerivedCaches();
+      validateMockOddsRecords();
+      state.lastLoadedAt = repoData.loadedAt || new Date().toISOString();
+    })();
+    try {
+      await loadPromise;
+    } finally {
+      loadPromise = null;
+    }
   }
 
   function render() {
@@ -6306,8 +6832,10 @@
     readLocalState();
     const mount = qs("#omega-odds-render");
     if (!mount) return;
+    loadLivePolymarket();
+    loadLiveSportsOdds();
     if (!state.sources || !state.snapshot) {
-      mount.innerHTML = `<div class="odds-v528-loading">Kaynaklar hazırlanıyor...</div>`;
+      mount.innerHTML = `<div class="odds-v528-loading">Oran Terminali hazırlanıyor...</div>`;
       await load();
     }
     render();
@@ -6377,13 +6905,13 @@
     const center = document.querySelector(".center-wrapper");
     if (center) center.style.maxWidth = "1850px";
 
+    const menu = document.getElementById("main-dropdown-nav");
+    if (menu) menu.classList.remove("active-menu");
+
     const oddsBlock = document.getElementById("omega-odds-block");
     if (oddsBlock) oddsBlock.style.display = "block";
 
     await window.omega_RenderOddsTerminal?.();
-
-    const menu = document.getElementById("main-dropdown-nav");
-    if (menu) menu.classList.remove("active-menu");
   }
 
   window.omega_ShowOddsTerminal = showOddsTerminal;
@@ -6401,9 +6929,25 @@
     if (key === "odds") setTimeout(() => showOddsTerminal(false), 0);
   });
 
+  function scheduleOddsIdlePreload() {
+    const runPreload = () => {
+      if (!state.sources || !state.snapshot) {
+        load().catch(() => {});
+      }
+      loadLivePolymarket().catch(() => {});
+      loadLiveSportsOdds().catch(() => {});
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(runPreload, { timeout: 2000 });
+    } else {
+      setTimeout(runPreload, 1200);
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     ensureOddsDom();
     const key = String(location.hash || "").replace(/^#\/?/, "").split("/")[0];
     if (key === "odds") setTimeout(() => showOddsTerminal(false), 0);
+    else scheduleOddsIdlePreload();
   });
 })();
