@@ -634,6 +634,138 @@ export default async function handler(req, res) {
     return rows;
   }
 
+  // =========================================================================
+  // ADAPTER 4: Stake Live & Upcoming (SSR Hydration Feed via stake3117.com)
+  // =========================================================================
+  async function fetchStakeLive() {
+    const pages = [
+      { sport: "football", isLive: true, url: "https://stake3117.com/tr/sports/live/soccer" },
+      { sport: "football", isLive: false, url: "https://stake3117.com/tr/sports/soccer" },
+      { sport: "basketball", isLive: true, url: "https://stake3117.com/tr/sports/live/basketball" },
+      { sport: "basketball", isLive: false, url: "https://stake3117.com/tr/sports/basketball" }
+    ];
+
+    function findFixtureLists(node, out = []) {
+      if (!node || typeof node !== "object") return out;
+      if (Array.isArray(node)) {
+        for (const item of node) findFixtureLists(item, out);
+        return out;
+      }
+      if (Array.isArray(node.fixtureList)) out.push(...node.fixtureList);
+      for (const val of Object.values(node)) {
+        if (val && typeof val === "object") findFixtureLists(val, out);
+      }
+      return out;
+    }
+
+    const htmls = await Promise.all(pages.map(p => fetchTextSafe(p.url, 6500)));
+    const rows = [];
+    const seenKeys = new Set();
+
+    pages.forEach((pg, idx) => {
+      const html = htmls[idx];
+      if (!html) return;
+      const re = /<script type="application\/json" data-sveltekit-fetched[^>]*>([\s\S]*?)<\/script>/g;
+      let m;
+      const fixtures = [];
+      while ((m = re.exec(html)) !== null) {
+        try {
+          const outer = JSON.parse(m[1]);
+          if (typeof outer?.body !== "string") continue;
+          const body = JSON.parse(outer.body);
+          if (body?.data) findFixtureLists(body.data, fixtures);
+        } catch (_) {}
+      }
+
+      for (const fx of fixtures) {
+        const comps = fx?.data?.competitors || fx?.data?.teams || [];
+        const home = String(comps[0]?.name || "").trim();
+        const away = String(comps[1]?.name || "").trim();
+        if (!home || !away) continue;
+        const match = `${home} - ${away}`;
+        const fixtureNorm = `${normName(home)}|${normName(away)}`;
+        const league = String(fx?.tournament?.name || (pg.sport === "basketball" ? "Basketbol" : "Futbol"));
+        const kickoff = fx?.data?.startTime ? new Date(fx.data.startTime).toISOString() : new Date().toISOString();
+        const isLive = pg.isLive || fx?.status === "live";
+        const matchId = `stake-${fx.id || normName(match).replace(/\s+/g, "-")}`;
+
+        for (const g of (fx.groups || [])) {
+          for (const t of (g.templates || [])) {
+            for (const mk of (t.markets || [])) {
+              const mkName = String(mk.name || t.name || "").toLowerCase();
+              let marketId = "match_winner";
+              let marketName = pg.sport === "basketball" ? "Maç Kazananı" : "Maç Sonucu";
+              let line = null;
+              if (/toplam|total|alt|üst|over|under/i.test(mkName)) {
+                marketId = pg.sport === "basketball" ? "total_points_over_under" : "total_goals_over_under";
+                marketName = pg.sport === "basketball" ? "Toplam Sayı Alt/Üst" : "Toplam Gol Alt/Üst";
+              } else if (/handikap|handicap|spread/i.test(mkName)) {
+                marketId = pg.sport === "basketball" ? "point_handicap" : "asian_handicap";
+                marketName = pg.sport === "basketball" ? "Sayı Handikabı" : "Asya Handikabı";
+              } else if (/karşılıklı|both teams/i.test(mkName)) {
+                marketId = "both_teams_to_score";
+                marketName = "Karşılıklı Gol";
+              }
+
+              for (const oc of (mk.outcomes || [])) {
+                const odd = Number(oc.odds);
+                if (!Number.isFinite(odd) || odd <= 1.01 || odd > 100) continue;
+                const ocName = String(oc.name || "").trim();
+                let outcome = ocName;
+                if (marketId === "match_winner") {
+                  if (/beraber|draw|^x$/i.test(ocName)) outcome = "X";
+                  else if (normName(ocName) === normName(home) || ocName === "1") outcome = "1";
+                  else if (normName(ocName) === normName(away) || ocName === "2") outcome = "2";
+                }
+                const lineMatch = ocName.match(/([+-]?\d+(?:\.\d+)?)/);
+                if (lineMatch && marketId !== "match_winner") line = Number(lineMatch[1]);
+
+                const dedupKey = `${matchId}|${marketId}|${outcome}|${line ?? ""}`;
+                if (seenKeys.has(dedupKey)) continue;
+                seenKeys.add(dedupKey);
+
+                rows.push({
+                  id: `stake-${fx.id || "m"}-${marketId}-${outcome}`.slice(0, 72),
+                  matchId,
+                  sport: pg.sport,
+                  league,
+                  match,
+                  home,
+                  away,
+                  fixtureNorm,
+                  kickoff,
+                  isLive,
+                  minute: isLive ? "Canlı" : "",
+                  score: "",
+                  marketId,
+                  marketName,
+                  line,
+                  outcome,
+                  selection: outcome,
+                  bookmaker: "stake",
+                  source: "stake",
+                  opening: odd,
+                  current: odd,
+                  dropPct: 0,
+                  fairProb: null,
+                  referenceProb: null,
+                  referenceOdd: null,
+                  evPct: null,
+                  lineGap: null,
+                  signalType: "",
+                  info: "",
+                  matchedBy: "stake_ssr_feed"
+                });
+              }
+            }
+          }
+        }
+      }
+    });
+
+    return rows;
+  }
+
   function fixturesMatch(a, b) {
     if (a.sport !== b.sport) return false;
     if (a.fixtureNorm && a.fixtureNorm === b.fixtureNorm) return true;
@@ -646,15 +778,16 @@ export default async function handler(req, res) {
   }
 
   try {
-    const [xbetRows, iddaaRows, espnRows] = await Promise.all([
+    const [xbetRows, iddaaRows, espnRows, stakeRows] = await Promise.all([
       fetchXbetDeepLive(),
       fetchIddaa(),
-      fetchEspnReference()
+      fetchEspnReference(),
+      fetchStakeLive()
     ]);
 
-    // Align canonical matchId across 1xBet, Pinnacle & İddaa
+    // Align canonical matchId across 1xBet, Pinnacle, İddaa & Stake
     const canonical = [];
-    for (const r of [...xbetRows, ...espnRows, ...iddaaRows]) {
+    for (const r of [...xbetRows, ...espnRows, ...iddaaRows, ...stakeRows]) {
       const hit = canonical.find(c => fixturesMatch(r, c));
       if (hit) r.matchId = hit.matchId;
       else canonical.push({ sport: r.sport, fixtureNorm: r.fixtureNorm, home: r.home, away: r.away, matchId: r.matchId });
@@ -704,10 +837,11 @@ export default async function handler(req, res) {
 
     const enrichedXbet = xbetRows.map(enrichBookRow);
     const enrichedIddaa = iddaaRows.map(enrichBookRow);
+    const enrichedStake = stakeRows.map(enrichBookRow);
 
-    // Keep ALL 1xBet main + deep sub-markets, ALL sharp reference rows, and top 350 İddaa rows
+    // Keep ALL 1xBet main + deep sub-markets, ALL Stake rows, ALL sharp reference rows, and top 350 İddaa rows
     const sortedIddaa = enrichedIddaa.sort((a, b) => ((b.evPct || 0) + (b.lineGap || 0) * 3) - ((a.evPct || 0) + (a.lineGap || 0) * 3)).slice(0, 350);
-    const combined = [...enrichedXbet, ...sortedIddaa, ...espnRows];
+    const combined = [...enrichedXbet, ...enrichedStake, ...sortedIddaa, ...espnRows];
 
     const opportunities = combined.filter(r => Number(r.evPct || 0) >= 2.5 || Number(r.lineGap || 0) >= 1.5 || Number(r.dropPct || 0) >= 6);
     const uniqueMatches = new Set(combined.map(r => r.matchId)).size;
@@ -718,10 +852,12 @@ export default async function handler(req, res) {
       source: "multi_source_engine_v3",
       count: combined.length,
       xbetCount: enrichedXbet.length,
+      stakeCount: enrichedStake.length,
       opportunitiesCount: opportunities.length,
       matchesCount: uniqueMatches,
       sourcesActive: [
         enrichedXbet.length ? "1xBet Canlı (Ana + Derin Alt Marketler)" : null,
+        enrichedStake.length ? "Stake Canlı (SSR)" : null,
         espnRows.length ? "Keskin Referans (13+ Lig)" : null,
         sortedIddaa.length ? "Yerel Bülten (İddaa)" : null
       ].filter(Boolean),
