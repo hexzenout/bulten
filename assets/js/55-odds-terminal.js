@@ -52,6 +52,7 @@
     tab: "opportunities",
     sport: "all",
     polyFilter: "all",
+    bookmakerFilter: "all",
     search: "",
     marketCategory: "all",
     marketId: "all",
@@ -3995,9 +3996,11 @@
       const category = marketMap()[marketKey]?.categoryId || "";
       const categoryOk = state.marketCategory === "all" || category === state.marketCategory;
       const marketOk = state.marketId === "all" || marketKey === state.marketId || r.market === state.marketId;
+      const bk = String(r.bookmaker || r.source || "").toLowerCase();
+      const bookmakerOk = !state.bookmakerFilter || state.bookmakerFilter === "all" || bk === state.bookmakerFilter;
       const haystack = normalizeText([r.match, r.league, r.bookmaker, r.source, r.marketLabel, r.outcome, r.info, r.line, r.matchedBy].join(" "));
       const searchOk = !search || textMatchesTokens(haystack, search.split(/\s+/).filter(Boolean));
-      return sportOk && categoryOk && marketOk && searchOk;
+      return sportOk && categoryOk && marketOk && bookmakerOk && searchOk;
     });
   }
 
@@ -6339,8 +6342,15 @@
 
   function renderLiveSportsMatchesDeck() {
     const hasMarketFilter = state.marketId !== "all" || state.marketCategory !== "all";
+    const activeBk = String(state.bookmakerFilter || "all").toLowerCase();
+    const sportPool = allSportsPool().filter(r => !isPolymarketRecord(r) && (state.sport === "all" || r.sport === state.sport));
+    const bkCounts = { all: sportPool.length, gamdom: 0, stake: 0, "1xbet": 0, iddaa: 0, pinnacle: 0 };
+    sportPool.forEach(r => {
+      const bk = String(r.bookmaker || r.source || "").toLowerCase();
+      if (bk in bkCounts) bkCounts[bk] += 1;
+    });
     const filtered = records();
-    if (!filtered.length) return "";
+    if (!filtered.length && activeBk === "all") return "";
     const byMatch = new Map();
     filtered.forEach(r => {
       const key = r.matchId || r.match;
@@ -6348,7 +6358,7 @@
         byMatch.set(key, {
           matchId: key,
           sport: r.sport,
-          league: r.league || (r.sport === "basketball" ? "Basketbol" : "Futbol"),
+          league: r.league || (r.sport === "basketball" ? "Basketbol" : r.sport === "tennis" ? "Tenis" : "Futbol"),
           match: r.match,
           kickoff: r.kickoff,
           odds: [],
@@ -6357,8 +6367,9 @@
       }
       const grp = byMatch.get(key);
       const mKey = String(r.matchedMarketId || r.marketId || r.market || "");
-      const pillKey = `${mKey}|${r.line ?? ""}|${r.outcome}`;
-      if (!grp.odds.some(o => `${o.matchedMarketId || o.marketId || o.market || ""}|${o.line ?? ""}|${o.outcome}` === pillKey)) {
+      const bkKey = String(r.bookmaker || r.source || "").toLowerCase();
+      const pillKey = `${bkKey}|${mKey}|${r.line ?? ""}|${r.outcome}`;
+      if (!grp.odds.some(o => `${String(o.bookmaker || o.source || "").toLowerCase()}|${o.matchedMarketId || o.marketId || o.market || ""}|${o.line ?? ""}|${o.outcome}` === pillKey)) {
         grp.odds.push(r);
         if (/corner|korner|card|kart|1_15|ilk_5|ceyrek|faul|race|sayiya/.test(mKey)) {
           grp.deepCount += 1;
@@ -6366,13 +6377,21 @@
       }
     });
     const matches = Array.from(byMatch.values());
-    if (!matches.length) return "";
     const activeMeta = state.marketId !== "all" ? marketMap()[state.marketId] : null;
     const sportLabel = activeMeta
       ? `${activeMeta.label || activeMeta.name} (${matches.length} Maç)`
-      : (state.sport === "football" ? "Canlı Futbol & Derin Alt Market Oranları" : state.sport === "basketball" ? "Canlı Basketbol & Çeyrek Oranları" : "Canlı Çoklu Kaynak Bülteni (1xBet · İddaa · Keskin Ref)");
+      : (state.sport === "football" ? "Canlı Futbol & Derin Alt Market Oranları" : state.sport === "basketball" ? "Canlı Basketbol & Çeyrek Oranları" : "Canlı Çoklu Kaynak Bülteni (1xBet · Gamdom · Stake · İddaa · Keskin Ref)");
     const tier = getKasaChallengeRiskTier(state.bankroll || 200);
     const baseStake = Number((Math.max(1, Number(state.bankroll || 200)) * tier.ratio).toFixed(2));
+    const bkTabs = [
+      { id: "all", label: "Tümü" },
+      { id: "gamdom", label: "Gamdom" },
+      { id: "stake", label: "Stake" },
+      { id: "1xbet", label: "1xBet" },
+      { id: "iddaa", label: "İddaa" },
+      { id: "pinnacle", label: "Keskin Ref" }
+    ];
+    const bkTagLabel = bk => ({ gamdom: "GAMDOM", stake: "STAKE", "1xbet": "1X", iddaa: "İDDAA", pinnacle: "REF" }[String(bk || "").toLowerCase()] || String(bk || "").toUpperCase());
     return `<section class="v546-live-sports-deck" aria-label="Canlı Spor Oranları">
       <div class="v546-hot-head">
         <div>
@@ -6383,7 +6402,14 @@
           ? `<button type="button" class="v541-poly-refresh-btn" data-market-reset="1"><i class="fa-solid fa-xmark"></i> Market Filtresini Temizle</button>`
           : `<span class="v546-deck-hint">Orana tıklayıp <b>$${baseStake}</b> (${escapeHtml(tier.label)}) ile siteden oynayabilirsiniz</span>`}
       </div>
-      <div class="v546-match-grid">
+      <div class="v546-bk-filter-bar" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px;">
+        ${bkTabs.map(t => {
+          const cnt = bkCounts[t.id] || 0;
+          const isAct = activeBk === t.id;
+          return `<button type="button" data-bookmaker-filter="${escapeAttr(t.id)}" style="padding:6px 12px;border-radius:999px;border:1px solid ${isAct ? "rgba(255,209,102,.7)" : "rgba(255,255,255,.12)"};background:${isAct ? "rgba(255,209,102,.16)" : "rgba(255,255,255,.04)"};color:${isAct ? "#ffd166" : "#cfd8e3"};font-size:12px;font-weight:600;cursor:pointer;">${escapeHtml(t.label)} <span style="opacity:.75;">(${cnt})</span></button>`;
+        }).join("")}
+      </div>
+      ${matches.length ? `<div class="v546-match-grid">
         ${matches.slice(0, 48).map(m => {
           const dt = m.kickoff ? new Date(m.kickoff) : null;
           const timeStr = dt && Number.isFinite(dt.getTime())
@@ -6407,8 +6433,9 @@
                 const calc = computeSmartStake(o.evPct || 4, o.current);
                 const shortMkt = formatPillLabelForOdd(o, hasMarketFilter);
                 const isAdv = Number(o.evPct || 0) >= 3 || Number(o.lineGap || 0) >= 1.5;
+                const bkTag = bkTagLabel(o.bookmaker || o.source);
                 return `<button type="button" class="v546-odd-pill ${isAdv ? "adv" : ""}" data-open-sport-modal="1" data-sp-engine="${escapeAttr(engine)}" data-sp-title="${escapeAttr(m.match)}" data-sp-pick="${escapeAttr(shortMkt)}" data-sp-odd="${escapeAttr(String(o.current))}" data-sp-stake="${escapeAttr(String(calc.stake))}" title="${escapeAttr(o.bookmaker ? o.bookmaker.toUpperCase() + " · " : "")}Siteden oyna: $${calc.stake} → +$${calc.potentialProfit}">
-                  <span>${escapeHtml(shortMkt)}</span>
+                  <span><em style="font-style:normal;font-size:10px;opacity:.7;margin-right:4px;">${escapeHtml(bkTag)}</em>${escapeHtml(shortMkt)}</span>
                   <b>${money(o.current)}</b>
                 </button>`;
               }).join("")}
@@ -6416,7 +6443,7 @@
             <small class="v546-match-sub">${m.deepCount > 0 && !hasMarketFilter ? `1xBet +${m.deepCount} derin alt market (Korner · Kart · İlk 5 Dk) · ` : ""}${escapeHtml(settleSub)}</small>
           </article>`;
         }).join("")}
-      </div>
+      </div>` : `<div class="v546-paper-empty">Seçili kaynakta bu kategori için şu an oran kaydı bulunamadı.</div>`}
     </section>`;
   }
 
@@ -7705,6 +7732,17 @@
       state.openMarketCats = null;
       saveLocalState();
       renderContentOnly();
+      return;
+    }
+
+    const bkFilter = e.target.closest("[data-bookmaker-filter]");
+    if (bkFilter) {
+      e.preventDefault();
+      e.stopPropagation();
+      const nextBk = bkFilter.dataset.bookmakerFilter || "all";
+      if (state.bookmakerFilter === nextBk) return;
+      state.bookmakerFilter = nextBk;
+      renderContentOnly({ preserveScroll: true });
       return;
     }
 
