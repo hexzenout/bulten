@@ -1,0 +1,163 @@
+"""
+İddaa Live Football & Basketball Adapter (adapters/iddaa.py).
+Maps local Turkish bulletin odds onto BULTEN's exact catalog market IDs.
+"""
+
+from __future__ import annotations
+
+import re
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+
+from adapters.base import (
+    BaseOddsAdapter,
+    CatalogMarketMapper,
+    build_fixture_norm,
+    http_get_json,
+    normalize_team_name,
+)
+
+
+class IddaaAdapter(BaseOddsAdapter):
+    source_id = "iddaa"
+    source_name = "İddaa"
+    source_type = "bookmaker"
+
+    def __init__(self, mapper: Optional[CatalogMarketMapper] = None) -> None:
+        super().__init__(mapper=mapper)
+
+    def _emit(
+        self,
+        out: List[Dict[str, Any]],
+        base_meta: Dict[str, Any],
+        market_id: str,
+        fallback_label: str,
+        line: Optional[Any],
+        outcome: str,
+        odd_val: Any,
+        open_val: Any = None,
+    ) -> None:
+        try:
+            odd = round(float(odd_val), 2)
+        except Exception:
+            return
+        if odd < 1.15 or odd > 8.5:
+            return
+        try:
+            open_odd = round(float(open_val), 2) if open_val is not None and float(open_val) > 1.05 else odd
+        except Exception:
+            open_odd = odd
+        drop_pct = round(((open_odd - odd) / open_odd) * 100.0, 1) if open_odd > odd else 0.0
+        resolved_id, resolved_label = self.mapper.resolve(
+            market_id, fallback_label=fallback_label, sport=base_meta["sport"]
+        )
+        out.append({
+            **base_meta,
+            "market": resolved_id,
+            "marketId": resolved_id,
+            "matchedMarketId": resolved_id,
+            "marketLabel": resolved_label,
+            "sourceMarketName": fallback_label,
+            "line": line,
+            "outcome": outcome,
+            "selection": outcome,
+            "bookmaker": "iddaa",
+            "source": "iddaa",
+            "opening": open_odd,
+            "current": odd,
+            "odds": odd,
+            "dropPct": drop_pct,
+            "history": [open_odd, odd] if open_odd != odd else [odd],
+            "confidence": 0.94,
+            "matched": True,
+            "matchedBy": "iddaa_catalog_mapper",
+            "dataMode": "live",
+        })
+
+    def fetch_records(self) -> List[Dict[str, Any]]:
+        urls = [
+            "https://sportsbookv2.iddaa.com/sportsbook/competitions",
+            "https://sportsbookv2.iddaa.com/sportsbook/events?st=1&type=0&version=0",
+            "https://sportsbookv2.iddaa.com/sportsbook/events?st=2&type=0&version=0",
+        ]
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            comp_data, fb_data, bk_data = list(pool.map(lambda u: http_get_json(u, timeout=8.5), urls))
+
+        comp_map: Dict[Any, str] = {}
+        for c in (comp_data or {}).get("data") or []:
+            if isinstance(c, dict) and c.get("i") is not None:
+                comp_map[c["i"]] = str(c.get("n") or "")
+
+        rows: List[Dict[str, Any]] = []
+        now_sec = int(time.time())
+        max_sec = now_sec + 42 * 3600
+        updated_hm = datetime.now().strftime("%H:%M")
+
+        def process_events(events: Any, sport: str) -> None:
+            for ev in events or []:
+                if not isinstance(ev, dict):
+                    continue
+                ts = int(ev.get("d") or 0)
+                if not ts or ts < now_sec - 1800 or ts > max_sec:
+                    continue
+                home = str(ev.get("hn") or "").strip()
+                away = str(ev.get("an") or "").strip()
+                if not home or not away:
+                    continue
+                league = comp_map.get(ev.get("ci")) or ("Futbol" if sport == "football" else "Basketbol")
+                if re.search(r"amatör|u19|u20|u21|rezerv", league, re.I):
+                    continue
+                kickoff_iso = datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
+                slug = re.sub(r"[^a-z0-9]+", "-", f"{normalize_team_name(home)}-{normalize_team_name(away)}").strip("-")
+                base_meta = {
+                    "matchId": f"iddaa-{ev.get('i') or slug[:40]}",
+                    "fixtureNorm": build_fixture_norm(home, away),
+                    "sport": sport,
+                    "league": league,
+                    "kickoff": kickoff_iso,
+                    "startsAt": kickoff_iso,
+                    "hoursLeft": round((ts - now_sec) / 3600.0, 1),
+                    "match": f"{home} - {away}",
+                    "home": home,
+                    "away": away,
+                    "homeTeam": home,
+                    "awayTeam": away,
+                    "updatedAt": updated_hm,
+                }
+                for m in ev.get("m") or []:
+                    mt = m.get("t")
+                    sov = str(m.get("sov") or "").strip()
+                    outcomes = m.get("o") or []
+                    if not outcomes:
+                        continue
+                    if sport == "football":
+                        if mt == 1 and len(outcomes) >= 3:
+                            for idx, lbl in enumerate(["1", "X", "2"]):
+                                o = outcomes[idx]
+                                self._emit(rows, base_meta, "football.result.full_time_1x2", "Maç Sonucu", None, lbl, o.get("odd"), o.get("w"))
+                        elif mt in (2, 101) and sov in ("1.5", "2.5", "3.5") and len(outcomes) >= 2:
+                            line_num = float(sov)
+                            mid = f"football.goals.total_{sov.replace('.', '_')}_ou"
+                            self._emit(rows, base_meta, mid, f"{sov} Gol Alt / Üst", line_num, "Alt", outcomes[0].get("odd"), outcomes[0].get("w"))
+                            self._emit(rows, base_meta, mid, f"{sov} Gol Alt / Üst", line_num, "Üst", outcomes[1].get("odd"), outcomes[1].get("w"))
+                        elif mt == 6 and len(outcomes) >= 2:
+                            self._emit(rows, base_meta, "football.team_goals.karsilikli_gol_var", "Karşılıklı Gol Var", None, "Var", outcomes[0].get("odd"), outcomes[0].get("w"))
+                            self._emit(rows, base_meta, "football.team_goals.karsilikli_gol_yok", "Karşılıklı Gol Yok", None, "Yok", outcomes[1].get("odd"), outcomes[1].get("w"))
+                    else:
+                        if mt in (1, 2) and len(outcomes) == 2:
+                            self._emit(rows, base_meta, "basket.match_winner", "Maç Sonucu", None, "1", outcomes[0].get("odd"), outcomes[0].get("w"))
+                            self._emit(rows, base_meta, "basket.match_winner", "Maç Sonucu", None, "2", outcomes[1].get("odd"), outcomes[1].get("w"))
+                        elif sov and len(outcomes) == 2:
+                            try:
+                                lv = float(sov)
+                                if 130 <= lv <= 265:
+                                    self._emit(rows, base_meta, "basket.total_points_ou", "Toplam Sayı Alt / Üst", lv, "Alt", outcomes[0].get("odd"), outcomes[0].get("w"))
+                                    self._emit(rows, base_meta, "basket.total_points_ou", "Toplam Sayı Alt / Üst", lv, "Üst", outcomes[1].get("odd"), outcomes[1].get("w"))
+                            except Exception:
+                                pass
+
+        process_events(((fb_data or {}).get("data") or {}).get("events"), "football")
+        process_events(((bk_data or {}).get("data") or {}).get("events"), "basketball")
+        return rows

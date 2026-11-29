@@ -331,14 +331,41 @@ export default async function handler(req, res) {
       if (!id || seen.has(id)) continue;
       seen.add(id);
 
+      const ev0 = Array.isArray(raw?.events) && raw.events[0] ? raw.events[0] : {};
+      // Strictly hide closed, archived, resolved, or non-order-accepting contracts
+      if (
+        raw?.closed === true ||
+        raw?.archived === true ||
+        raw?.acceptingOrders === false ||
+        String(raw?.umaResolutionStatus || "").toLowerCase() === "resolved" ||
+        ev0?.closed === true ||
+        ev0?.archived === true
+      ) {
+        continue;
+      }
+
       const dom = classifyStrictDomain(raw);
       if (!dom) continue;
 
-      const endDate = raw?.endDate || raw?.endDateIso || raw?.events?.[0]?.endDate || null;
+      const endDate = raw?.endDate || raw?.endDateIso || ev0?.endDate || null;
       const endMs = endDate ? Date.parse(endDate) : NaN;
-      if (!Number.isFinite(endMs)) continue;
+      if (!Number.isFinite(endMs) || endMs <= nowMs + 90000) continue;
       const hoursLeft = (endMs - nowMs) / 36e5;
       if (hoursLeft < 0.04 || hoursLeft > 48) continue;
+
+      // Hide sports games that already started >2.75 hours ago (already finished awaiting oracle settlement)
+      const gameStartIso = raw?.gameStartTime || raw?.eventStartTime || ev0?.startTime || null;
+      if (gameStartIso) {
+        const startMs = Date.parse(gameStartIso);
+        if (Number.isFinite(startMs) && nowMs - startMs > 2.75 * 3600 * 1000) continue;
+      }
+
+      // Hide contracts with an explicit past date (YYYY-MM-DD) in question
+      const qDateMatch = String(raw?.question || "").match(/\b(202\d-\d{2}-\d{2})\b/);
+      if (qDateMatch) {
+        const qDayEndMs = Date.parse(`${qDateMatch[1]}T23:59:59Z`);
+        if (Number.isFinite(qDayEndMs) && qDayEndMs < nowMs) continue;
+      }
 
       const outcomes = safeParseArray(raw?.outcomes);
       const prices = safeParseArray(raw?.outcomePrices).map(Number);
@@ -487,6 +514,7 @@ export default async function handler(req, res) {
         liquidity: Math.round(liquidity),
         volume24h: Math.round(volume24h),
         expiresAt: endDate,
+        gameStartTime: gameStartIso,
         hoursLeft: Number(hoursLeft.toFixed(2)),
         edgePct,
         isHotEdge: edgePct >= 3 || hoursLeft <= 1,

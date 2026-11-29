@@ -1,24 +1,30 @@
-// Zero-key Real-Time Sports Value, Line-Gap & Manual Play Hunter API
-// Cross-checks Turkish Bulletin (Iddaa/Nesine) vs 15 International Sharp Feeds (NBA, NCAA, Top 13 Football Leagues)
+// Modular Multi-Source Live Sports & Deep Sub-Market Engine API (/api/odds-live)
+// Aggregates:
+//   1) 1xBet V3 Live Main + Deep Sub-Markets (Corners, Cards, First 5 Mins, First 15 Mins, Halves, Quarters, Races, Fouls)
+//   2) Local Turkish Bulletin (İddaa Football & Basketball)
+//   3) 13+ International Sharp Reference Feeds (NBA, NCAA, Premier League, Champions League, Süper Lig, etc.)
+// Maps every single odd 1-to-1 onto BULTEN's 55-odds-terminal-catalog.json deterministic market IDs.
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-  res.setHeader("Cache-Control", "s-maxage=25, stale-while-revalidate=50");
+  res.setHeader("Cache-Control", "s-maxage=25, stale-while-revalidate=55");
   if (req.method === "OPTIONS") return res.status(200).end();
 
-  const headers = {
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-    "Accept": "application/json"
-  };
+  const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
   function normName(str) {
     return String(str || "")
       .toLowerCase()
+      .replace(/ı/g, "i")
+      .replace(/ğ/g, "g")
+      .replace(/ü/g, "u")
+      .replace(/ş/g, "s")
+      .replace(/ö/g, "o")
+      .replace(/ç/g, "c")
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
-      .replace(/ı/g, "i")
       .replace(/[^a-z0-9\s]/g, " ")
-      .replace(/\b(fc|sk|fk|sc|ac|bc|cf|cd|ud|sd|rc|club|spor|kulubu|belediye|city|united|real|atletico|athletic|sporting|olympique)\b/g, " ")
+      .replace(/\b(fc|sk|fk|sc|ac|bc|cf|cd|ud|sd|rc|afc|club|spor|kulubu|belediye)\b/g, " ")
       .replace(/\s+/g, " ")
       .trim();
   }
@@ -26,15 +32,17 @@ export default async function handler(req, res) {
   function americanToDecimal(val) {
     const n = Number(val);
     if (!Number.isFinite(n) || n === 0) return null;
-    if (n > 0) return Number((1 + n / 100).toFixed(2));
-    return Number((1 + 100 / Math.abs(n)).toFixed(2));
+    return n > 0 ? Number((1 + n / 100).toFixed(2)) : Number((1 + 100 / Math.abs(n)).toFixed(2));
   }
 
-  async function fetchJsonSafe(url, timeoutMs = 7500) {
+  async function fetchJsonSafe(url, timeoutMs = 7000, extraHeaders = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const r = await fetch(url, { headers, signal: controller.signal });
+      const r = await fetch(url, {
+        headers: { "User-Agent": UA, "Accept": "application/json, text/plain, */*", ...extraHeaders },
+        signal: controller.signal
+      });
       if (!r.ok) return null;
       return await r.json();
     } catch (_) {
@@ -44,12 +52,373 @@ export default async function handler(req, res) {
     }
   }
 
-  // 1. Fetch Iddaa Football (st=1) & Basketball (st=2) within next 36h, playable odds only (1.25..5.50)
+  async function fetchTextSafe(url, timeoutMs = 6500) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const r = await fetch(url, {
+        headers: { "User-Agent": UA, "Accept": "text/html,application/xhtml+xml,*/*" },
+        signal: controller.signal
+      });
+      if (!r.ok) return "";
+      return await r.text();
+    } catch (_) {
+      return "";
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function flattenEvents(eg) {
+    const out = [];
+    for (const col of (eg?.events || [])) {
+      if (Array.isArray(col)) {
+        for (const ev of col) if (ev && typeof ev === "object") out.push(ev);
+      } else if (col && typeof col === "object") {
+        out.push(col);
+      }
+    }
+    return out;
+  }
+
+  // =========================================================================
+  // ADAPTER 1: 1xBet V3 Main + Deep Sub-Markets (Corners, Cards, First 5m...)
+  // =========================================================================
+  async function fetchXbetDeepLive() {
+    const xHeaders = {
+      "X-Svc-Source": "__BETTING_APP__",
+      "X-app-n": "__BETTING_APP__"
+    };
+    const mirrors = [
+      { base: "https://afropari.com", domain: "afropari.com", gr: 2470, ref: 300, fc: 190 },
+      { base: "https://melbet.com", domain: "melbet.com", gr: 8, ref: 8, fc: 190 },
+      { base: "https://linebet.com", domain: "linebet.com", gr: 65, ref: 65, fc: 190 },
+      { base: "https://1xbet.com", domain: "1xbet.com", gr: 1, ref: 1, fc: 190 }
+    ];
+
+    let active = mirrors[0];
+    for (const m of mirrors) {
+      const cfg = await fetchJsonSafe(
+        `${m.base}/bff-api/config/group/get?groups=b.core,d.core&lang=tr&d=${m.domain}&g=TR&p=${m.gr}&m=0`,
+        4000,
+        xHeaders
+      );
+      if (cfg && typeof cfg === "object") {
+        const flat = {};
+        for (const [k, v] of Object.entries(cfg)) {
+          if (v && typeof v === "object" && k !== "-1012") Object.assign(flat, v);
+          else flat[k] = v;
+        }
+        const fcObj = flat["-1012"] || { id: m.fc };
+        active = {
+          base: m.base,
+          gr: Number(flat["-1001"] || m.gr),
+          ref: Number(flat["-1000"] || m.ref),
+          fc: Number(typeof fcObj === "object" ? (fcObj.id || m.fc) : fcObj)
+        };
+        break;
+      }
+    }
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    const updatedAt = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+
+    const [fbTop, bkHtml] = await Promise.all([
+      fetchJsonSafe(
+        `${active.base}/service-api/main-line-feed/v3/topgames1x2?cfView=3&count=14&country=${active.fc}&fcountry=${active.fc}&gr=${active.gr}&grMode=4&lng=tr&ref=${active.ref}&sportIds=1`,
+        5500,
+        xHeaders
+      ),
+      fetchTextSafe(`${active.base}/en/line/basketball`, 5500)
+    ]);
+
+    const games = [];
+    const fbItems = Array.isArray(fbTop) ? fbTop : (fbTop?.items || fbTop?.data || []);
+    for (const item of fbItems) {
+      const gid = Number(item?.id || item?.I || 0);
+      const startTs = Number(item?.startTs || item?.S || 0);
+      if (!gid || startTs < nowSec - 7200 || startTs > nowSec + 72 * 3600) continue;
+      const home = String(item?.opponent1?.fullName || item?.O1 || "").trim();
+      const away = String(item?.opponent2?.fullName || item?.O2 || "").trim();
+      const league = String(item?.liga?.name || item?.L || "Futbol").trim();
+      if (!home || !away || /cyber|esports|amatör|masa/i.test(league)) continue;
+      games.push({ id: gid, sport: "football", home, away, league, startTs });
+      if (games.length >= 12) break;
+    }
+
+    if (bkHtml) {
+      const reBk = /\\"id\\":(\d+),\\"mainGameId\\":\d+,\\"permanentId\\":\d+,\\"sportId\\":3,[\s\S]*?\\"champName\\":\\"([^\\"]+)\\",[\s\S]*?\\"firstOpponentName\\":\\"([^\\"]+)\\",[\s\S]*?\\"secondOpponentName\\":\\"([^\\"]+)\\",\\"secondOpponentCountryId\\":\d+,[\s\S]*?\\"startUnixTimestamp\\":(\d+)/g;
+      const seenBk = new Set();
+      let m;
+      while ((m = reBk.exec(bkHtml)) !== null && seenBk.size < 8) {
+        const gid = Number(m[1]);
+        const startTs = Number(m[5]);
+        if (!gid || seenBk.has(gid) || startTs < nowSec - 7200 || startTs > nowSec + 72 * 3600) continue;
+        seenBk.add(gid);
+        games.push({ id: gid, sport: "basketball", league: m[2], home: m[3], away: m[4], startTs });
+      }
+    }
+
+    if (!games.length) return [];
+
+    const rows = [];
+    function emit(base, marketId, marketLabel, line, outcome, cfVal, info = "") {
+      const odd = Number(Number(cfVal).toFixed(2));
+      if (!Number.isFinite(odd) || odd < 1.12 || odd > 10.5) return;
+      const rec = {
+        ...base,
+        market: marketId,
+        marketId,
+        matchedMarketId: marketId,
+        marketLabel,
+        sourceMarketName: marketLabel,
+        line,
+        outcome,
+        selection: outcome,
+        bookmaker: "1xbet",
+        source: "1xbet",
+        opening: odd,
+        current: odd,
+        odds: odd,
+        dropPct: 0,
+        history: [odd],
+        confidence: 0.96,
+        matched: true,
+        matchedBy: "xbet_catalog_mapper",
+        updatedAt,
+        dataMode: "live"
+      };
+      if (info) rec.info = info;
+      rows.push(rec);
+    }
+
+    await Promise.all(games.map(async g => {
+      const [infoData, evData] = await Promise.all([
+        fetchJsonSafe(`${active.base}/service-api/main-line-feed/v3/gameInfo?country=${active.fc}&fcountry=${active.fc}&gameId=${g.id}&gr=${active.gr}&lng=tr&ref=${active.ref}`, 5500, xHeaders),
+        fetchJsonSafe(`${active.base}/service-api/main-line-feed/v3/gameEvents?cfView=3&countEvents=1100&country=${active.fc}&fcountry=${active.fc}&gameId=${g.id}&gr=${active.gr}&grMode=4&lng=tr&marketType=1&ref=${active.ref}`, 6500, xHeaders)
+      ]);
+      if (!evData) return;
+
+      const home = String(infoData?.opponent1?.fullName || g.home).trim();
+      const away = String(infoData?.opponent2?.fullName || g.away).trim();
+      const league = String(infoData?.liga?.name || g.league).trim();
+      const startTs = Number(infoData?.startTs || g.startTs);
+      if (startTs < nowSec - 7200) return;
+
+      const kickoff = new Date(startTs * 1000).toISOString();
+      const hoursLeft = Number(((startTs - nowSec) / 3600).toFixed(1));
+      const base = {
+        matchId: `xbet-${g.id}`,
+        fixtureNorm: `${normName(home)}|${normName(away)}`,
+        sport: g.sport,
+        league,
+        kickoff,
+        startsAt: kickoff,
+        hoursLeft,
+        match: `${home} - ${away}`,
+        home,
+        away,
+        homeTeam: home,
+        awayTeam: away
+      };
+
+      const sgMeta = {};
+      for (const sg of (infoData?.subGamesForMainGame || [])) {
+        if (sg?.id) sgMeta[sg.id] = sg;
+      }
+
+      if (g.sport === "football") {
+        for (const eg of (evData.eventGroups || [])) {
+          const gid = eg.groupId;
+          const evs = flattenEvents(eg);
+          if (gid === 1) {
+            for (const ev of evs) {
+              if (ev.type === 1) emit(base, "football.result.full_time_1x2", "Maç Sonucu", null, "1", ev.cf);
+              else if (ev.type === 2) emit(base, "football.result.full_time_1x2", "Maç Sonucu", null, "X", ev.cf);
+              else if (ev.type === 3) emit(base, "football.result.full_time_1x2", "Maç Sonucu", null, "2", ev.cf);
+            }
+          } else if (gid === 8) {
+            for (const ev of evs) {
+              if (ev.type === 4) emit(base, "football.result.cifte_sans", "Çifte Şans", null, "1X", ev.cf);
+              else if (ev.type === 5) emit(base, "football.result.cifte_sans", "Çifte Şans", null, "12", ev.cf);
+              else if (ev.type === 6) emit(base, "football.result.cifte_sans", "Çifte Şans", null, "X2", ev.cf);
+            }
+          } else if (gid === 19) {
+            for (const ev of evs) {
+              if (ev.type === 180 && ev.parameter == null) emit(base, "football.team_goals.karsilikli_gol_var", "Karşılıklı Gol Var", null, "Var", ev.cf);
+              else if (ev.type === 181 && ev.parameter == null) emit(base, "football.team_goals.karsilikli_gol_yok", "Karşılıklı Gol Yok", null, "Yok", ev.cf);
+            }
+          } else if (gid === 17) {
+            for (const ev of evs) {
+              const p = ev.parameter;
+              if (p === 1.5 || p === 2.5 || p === 3.5) {
+                const mid = `football.goals.total_${String(p).replace(".", "_")}_ou`;
+                if (ev.type === 9) emit(base, mid, `${p} Gol Alt / Üst`, p, "Üst", ev.cf);
+                else if (ev.type === 10) emit(base, mid, `${p} Gol Alt / Üst`, p, "Alt", ev.cf);
+              }
+            }
+          } else if (gid === 2460) {
+            for (const ev of evs) {
+              const ps = ev?.eventParams?.params || [];
+              if (ps[0] === "1" && ps[1] === "15" && (ev.type === 2860 || ev.type === 2861)) {
+                emit(base, "football.goal_time.ilk_gol_dakika_araligi_1_15_olur_olmaz", "İlk Gol Dakika Aralığı 1-15 Olur / Olmaz", 15, ev.type === 2860 ? "Olur" : "Olmaz", ev.cf, "1xBet derin alt market: İlk 15 dk gol.");
+              }
+            }
+          }
+        }
+
+        // Deep Sub-Games: Corners, Yellow Cards, Red Card, First 5 Mins, 1st Half
+        for (const sg of (evData.subGamesForMainGame || [])) {
+          const meta = sgMeta[sg.id] || {};
+          const gt = meta.gameTypeId;
+          const per = meta.period;
+
+          if (per === 1 && !gt) {
+            for (const eg of (sg.eventGroups || [])) {
+              if (eg.groupId === 1) {
+                for (const ev of flattenEvents(eg)) {
+                  if (ev.type === 1 || ev.type === 2 || ev.type === 3) {
+                    emit(base, "football.result.ilk_yari_sonucu", "İlk Yarı Sonucu", null, ev.type === 1 ? "1" : ev.type === 2 ? "X" : "2", ev.cf);
+                  }
+                }
+              }
+            }
+          } else if (gt === 2 && !per) {
+            // Corners + First 5 Mins Corner + First 15 Mins Corner + Race to 5 Corners
+            for (const eg of (sg.eventGroups || [])) {
+              const evs = flattenEvents(eg);
+              if (eg.groupId === 17) {
+                for (const ev of evs) {
+                  const p = ev.parameter;
+                  if ([7.5, 8.5, 9.5, 10.5, 11.5].includes(p) && (ev.type === 9 || ev.type === 10)) {
+                    const out = ev.type === 9 ? "Üst" : "Alt";
+                    emit(base, `football.corner.total_${String(p).replace(".", "_")}_ou`, `${p} Korner Alt / Üst`, p, out, ev.cf, "1xBet Korner alt marketi.");
+                    if (ev.isCenter) emit(base, "football.corners.toplam_korner_alt_ust", "Toplam Korner Alt / Üst", p, out, ev.cf);
+                  }
+                }
+              } else if (eg.groupId === 309) {
+                for (const ev of evs) {
+                  const ps = ev?.eventParams?.params || [];
+                  if (ps[0] === "0.5" && ps[1] === "5" && (ev.type === 1197 || ev.type === 1198)) {
+                    emit(base, "football.corners.ilk_5_dakika_korner_olur_olmaz", "İlk 5 Dakika Korner Olur / Olmaz", 0.5, ev.type === 1197 ? "Olur" : "Olmaz", ev.cf, "1xBet İlk 5 Dakika Korner alt marketi.");
+                  }
+                }
+              } else if (eg.groupId === 2460) {
+                for (const ev of evs) {
+                  const ps = ev?.eventParams?.params || [];
+                  if (ps[0] === "1" && ps[1] === "15" && (ev.type === 2860 || ev.type === 2861)) {
+                    emit(base, "football.corners.ilk_15_dakika_korner_olur_olmaz", "İlk 15 Dakika Korner Olur / Olmaz", 15, ev.type === 2860 ? "Olur" : "Olmaz", ev.cf);
+                  }
+                }
+              } else if (eg.groupId === 60) {
+                for (const ev of evs) {
+                  if (ev.parameter === 5 && (ev.type === 2172 || ev.type === 2173)) {
+                    emit(base, "football.corners.ilk_5_kornere_ulasan_takim", "İlk 5 Kornere Ulaşan Takım", 5, ev.type === 2172 ? "Ev Sahibi" : "Deplasman", ev.cf);
+                  }
+                }
+              }
+            }
+          } else if (gt === 8 && !per) {
+            // Yellow Cards + First 15 Mins Card
+            for (const eg of (sg.eventGroups || [])) {
+              const evs = flattenEvents(eg);
+              if (eg.groupId === 17) {
+                for (const ev of evs) {
+                  const p = ev.parameter;
+                  if ([2.5, 3.5, 4.5, 5.5].includes(p) && (ev.type === 9 || ev.type === 10)) {
+                    const out = ev.type === 9 ? "Üst" : "Alt";
+                    emit(base, `football.cards.${String(p).replace(".", "_")}_kart_alt_ust`, `${p} Kart Alt / Üst`, p, out, ev.cf, "1xBet Kart alt marketi.");
+                    if (ev.isCenter) emit(base, "football.cards.toplam_kart_alt_ust", "Toplam Kart Alt / Üst", p, out, ev.cf);
+                  }
+                }
+              } else if (eg.groupId === 2460) {
+                for (const ev of evs) {
+                  const ps = ev?.eventParams?.params || [];
+                  if (ps[0] === "1" && ps[1] === "15" && (ev.type === 2860 || ev.type === 2861)) {
+                    emit(base, "football.cards.ilk_15_dakika_kart_olur", "İlk 15 Dakika Kart Olur", 15, ev.type === 2860 ? "Olur" : "Olmaz", ev.cf);
+                  }
+                }
+              }
+            }
+          } else if (gt === 10) {
+            // Red Card
+            for (const eg of (sg.eventGroups || [])) {
+              if (eg.groupId === 9886) {
+                for (const ev of flattenEvents(eg)) {
+                  if (ev.type === 11991 || ev.type === 11990) {
+                    emit(base, "football.cards.kirmizi_kart_olur_olmaz", "Kırmızı Kart Olur / Olmaz", null, ev.type === 11991 ? "Olur" : "Olmaz", ev.cf);
+                  }
+                }
+              }
+            }
+          }
+        }
+      } else {
+        // Basketball Main + Quarters + Race
+        for (const eg of (evData.eventGroups || [])) {
+          const evs = flattenEvents(eg);
+          if (eg.groupId === 101) {
+            for (const ev of evs) {
+              if (ev.type === 401) emit(base, "basket.match_winner", "Maç Sonucu", null, "1", ev.cf);
+              else if (ev.type === 402) emit(base, "basket.match_winner", "Maç Sonucu", null, "2", ev.cf);
+            }
+          } else if (eg.groupId === 17) {
+            for (const ev of evs) {
+              if (ev.isCenter && (ev.type === 9 || ev.type === 10)) {
+                emit(base, "basket.total_points_ou", "Toplam Sayı Alt / Üst", ev.parameter, ev.type === 9 ? "Üst" : "Alt", ev.cf);
+              }
+            }
+          } else if (eg.groupId === 15) {
+            for (const ev of evs) {
+              if (ev.isCenter && (ev.type === 11 || ev.type === 12)) {
+                emit(base, "basket.team1_points_ou", "Takım 1 Toplam Sayı Alt / Üst", ev.parameter, ev.type === 11 ? "Üst" : "Alt", ev.cf);
+              }
+            }
+          } else if (eg.groupId === 62) {
+            for (const ev of evs) {
+              if (ev.isCenter && (ev.type === 13 || ev.type === 14)) {
+                emit(base, "basket.team2_points_ou", "Takım 2 Toplam Sayı Alt / Üst", ev.parameter, ev.type === 13 ? "Üst" : "Alt", ev.cf);
+              }
+            }
+          } else if (eg.groupId === 60) {
+            for (const ev of evs) {
+              if ((ev.parameter === 5 || ev.parameter === 10) && (ev.type === 2172 || ev.type === 2173)) {
+                emit(base, `basket.race.ilk_${ev.parameter}_sayiya_ulasan_takim`, `İlk ${ev.parameter} Sayıya Ulaşan Takım`, ev.parameter, ev.type === 2172 ? "Ev Sahibi" : "Deplasman", ev.cf);
+              }
+            }
+          }
+        }
+        for (const sg of (evData.subGamesForMainGame || [])) {
+          const meta = sgMeta[sg.id] || {};
+          if (meta.period === 1 && !meta.gameTypeId) {
+            for (const eg of (sg.eventGroups || [])) {
+              const evs = flattenEvents(eg);
+              if (eg.groupId === 1) {
+                for (const ev of evs) {
+                  if (ev.type === 1 || ev.type === 3) emit(base, "basket.quarters.ilk_ceyrek_sonucu", "İlk Çeyrek Sonucu", null, ev.type === 1 ? "1" : "2", ev.cf, "1xBet 1. Çeyrek marketi.");
+                }
+              } else if (eg.groupId === 17) {
+                for (const ev of evs) {
+                  if (ev.isCenter && (ev.type === 9 || ev.type === 10)) emit(base, "basket.quarters.ilk_ceyrek_toplam_sayi", "İlk Çeyrek Toplam Sayı", ev.parameter, ev.type === 9 ? "Üst" : "Alt", ev.cf);
+                }
+              }
+            }
+          }
+        }
+      }
+    }));
+
+    return rows;
+  }
+
+  // =========================================================================
+  // ADAPTER 2: İddaa Local Turkish Bulletin
+  // =========================================================================
   async function fetchIddaa() {
     const [compData, fbData, bkData] = await Promise.all([
-      fetchJsonSafe("https://sportsbookv2.iddaa.com/sportsbook/competitions", 7500),
-      fetchJsonSafe("https://sportsbookv2.iddaa.com/sportsbook/events?st=1&type=0&version=0", 8500),
-      fetchJsonSafe("https://sportsbookv2.iddaa.com/sportsbook/events?st=2&type=0&version=0", 8500)
+      fetchJsonSafe("https://sportsbookv2.iddaa.com/sportsbook/competitions", 6500),
+      fetchJsonSafe("https://sportsbookv2.iddaa.com/sportsbook/events?st=1&type=0&version=0", 7500),
+      fetchJsonSafe("https://sportsbookv2.iddaa.com/sportsbook/events?st=2&type=0&version=0", 7500)
     ]);
 
     const compMap = {};
@@ -62,22 +431,30 @@ export default async function handler(req, res) {
     const maxSec = nowSec + 36 * 3600;
     const updatedAt = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
 
-    function pushOdd(base, market, marketLabel, line, outcome, oddVal, openVal) {
+    function pushOdd(base, marketId, marketLabel, line, outcome, oddVal, openVal) {
       const odd = Number(oddVal);
-      if (!Number.isFinite(odd) || odd < 1.25 || odd > 5.80) return;
+      if (!Number.isFinite(odd) || odd < 1.20 || odd > 6.50) return;
       const open = Number.isFinite(Number(openVal)) && Number(openVal) > 1.05 ? Number(openVal) : odd;
       const dropPct = open > odd ? Number((((open - odd) / open) * 100).toFixed(1)) : 0;
       rows.push({
         ...base,
-        market,
+        market: marketId,
+        marketId,
+        matchedMarketId: marketId,
         marketLabel,
         line,
         outcome,
+        selection: outcome,
         bookmaker: "iddaa",
+        source: "iddaa",
         opening: open,
         current: odd,
+        odds: odd,
         dropPct,
         history: open !== odd ? [open, odd] : [odd],
+        confidence: 0.94,
+        matched: true,
+        matchedBy: "iddaa_catalog_mapper",
         updatedAt,
         dataMode: "live"
       });
@@ -90,28 +467,27 @@ export default async function handler(req, res) {
         const home = String(ev?.hn || "").trim();
         const away = String(ev?.an || "").trim();
         if (!home || !away) continue;
-
         const league = compMap[ev?.ci] || (sport === "football" ? "Futbol" : "Basketbol");
         if (/amatör|u19|u20|u21|rezerv/i.test(league)) continue;
 
         const match = `${home} - ${away}`;
-        const matchId = `iddaa-${ev.i || normName(match).replace(/\s+/g, "-")}`;
         const kickoff = new Date(ts * 1000).toISOString();
-        const hoursLeft = Number(((ts - nowSec) / 3600).toFixed(1));
         const base = {
-          matchId,
+          matchId: `iddaa-${ev.i || normName(match).replace(/\s+/g, "-")}`,
           fixtureNorm: `${normName(home)}|${normName(away)}`,
           sport,
           league,
           kickoff,
-          hoursLeft,
+          startsAt: kickoff,
+          hoursLeft: Number(((ts - nowSec) / 3600).toFixed(1)),
           match,
           home,
-          away
+          away,
+          homeTeam: home,
+          awayTeam: away
         };
 
-        const markets = Array.isArray(ev?.m) ? ev.m : [];
-        for (const m of markets) {
+        for (const m of (ev?.m || [])) {
           const mt = Number(m?.t);
           const sov = m?.sov != null ? String(m.sov).trim() : "";
           const outcomes = Array.isArray(m?.o) ? m.o : [];
@@ -121,25 +497,25 @@ export default async function handler(req, res) {
             if (mt === 1 && outcomes.length >= 3) {
               ["1", "X", "2"].forEach((lbl, idx) => {
                 const o = outcomes[idx];
-                if (o) pushOdd(base, "match_winner", "Maç Sonucu", null, lbl, o.odd, o.w || o.io);
+                if (o) pushOdd(base, "football.result.full_time_1x2", "Maç Sonucu", null, lbl, o.odd, o.w || o.io);
               });
-            } else if ((mt === 2 || mt === 101) && (sov === "2.5" || sov === "1.5" || sov === "3.5") && outcomes.length >= 2) {
+            } else if ((mt === 2 || mt === 101) && (sov === "1.5" || sov === "2.5" || sov === "3.5") && outcomes.length >= 2) {
               const lineNum = Number(sov);
-              const mKey = sov === "2.5" ? "total_goals_2_5" : sov === "1.5" ? "total_goals_1_5" : "total_goals_3_5";
-              pushOdd(base, mKey, `${sov} Gol Alt/Üst`, lineNum, "Alt", outcomes[0]?.odd, outcomes[0]?.w);
-              pushOdd(base, mKey, `${sov} Gol Alt/Üst`, lineNum, "Üst", outcomes[1]?.odd, outcomes[1]?.w);
+              const mid = `football.goals.total_${sov.replace(".", "_")}_ou`;
+              pushOdd(base, mid, `${sov} Gol Alt / Üst`, lineNum, "Alt", outcomes[0]?.odd, outcomes[0]?.w);
+              pushOdd(base, mid, `${sov} Gol Alt / Üst`, lineNum, "Üst", outcomes[1]?.odd, outcomes[1]?.w);
             } else if (mt === 6 && outcomes.length >= 2) {
-              pushOdd(base, "both_teams_to_score", "Karşılıklı Gol", null, "Var", outcomes[0]?.odd, outcomes[0]?.w);
-              pushOdd(base, "both_teams_to_score", "Karşılıklı Gol", null, "Yok", outcomes[1]?.odd, outcomes[1]?.w);
+              pushOdd(base, "football.team_goals.karsilikli_gol_var", "Karşılıklı Gol Var", null, "Var", outcomes[0]?.odd, outcomes[0]?.w);
+              pushOdd(base, "football.team_goals.karsilikli_gol_yok", "Karşılıklı Gol Yok", null, "Yok", outcomes[1]?.odd, outcomes[1]?.w);
             }
           } else if (sport === "basketball") {
             if ((mt === 1 || mt === 2) && outcomes.length === 2) {
-              pushOdd(base, "basket_match_winner", "Maç Sonucu", null, "1", outcomes[0]?.odd, outcomes[0]?.w);
-              pushOdd(base, "basket_match_winner", "Maç Sonucu", null, "2", outcomes[1]?.odd, outcomes[1]?.w);
+              pushOdd(base, "basket.match_winner", "Maç Sonucu", null, "1", outcomes[0]?.odd, outcomes[0]?.w);
+              pushOdd(base, "basket.match_winner", "Maç Sonucu", null, "2", outcomes[1]?.odd, outcomes[1]?.w);
             } else if (sov && Number(sov) >= 130 && Number(sov) <= 265 && outcomes.length === 2) {
               const lineVal = Number(sov);
-              pushOdd(base, "basket_total_points", "Toplam Sayı Alt/Üst", lineVal, "Alt", outcomes[0]?.odd, outcomes[0]?.w);
-              pushOdd(base, "basket_total_points", "Toplam Sayı Alt/Üst", lineVal, "Üst", outcomes[1]?.odd, outcomes[1]?.w);
+              pushOdd(base, "basket.total_points_ou", "Toplam Sayı Alt / Üst", lineVal, "Alt", outcomes[0]?.odd, outcomes[0]?.w);
+              pushOdd(base, "basket.total_points_ou", "Toplam Sayı Alt / Üst", lineVal, "Üst", outcomes[1]?.odd, outcomes[1]?.w);
             }
           }
         }
@@ -151,7 +527,9 @@ export default async function handler(req, res) {
     return rows;
   }
 
-  // 2. Fetch 15 International Sharp Reference Leagues (NBA, NCAA, Top Football)
+  // =========================================================================
+  // ADAPTER 3: Sharp Reference Feeds (13+ Global Football & NBA/NCAA Leagues)
+  // =========================================================================
   async function fetchEspnReference() {
     const feeds = [
       { sport: "basketball", league: "NBA", url: "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard" },
@@ -166,12 +544,10 @@ export default async function handler(req, res) {
       { sport: "football", league: "Eredivisie", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/ned.1/scoreboard" },
       { sport: "football", league: "Primeira Liga", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/por.1/scoreboard" },
       { sport: "football", league: "Şampiyonlar Ligi", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard" },
-      { sport: "football", league: "Avrupa Ligi", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.europa/scoreboard" },
-      { sport: "football", league: "Konferans Ligi", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.europa.conf/scoreboard" },
-      { sport: "football", league: "MLS", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/scoreboard" }
+      { sport: "football", league: "Avrupa Ligi", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.europa/scoreboard" }
     ];
 
-    const responses = await Promise.all(feeds.map(f => fetchJsonSafe(f.url, 6500)));
+    const responses = await Promise.all(feeds.map(f => fetchJsonSafe(f.url, 5500)));
     const rows = [];
     const nowMs = Date.now();
     const updatedAt = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
@@ -180,64 +556,54 @@ export default async function handler(req, res) {
       const feed = feeds[idx];
       for (const ev of (data?.events || [])) {
         const comp = ev?.competitions?.[0];
-        if (!comp) continue;
-        const stState = comp?.status?.type?.state;
-        if (stState === "post") continue;
+        if (!comp || comp?.status?.type?.state === "post") continue;
 
         const cs = comp.competitors || [];
         const home = cs.find(c => c.homeAway === "home") || cs[0];
         const away = cs.find(c => c.homeAway === "away") || cs[1];
         const homeName = String(home?.team?.displayName || home?.team?.shortDisplayName || "").trim();
         const awayName = String(away?.team?.displayName || away?.team?.shortDisplayName || "").trim();
-        if (!homeName || !awayName) continue;
-
         const oddsObj = Array.isArray(comp.odds) && comp.odds[0] ? comp.odds[0] : null;
-        if (!oddsObj) continue;
+        if (!homeName || !awayName || !oddsObj) continue;
 
         const kickoff = ev?.date || new Date().toISOString();
         const hoursLeft = Number(((Date.parse(kickoff) - nowMs) / 36e5).toFixed(1));
-        if (hoursLeft < -3 || hoursLeft > 48) continue;
+        if (hoursLeft < -2 || hoursLeft > 48) continue;
 
         const match = `${homeName} - ${awayName}`;
         const matchId = `espn-${ev.id || normName(match).replace(/\s+/g, "-")}`;
         const fixtureNorm = `${normName(homeName)}|${normName(awayName)}`;
+        const base = {
+          matchId, fixtureNorm, sport: feed.sport, league: feed.league, kickoff, startsAt: kickoff,
+          hoursLeft, match, home: homeName, away: awayName, homeTeam: homeName, awayTeam: awayName
+        };
 
         const homeMl = americanToDecimal(oddsObj?.homeTeamOdds?.moneyLine);
         const awayMl = americanToDecimal(oddsObj?.awayTeamOdds?.moneyLine);
         const drawMl = americanToDecimal(oddsObj?.drawOdds?.moneyLine);
 
         if (homeMl && awayMl) {
-          // True fair probabilities removing vig
           const pH = 1 / homeMl;
           const pA = 1 / awayMl;
           const pD = drawMl && feed.sport === "football" ? 1 / drawMl : 0;
           const sum = pH + pA + pD;
-          const marketKey = feed.sport === "basketball" ? "basket_match_winner" : "match_winner";
-
-          if (homeMl >= 1.25 && homeMl <= 5.8) {
-            rows.push({
-              matchId, fixtureNorm, sport: feed.sport, league: feed.league, kickoff, hoursLeft, match, home: homeName, away: awayName,
-              market: marketKey, marketLabel: "Maç Sonucu", line: null, outcome: "1",
-              bookmaker: "pinnacle", opening: homeMl, current: homeMl, fairProb: Number((pH / sum).toFixed(4)), history: [homeMl], updatedAt, dataMode: "live",
-              info: "Keskin referans piyasa oranı."
-            });
-          }
-          if (drawMl && feed.sport === "football" && drawMl >= 1.25 && drawMl <= 5.8) {
-            rows.push({
-              matchId, fixtureNorm, sport: feed.sport, league: feed.league, kickoff, hoursLeft, match, home: homeName, away: awayName,
-              market: marketKey, marketLabel: "Maç Sonucu", line: null, outcome: "X",
-              bookmaker: "pinnacle", opening: drawMl, current: drawMl, fairProb: Number((pD / sum).toFixed(4)), history: [drawMl], updatedAt, dataMode: "live",
-              info: "Keskin referans piyasa oranı."
-            });
-          }
-          if (awayMl >= 1.25 && awayMl <= 5.8) {
-            rows.push({
-              matchId, fixtureNorm, sport: feed.sport, league: feed.league, kickoff, hoursLeft, match, home: homeName, away: awayName,
-              market: marketKey, marketLabel: "Maç Sonucu", line: null, outcome: "2",
-              bookmaker: "pinnacle", opening: awayMl, current: awayMl, fairProb: Number((pA / sum).toFixed(4)), history: [awayMl], updatedAt, dataMode: "live",
-              info: "Keskin referans piyasa oranı."
-            });
-          }
+          const marketId = feed.sport === "basketball" ? "basket.match_winner" : "football.result.full_time_1x2";
+          [
+            ["1", homeMl, pH / sum],
+            ["X", feed.sport === "football" ? drawMl : null, drawMl ? pD / sum : 0],
+            ["2", awayMl, pA / sum]
+          ].forEach(([outcome, oddVal, prob]) => {
+            if (oddVal && oddVal >= 1.18 && oddVal <= 6.5) {
+              rows.push({
+                ...base,
+                market: marketId, marketId, matchedMarketId: marketId, marketLabel: "Maç Sonucu",
+                line: null, outcome, selection: outcome, bookmaker: "pinnacle", source: "pinnacle",
+                opening: oddVal, current: oddVal, odds: oddVal, fairProb: Number(prob.toFixed(4)),
+                referenceProb: Number(prob.toFixed(4)), history: [oddVal], confidence: 0.96, matched: true,
+                updatedAt, dataMode: "live", info: "Keskin referans piyasa oranı."
+              });
+            }
+          });
         }
 
         const overUnder = Number(oddsObj?.overUnder);
@@ -247,19 +613,19 @@ export default async function handler(req, res) {
           const pO = 1 / overOdd;
           const pU = 1 / underOdd;
           const sumOU = pO + pU;
-          const marketKey = feed.sport === "basketball" ? "basket_total_points" : (overUnder === 2.5 ? "total_goals_2_5" : overUnder === 1.5 ? "total_goals_1_5" : "total_goals_3_5");
-          const marketLabel = feed.sport === "basketball" ? "Toplam Sayı Alt/Üst" : `${overUnder} Gol Alt/Üst`;
-          rows.push({
-            matchId, fixtureNorm, sport: feed.sport, league: feed.league, kickoff, hoursLeft, match, home: homeName, away: awayName,
-            market: marketKey, marketLabel, line: overUnder, outcome: "Üst",
-            bookmaker: "pinnacle", opening: overOdd, current: overOdd, fairProb: Number((pO / sumOU).toFixed(4)), history: [overOdd], updatedAt, dataMode: "live",
-            info: `Keskin referans baremi: ${overUnder}`
-          });
-          rows.push({
-            matchId, fixtureNorm, sport: feed.sport, league: feed.league, kickoff, hoursLeft, match, home: homeName, away: awayName,
-            market: marketKey, marketLabel, line: overUnder, outcome: "Alt",
-            bookmaker: "pinnacle", opening: underOdd, current: underOdd, fairProb: Number((pU / sumOU).toFixed(4)), history: [underOdd], updatedAt, dataMode: "live",
-            info: `Keskin referans baremi: ${overUnder}`
+          const marketId = feed.sport === "basketball"
+            ? "basket.total_points_ou"
+            : `football.goals.total_${String(overUnder).replace(".", "_")}_ou`;
+          const marketLabel = feed.sport === "basketball" ? "Toplam Sayı Alt / Üst" : `${overUnder} Gol Alt / Üst`;
+          [["Üst", overOdd, pO / sumOU], ["Alt", underOdd, pU / sumOU]].forEach(([outcome, oddVal, prob]) => {
+            rows.push({
+              ...base,
+              market: marketId, marketId, matchedMarketId: marketId, marketLabel,
+              line: overUnder, outcome, selection: outcome, bookmaker: "pinnacle", source: "pinnacle",
+              opening: oddVal, current: oddVal, odds: oddVal, fairProb: Number(prob.toFixed(4)),
+              referenceProb: Number(prob.toFixed(4)), history: [oddVal], confidence: 0.95, matched: true,
+              updatedAt, dataMode: "live", info: `Keskin referans baremi: ${overUnder}`
+            });
           });
         }
       }
@@ -268,99 +634,104 @@ export default async function handler(req, res) {
     return rows;
   }
 
-  try {
-    const [iddaaRows, espnRows] = await Promise.all([fetchIddaa(), fetchEspnReference()]);
+  function fixturesMatch(a, b) {
+    if (a.sport !== b.sport) return false;
+    if (a.fixtureNorm && a.fixtureNorm === b.fixtureNorm) return true;
+    const ha = normName(a.home).split(" ").filter(w => w.length >= 3);
+    const aa = normName(a.away).split(" ").filter(w => w.length >= 3);
+    const hb = normName(b.home);
+    const ab = normName(b.away);
+    if (!ha.length || !aa.length) return false;
+    return ha.some(t => hb.includes(t)) && aa.some(t => ab.includes(t));
+  }
 
-    const refByFixture = new Map();
-    for (const r of espnRows) {
-      refByFixture.set(`${r.sport}|${r.fixtureNorm}|${r.market}|${r.outcome}`, r);
+  try {
+    const [xbetRows, iddaaRows, espnRows] = await Promise.all([
+      fetchXbetDeepLive(),
+      fetchIddaa(),
+      fetchEspnReference()
+    ]);
+
+    // Align canonical matchId across 1xBet, Pinnacle & İddaa
+    const canonical = [];
+    for (const r of [...xbetRows, ...espnRows, ...iddaaRows]) {
+      const hit = canonical.find(c => fixturesMatch(r, c));
+      if (hit) r.matchId = hit.matchId;
+      else canonical.push({ sport: r.sport, fixtureNorm: r.fixtureNorm, home: r.home, away: r.away, matchId: r.matchId });
     }
 
-    const enrichedIddaa = iddaaRows.map(r => {
-      let ref = refByFixture.get(`${r.sport}|${r.fixtureNorm}|${r.market}|${r.outcome}`);
-      if (!ref) {
-        const hTokens = normName(r.home).split(" ").filter(t => t.length >= 4);
-        const aTokens = normName(r.away).split(" ").filter(t => t.length >= 4);
-        if (hTokens.length && aTokens.length) {
-          for (const er of espnRows) {
-            if (er.sport !== r.sport || er.market !== r.market || er.outcome !== r.outcome) continue;
-            const eh = normName(er.home);
-            const ea = normName(er.away);
-            if (hTokens.some(t => eh.includes(t)) && aTokens.some(t => ea.includes(t))) {
-              ref = er;
-              break;
-            }
-          }
-        }
-      }
+    const sharpMap = new Map();
+    const sharpLineMap = new Map();
+    for (const er of espnRows) {
+      if (er.fairProb) sharpMap.set(`${er.matchId}|${er.marketId}|${er.outcome}`, er);
+      if (er.line != null) sharpLineMap.set(`${er.matchId}|${er.marketId}`, er);
+    }
 
-      if (ref) {
-        const fairProb = ref.fairProb || Math.min(0.92, Math.max(0.08, (1 / Number(ref.current || 2)) * 0.955));
-        const evPct = (fairProb * Number(r.current) - 1) * 100;
-        const lineGap = (r.line != null && ref.line != null) ? Math.abs(Number(r.line) - Number(ref.line)) : 0;
-        let signalType = "";
+    const enrichBookRow = r => {
+      const ref = sharpMap.get(`${r.matchId}|${r.marketId}|${r.outcome}`);
+      const lineRef = sharpLineMap.get(`${r.matchId}|${r.marketId}`);
+      if (ref || lineRef) {
+        const fairProb = ref?.fairProb || 0;
+        const evPct = fairProb ? (fairProb * Number(r.current) - 1) * 100 : 0;
+        const lineGap = (r.line != null && lineRef?.line != null) ? Math.abs(Number(r.line) - Number(lineRef.line)) : 0;
+        let signalType = r.signalType || "";
         let info = r.info || "";
         if (lineGap >= 1.5) {
           signalType = "Barem Farkı";
-          info = `Barem kayması: Yerel ${r.line} vs Keskin Referans ${ref.line} (${lineGap.toFixed(1)} sayı fark!).`;
-        } else if (evPct >= 2.5) {
+          info = `Barem kayması: ${r.bookmaker.toUpperCase()} ${r.line} vs Keskin Referans ${lineRef.line} (${lineGap.toFixed(1)} fark!).`;
+        } else if (evPct >= 2.5 && ref) {
           signalType = "Geç Kalan Yüksek Oran";
-          info = `Keskin referans ${ref.current.toFixed(2)} iken yerel piyasada ${r.current.toFixed(2)} unutulmuş (+%${evPct.toFixed(1)} avantaj).`;
+          info = `Keskin referans ${ref.current.toFixed(2)} iken ${r.bookmaker.toUpperCase()} tarafında ${r.current.toFixed(2)} kalmış (+%${evPct.toFixed(1)} avantaj).`;
         }
         return {
           ...r,
-          matchId: ref.matchId,
-          referenceProb: Number(fairProb.toFixed(4)),
-          referenceOdd: Number(ref.current),
-          evPct: Number(evPct.toFixed(1)),
-          lineGap: Number(lineGap.toFixed(1)),
+          ...(fairProb ? { referenceProb: Number(fairProb.toFixed(4)), referenceOdd: Number(ref.current), evPct: Number(evPct.toFixed(1)) } : {}),
+          ...(lineGap ? { lineGap: Number(lineGap.toFixed(1)) } : {}),
           signalType,
-          confidence: evPct >= 5 || lineGap >= 2 ? 88 : 76,
           info
         };
       }
-
       if (Number(r.dropPct || 0) >= 6) {
         return {
           ...r,
           signalType: "Sert Oran Düşüşü",
           evPct: Number((r.dropPct * 0.6).toFixed(1)),
-          confidence: 80,
           info: `Açılış oranı ${r.opening.toFixed(2)} → ${r.current.toFixed(2)} (%${r.dropPct} sert düşüş).`
         };
       }
-
       return r;
-    });
+    };
 
-    const combined = [...enrichedIddaa, ...espnRows].sort((a, b) => {
-      const aHot = (a.evPct > 0 ? a.evPct * 4 : 0) + (a.lineGap || 0) * 7 + (a.dropPct || 0) * 2 + (a.hoursLeft != null && a.hoursLeft <= 12 ? 8 : 0);
-      const bHot = (b.evPct > 0 ? b.evPct * 4 : 0) + (b.lineGap || 0) * 7 + (b.dropPct || 0) * 2 + (b.hoursLeft != null && b.hoursLeft <= 12 ? 8 : 0);
-      return bHot - aHot;
-    });
+    const enrichedXbet = xbetRows.map(enrichBookRow);
+    const enrichedIddaa = iddaaRows.map(enrichBookRow);
 
-    const capped = combined.slice(0, 260);
-    const opportunities = capped.filter(r => Number(r.evPct || 0) >= 2.5 || Number(r.lineGap || 0) >= 1.5 || Number(r.dropPct || 0) >= 6);
-    const uniqueMatches = new Set(capped.map(r => r.matchId)).size;
+    // Keep ALL 1xBet main + deep sub-markets, ALL sharp reference rows, and top 350 İddaa rows
+    const sortedIddaa = enrichedIddaa.sort((a, b) => ((b.evPct || 0) + (b.lineGap || 0) * 3) - ((a.evPct || 0) + (a.lineGap || 0) * 3)).slice(0, 350);
+    const combined = [...enrichedXbet, ...sortedIddaa, ...espnRows];
+
+    const opportunities = combined.filter(r => Number(r.evPct || 0) >= 2.5 || Number(r.lineGap || 0) >= 1.5 || Number(r.dropPct || 0) >= 6);
+    const uniqueMatches = new Set(combined.map(r => r.matchId)).size;
 
     return res.status(200).json({
       ok: true,
       ts: Date.now(),
-      source: "sports_hunter_v2",
-      count: capped.length,
+      source: "multi_source_engine_v3",
+      count: combined.length,
+      xbetCount: enrichedXbet.length,
       opportunitiesCount: opportunities.length,
       matchesCount: uniqueMatches,
       sourcesActive: [
-        espnRows.length ? "Keskin Referans (15 Lig)" : null,
-        iddaaRows.length ? "Yerel Bülten" : null
+        enrichedXbet.length ? "1xBet Canlı (Ana + Derin Alt Marketler)" : null,
+        espnRows.length ? "Keskin Referans (13+ Lig)" : null,
+        sortedIddaa.length ? "Yerel Bülten (İddaa)" : null
       ].filter(Boolean),
-      records: capped
+      records: combined
     });
   } catch (err) {
     return res.status(500).json({
       ok: false,
       ts: Date.now(),
-      source: "sports_hunter_v2",
+      source: "multi_source_engine_v3",
       error: String(err?.message || err),
       count: 0,
       opportunitiesCount: 0,

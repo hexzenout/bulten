@@ -1,0 +1,654 @@
+"""
+1xBet / BetB2B V3 Live Main & Deep Sub-Market Adapter (adapters/xbet.py).
+
+Fetches live Football & Basketball fixtures and deep sub-markets (Corners, Cards,
+First 5 Minutes, First 15 Minutes, Halves, Quarters, Fouls, Point Races) and maps
+every market 1-to-1 onto BULTEN's 55-odds-terminal-catalog.json IDs.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from adapters.base import (
+    BaseOddsAdapter,
+    CatalogMarketMapper,
+    build_fixture_norm,
+    http_get_json,
+    http_get_text,
+    normalize_team_name,
+)
+
+XBET_MIRRORS = [
+    ("https://afropari.com", "afropari.com", 2470, 300, 190),
+    ("https://melbet.com", "melbet.com", 8, 8, 190),
+    ("https://linebet.com", "linebet.com", 65, 65, 190),
+    ("https://1xbet.com", "1xbet.com", 1, 1, 190),
+]
+
+
+class XBetAdapter(BaseOddsAdapter):
+    source_id = "1xbet"
+    source_name = "1xBet"
+    source_type = "bookmaker"
+
+    def __init__(
+        self,
+        mapper: Optional[CatalogMarketMapper] = None,
+        max_football: int = 18,
+        max_basketball: int = 12,
+    ) -> None:
+        super().__init__(mapper=mapper)
+        self.max_football = max_football
+        self.max_basketball = max_basketball
+        self._api_headers = {
+            "X-Svc-Source": "__BETTING_APP__",
+            "X-app-n": "__BETTING_APP__",
+            "Accept": "application/json, text/plain, */*",
+        }
+
+    def _discover_mirror(self) -> Tuple[str, int, int, int]:
+        for base_url, domain, default_gr, default_ref, default_fc in XBET_MIRRORS:
+            cfg_url = (
+                f"{base_url}/bff-api/config/group/get"
+                f"?groups=b.core,d.core&lang=tr&d={domain}&g=TR&p={default_gr}&m=0"
+            )
+            cfg = http_get_json(cfg_url, headers=self._api_headers, timeout=5.5)
+            if isinstance(cfg, dict) and cfg:
+                flat: Dict[Any, Any] = {}
+                for k, v in cfg.items():
+                    if isinstance(v, dict) and k not in ("-1012", -1012):
+                        flat.update(v)
+                    else:
+                        flat[k] = v
+                ref = int(flat.get("-1000") or flat.get(-1000) or default_ref)
+                gr = int(flat.get("-1001") or flat.get(-1001) or default_gr)
+                fc_raw = flat.get("-1012") or flat.get(-1012) or {"id": default_fc}
+                fc = int(fc_raw.get("id", default_fc)) if isinstance(fc_raw, dict) else int(fc_raw)
+                return base_url, gr, ref, fc
+        return XBET_MIRRORS[0][0], XBET_MIRRORS[0][2], XBET_MIRRORS[0][3], XBET_MIRRORS[0][4]
+
+    def _fetch_ssr_games(self, base_url: str, sport_slug: str, sport_id: int) -> List[Dict[str, Any]]:
+        html = http_get_text(f"{base_url}/en/line/{sport_slug}", timeout=7.5) or ""
+        if not html:
+            return []
+        pattern = re.compile(
+            r'\\"id\\":(\d+),\\"mainGameId\\":\d+,\\"permanentId\\":\d+,\\"sportId\\":'
+            + str(sport_id)
+            + r',.*?\\"champName\\":\\"([^\\"]+)\\",.*?\\"firstOpponentName\\":\\"([^\\"]+)\\",'
+            r'.*?\\"secondOpponentName\\":\\"([^\\"]+)\\",\\"secondOpponentCountryId\\":\d+,'
+            r'.*?\\"startUnixTimestamp\\":(\d+)',
+            re.S,
+        )
+        games: List[Dict[str, Any]] = []
+        seen = set()
+        now_ts = int(time.time())
+        for m in pattern.finditer(html):
+            gid = int(m.group(1))
+            if gid in seen:
+                continue
+            start_ts = int(m.group(5))
+            if start_ts < now_ts - 7200 or start_ts > now_ts + 72 * 3600:
+                continue
+            seen.add(gid)
+            games.append({
+                "id": gid,
+                "sportId": sport_id,
+                "league": m.group(2),
+                "home": m.group(3),
+                "away": m.group(4),
+                "startTs": start_ts,
+            })
+        return games
+
+    def _fetch_topgames_v3(
+        self, base_url: str, gr: int, ref: int, fc: int, sport_id: int, count: int
+    ) -> List[Dict[str, Any]]:
+        url = (
+            f"{base_url}/service-api/main-line-feed/v3/topgames1x2"
+            f"?cfView=3&count={count}&country={fc}&fcountry={fc}"
+            f"&gr={gr}&grMode=4&lng=tr&ref={ref}&sportIds={sport_id}"
+        )
+        data = http_get_json(url, headers=self._api_headers, timeout=7.5)
+        items = data if isinstance(data, list) else (data.get("items") or data.get("data") or []) if isinstance(data, dict) else []
+        games: List[Dict[str, Any]] = []
+        now_ts = int(time.time())
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            gid = item.get("id") or item.get("I")
+            start_ts = int(item.get("startTs") or item.get("S") or 0)
+            if not gid or start_ts < now_ts - 7200 or start_ts > now_ts + 72 * 3600:
+                continue
+            home = (item.get("opponent1") or {}).get("fullName") or item.get("O1") or ""
+            away = (item.get("opponent2") or {}).get("fullName") or item.get("O2") or ""
+            league = (item.get("liga") or {}).get("name") or item.get("L") or ""
+            if not home or not away:
+                continue
+            if re.search(r"amatör|u19|u20|rezerv|cyber|esports|table|masa", league, re.I):
+                continue
+            games.append({
+                "id": int(gid),
+                "sportId": sport_id,
+                "league": league,
+                "home": home,
+                "away": away,
+                "startTs": start_ts,
+            })
+        return games
+
+    def _emit_record(
+        self,
+        out: List[Dict[str, Any]],
+        base_meta: Dict[str, Any],
+        market_id: str,
+        fallback_label: str,
+        line: Optional[Any],
+        outcome: str,
+        odd_val: Any,
+        info: str = "",
+    ) -> None:
+        try:
+            odd = round(float(odd_val), 2)
+        except Exception:
+            return
+        if odd < 1.12 or odd > 11.0:
+            return
+
+        resolved_id, resolved_label = self.mapper.resolve(
+            market_id, fallback_label=fallback_label, sport=base_meta["sport"]
+        )
+        rec = {
+            **base_meta,
+            "market": resolved_id,
+            "marketId": resolved_id,
+            "matchedMarketId": resolved_id,
+            "marketLabel": resolved_label,
+            "sourceMarketName": fallback_label or resolved_label,
+            "line": line,
+            "outcome": outcome,
+            "selection": outcome,
+            "bookmaker": "1xbet",
+            "source": "1xbet",
+            "opening": odd,
+            "current": odd,
+            "odds": odd,
+            "dropPct": 0.0,
+            "history": [odd],
+            "confidence": 0.96,
+            "matched": True,
+            "matchedBy": "xbet_catalog_mapper",
+            "dataMode": "live",
+        }
+        if info:
+            rec["info"] = info
+        out.append(rec)
+
+    @staticmethod
+    def _flatten_group_events(event_group: Dict[str, Any]) -> List[Dict[str, Any]]:
+        cols = event_group.get("events") or []
+        flat: List[Dict[str, Any]] = []
+        for col in cols:
+            if isinstance(col, list):
+                for ev in col:
+                    if isinstance(ev, dict):
+                        flat.append(ev)
+            elif isinstance(col, dict):
+                flat.append(col)
+        return flat
+
+    def _parse_football_game(
+        self,
+        base_meta: Dict[str, Any],
+        info_data: Dict[str, Any],
+        ev_data: Dict[str, Any],
+    ) -> List[Dict[str, Any]]:
+        rows: List[Dict[str, Any]] = []
+        sg_meta: Dict[int, Dict[str, Any]] = {}
+        for sg in info_data.get("subGamesForMainGame") or []:
+            if isinstance(sg, dict) and sg.get("id"):
+                sg_meta[int(sg["id"])] = sg
+
+        # 1. Main Football Markets
+        for eg in ev_data.get("eventGroups") or []:
+            gid = eg.get("groupId")
+            evs = self._flatten_group_events(eg)
+            if gid == 1:  # 1X2
+                for ev in evs:
+                    t = ev.get("type")
+                    if t == 1:
+                        self._emit_record(rows, base_meta, "football.result.full_time_1x2", "Maç Sonucu", None, "1", ev.get("cf"))
+                    elif t == 2:
+                        self._emit_record(rows, base_meta, "football.result.full_time_1x2", "Maç Sonucu", None, "X", ev.get("cf"))
+                    elif t == 3:
+                        self._emit_record(rows, base_meta, "football.result.full_time_1x2", "Maç Sonucu", None, "2", ev.get("cf"))
+            elif gid == 8:  # Double Chance
+                for ev in evs:
+                    t = ev.get("type")
+                    if t == 4:
+                        self._emit_record(rows, base_meta, "football.result.cifte_sans", "Çifte Şans", None, "1X", ev.get("cf"))
+                    elif t == 5:
+                        self._emit_record(rows, base_meta, "football.result.cifte_sans", "Çifte Şans", None, "12", ev.get("cf"))
+                    elif t == 6:
+                        self._emit_record(rows, base_meta, "football.result.cifte_sans", "Çifte Şans", None, "X2", ev.get("cf"))
+            elif gid == 19:  # BTTS
+                for ev in evs:
+                    t = ev.get("type")
+                    if t == 180 and ev.get("parameter") is None:
+                        self._emit_record(rows, base_meta, "football.team_goals.karsilikli_gol_var", "Karşılıklı Gol Var", None, "Var", ev.get("cf"))
+                    elif t == 181 and ev.get("parameter") is None:
+                        self._emit_record(rows, base_meta, "football.team_goals.karsilikli_gol_yok", "Karşılıklı Gol Yok", None, "Yok", ev.get("cf"))
+            elif gid == 17:  # Total Goals O/U
+                for ev in evs:
+                    p = ev.get("parameter")
+                    if p in (1.5, 2.5, 3.5):
+                        p_slug = str(p).replace(".", "_")
+                        mid = f"football.goals.total_{p_slug}_ou"
+                        lbl = f"{p} Gol Alt / Üst"
+                        if ev.get("type") == 9:
+                            self._emit_record(rows, base_meta, mid, lbl, p, "Üst", ev.get("cf"))
+                        elif ev.get("type") == 10:
+                            self._emit_record(rows, base_meta, mid, lbl, p, "Alt", ev.get("cf"))
+            elif gid == 2:  # Handicap / Draw No Bet
+                for ev in evs:
+                    p = ev.get("parameter")
+                    params_list = (ev.get("eventParams") or {}).get("params") or []
+                    is_zero = p == 0 or p is None and "(0)" in params_list
+                    if is_zero:
+                        if ev.get("type") == 7:
+                            self._emit_record(rows, base_meta, "football.result.beraberlikte_iade", "Beraberlikte İade", 0, "1", ev.get("cf"))
+                        elif ev.get("type") == 8:
+                            self._emit_record(rows, base_meta, "football.result.beraberlikte_iade", "Beraberlikte İade", 0, "2", ev.get("cf"))
+                    elif p in (-1.5, 1.5) and ev.get("isCenter"):
+                        out_lbl = f"1 ({p})" if ev.get("type") == 7 else f"2 ({p})"
+                        self._emit_record(rows, base_meta, "football.handicap.mac_handikapi", "Maç Handikapı", p, out_lbl, ev.get("cf"))
+            elif gid == 2460:  # Goal in interval 1-15 min
+                for ev in evs:
+                    ps = (ev.get("eventParams") or {}).get("params") or []
+                    if ps == ["1", "15"]:
+                        if ev.get("type") == 2860:
+                            self._emit_record(
+                                rows, base_meta,
+                                "football.goal_time.ilk_gol_dakika_araligi_1_15_olur_olmaz",
+                                "İlk Gol Dakika Aralığı 1-15 Olur / Olmaz",
+                                15, "Olur", ev.get("cf"),
+                                info="1xBet derin alt market: İlk 15 dakikada gol."
+                            )
+                        elif ev.get("type") == 2861:
+                            self._emit_record(
+                                rows, base_meta,
+                                "football.goal_time.ilk_gol_dakika_araligi_1_15_olur_olmaz",
+                                "İlk Gol Dakika Aralığı 1-15 Olur / Olmaz",
+                                15, "Olmaz", ev.get("cf"),
+                            )
+
+        # 2. Deep Sub-Markets (Corners, Cards, First 5 Minutes, 1st Half, Fouls)
+        for sg in ev_data.get("subGamesForMainGame") or []:
+            sg_id = int(sg.get("id") or 0)
+            meta = sg_meta.get(sg_id, {})
+            sg_name = str(meta.get("subGameName") or sg.get("gameTypeName") or "")
+            game_type_id = meta.get("gameTypeId")
+            period = meta.get("period")
+
+            # A) 1st Half Result
+            if period == 1 and not game_type_id:
+                for eg in sg.get("eventGroups") or []:
+                    if eg.get("groupId") == 1:
+                        for ev in self._flatten_group_events(eg):
+                            if ev.get("type") in (1, 2, 3):
+                                out_lbl = {1: "1", 2: "X", 3: "2"}[ev["type"]]
+                                self._emit_record(rows, base_meta, "football.result.ilk_yari_sonucu", "İlk Yarı Sonucu", None, out_lbl, ev.get("cf"))
+
+            # B) CORNERS (Full Time & First 5 / 15 Mins & Race to 5)
+            elif game_type_id == 2 and not period:
+                for eg in sg.get("eventGroups") or []:
+                    gid = eg.get("groupId")
+                    evs = self._flatten_group_events(eg)
+                    if gid == 17:
+                        for ev in evs:
+                            p = ev.get("parameter")
+                            if p in (7.5, 8.5, 9.5, 10.5, 11.5):
+                                p_slug = str(p).replace(".", "_")
+                                mid = f"football.corner.total_{p_slug}_ou"
+                                lbl = f"{p} Korner Alt / Üst"
+                                out_lbl = "Üst" if ev.get("type") == 9 else "Alt" if ev.get("type") == 10 else ""
+                                if out_lbl:
+                                    self._emit_record(rows, base_meta, mid, lbl, p, out_lbl, ev.get("cf"), info="1xBet Korner derin market.")
+                                if ev.get("isCenter") and out_lbl:
+                                    self._emit_record(rows, base_meta, "football.corners.toplam_korner_alt_ust", "Toplam Korner Alt / Üst", p, out_lbl, ev.get("cf"))
+                    elif gid == 309:  # First 5 Minutes Corner Yes/No!
+                        for ev in evs:
+                            ps = (ev.get("eventParams") or {}).get("params") or []
+                            if ps == ["0.5", "5"]:
+                                out_lbl = "Olur" if ev.get("type") == 1197 else "Olmaz" if ev.get("type") == 1198 else ""
+                                if out_lbl:
+                                    self._emit_record(
+                                        rows, base_meta,
+                                        "football.corners.ilk_5_dakika_korner_olur_olmaz",
+                                        "İlk 5 Dakika Korner Olur / Olmaz",
+                                        0.5, out_lbl, ev.get("cf"),
+                                        info="1xBet İlk 5 Dakika Korner alt marketi."
+                                    )
+                    elif gid == 2460:  # First 15 Minutes Corner Yes/No!
+                        for ev in evs:
+                            ps = (ev.get("eventParams") or {}).get("params") or []
+                            if ps == ["1", "15"]:
+                                out_lbl = "Olur" if ev.get("type") == 2860 else "Olmaz" if ev.get("type") == 2861 else ""
+                                if out_lbl:
+                                    self._emit_record(
+                                        rows, base_meta,
+                                        "football.corners.ilk_15_dakika_korner_olur_olmaz",
+                                        "İlk 15 Dakika Korner Olur / Olmaz",
+                                        15, out_lbl, ev.get("cf"),
+                                        info="1xBet İlk 15 Dakika Korner alt marketi."
+                                    )
+                    elif gid == 60:  # Race to 5 Corners
+                        for ev in evs:
+                            if ev.get("parameter") == 5.0 and ev.get("type") in (2172, 2173):
+                                out_lbl = "Ev Sahibi" if ev.get("type") == 2172 else "Deplasman"
+                                self._emit_record(
+                                    rows, base_meta,
+                                    "football.corners.ilk_5_kornere_ulasan_takim",
+                                    "İlk 5 Kornere Ulaşan Takım",
+                                    5, out_lbl, ev.get("cf"),
+                                    info="1xBet İlk 5 Korner yarışı."
+                                )
+
+            # C) 1st Half Corners
+            elif game_type_id == 2 and period == 1:
+                for eg in sg.get("eventGroups") or []:
+                    if eg.get("groupId") == 17:
+                        for ev in self._flatten_group_events(eg):
+                            if ev.get("isCenter") or ev.get("parameter") == 4.5:
+                                out_lbl = "Üst" if ev.get("type") == 9 else "Alt" if ev.get("type") == 10 else ""
+                                if out_lbl:
+                                    self._emit_record(rows, base_meta, "football.corners.ilk_yari_korner_alt_ust", "İlk Yarı Korner Alt / Üst", ev.get("parameter"), out_lbl, ev.get("cf"))
+
+            # D) YELLOW CARDS (Full Time & Team Cards & First 15 Mins)
+            elif game_type_id == 8 and not period:
+                for eg in sg.get("eventGroups") or []:
+                    gid = eg.get("groupId")
+                    evs = self._flatten_group_events(eg)
+                    if gid == 17:
+                        for ev in evs:
+                            p = ev.get("parameter")
+                            if p in (2.5, 3.5, 4.5, 5.5):
+                                p_slug = str(p).replace(".", "_")
+                                mid = f"football.cards.{p_slug}_kart_alt_ust"
+                                lbl = f"{p} Kart Alt / Üst"
+                                out_lbl = "Üst" if ev.get("type") == 9 else "Alt" if ev.get("type") == 10 else ""
+                                if out_lbl:
+                                    self._emit_record(rows, base_meta, mid, lbl, p, out_lbl, ev.get("cf"), info="1xBet Kart derin market.")
+                                if ev.get("isCenter") and out_lbl:
+                                    self._emit_record(rows, base_meta, "football.cards.toplam_kart_alt_ust", "Toplam Kart Alt / Üst", p, out_lbl, ev.get("cf"))
+                    elif gid == 15:
+                        for ev in evs:
+                            if ev.get("isCenter") and ev.get("type") in (11, 12):
+                                out_lbl = "Üst" if ev.get("type") == 11 else "Alt"
+                                self._emit_record(rows, base_meta, "football.cards.ev_sahibi_kart_alt_ust", "Ev Sahibi Kart Alt / Üst", ev.get("parameter"), out_lbl, ev.get("cf"))
+                    elif gid == 62:
+                        for ev in evs:
+                            if ev.get("isCenter") and ev.get("type") in (13, 14):
+                                out_lbl = "Üst" if ev.get("type") == 13 else "Alt"
+                                self._emit_record(rows, base_meta, "football.cards.deplasman_kart_alt_ust", "Deplasman Kart Alt / Üst", ev.get("parameter"), out_lbl, ev.get("cf"))
+                    elif gid == 2460:
+                        for ev in evs:
+                            ps = (ev.get("eventParams") or {}).get("params") or []
+                            if ps == ["1", "15"] and ev.get("type") in (2860, 2861):
+                                out_lbl = "Olur" if ev.get("type") == 2860 else "Olmaz"
+                                self._emit_record(rows, base_meta, "football.cards.ilk_15_dakika_kart_olur", "İlk 15 Dakika Kart Olur", 15, out_lbl, ev.get("cf"), info="1xBet İlk 15 Dakika Kart alt marketi.")
+
+            # E) Red Card (Kartlar gameTypeId=10)
+            elif game_type_id == 10:
+                for eg in sg.get("eventGroups") or []:
+                    if eg.get("groupId") == 9886:
+                        for ev in self._flatten_group_events(eg):
+                            if ev.get("type") == 11991:
+                                self._emit_record(rows, base_meta, "football.cards.kirmizi_kart_olur_olmaz", "Kırmızı Kart Olur / Olmaz", None, "Olur", ev.get("cf"), info="1xBet Kırmızı Kart marketi.")
+                            elif ev.get("type") == 11990:
+                                self._emit_record(rows, base_meta, "football.cards.kirmizi_kart_olur_olmaz", "Kırmızı Kart Olur / Olmaz", None, "Olmaz", ev.get("cf"))
+
+            # F) 1st Half Fouls Team 1 (Fauller. 1. Yarı gameTypeId=14, period=1)
+            elif game_type_id == 14 and period == 1:
+                for eg in sg.get("eventGroups") or []:
+                    if eg.get("groupId") == 15:
+                        for ev in self._flatten_group_events(eg):
+                            if ev.get("isCenter") and ev.get("type") in (11, 12):
+                                out_lbl = "Üst" if ev.get("type") == 11 else "Alt"
+                                self._emit_record(rows, base_meta, "football.stats.first_half_team1_fouls_ou", "İlk Yarı Ev Sahibi Faul Alt / Üst", ev.get("parameter"), out_lbl, ev.get("cf"))
+
+            # G) Fast Events / First 5 Minutes (Hızlı etkinlikler gameTypeId=43)
+            elif game_type_id == 43 or "Hızlı" in sg_name:
+                for eg in sg.get("eventGroups") or []:
+                    if eg.get("groupId") == 11527:
+                        for ev in self._flatten_group_events(eg):
+                            if ev.get("type") in (16537, 16538):
+                                out_lbl = "Olur" if ev.get("type") == 16537 else "Olmaz"
+                                self._emit_record(
+                                    rows, base_meta,
+                                    "football.corners.ilk_5_dakika_korner_olur_olmaz",
+                                    "İlk 5 Dakika Korner Olur / Olmaz",
+                                    5, out_lbl, ev.get("cf"),
+                                    info="1xBet İlk 5 Dakika Hızlı Etkinlik."
+                                )
+        return rows
+
+    def _parse_basketball_game(
+        self,
+        base_meta: Dict[str, Any],
+        info_data: Dict[str, Any],
+        ev_data: Dict[str, Any],
+    ) -> List[Dict[str, Any]]:
+        rows: List[Dict[str, Any]] = []
+        sg_meta: Dict[int, Dict[str, Any]] = {}
+        for sg in info_data.get("subGamesForMainGame") or []:
+            if isinstance(sg, dict) and sg.get("id"):
+                sg_meta[int(sg["id"])] = sg
+
+        # 1. Main Basketball Markets
+        for eg in ev_data.get("eventGroups") or []:
+            gid = eg.get("groupId")
+            evs = self._flatten_group_events(eg)
+            if gid == 101:  # Match Winner incl. OT
+                for ev in evs:
+                    if ev.get("type") == 401:
+                        self._emit_record(rows, base_meta, "basket.match_winner", "Maç Sonucu", None, "1", ev.get("cf"))
+                    elif ev.get("type") == 402:
+                        self._emit_record(rows, base_meta, "basket.match_winner", "Maç Sonucu", None, "2", ev.get("cf"))
+            elif gid == 17:  # Total Points O/U (center + closest lines)
+                centers = [e for e in evs if e.get("isCenter")]
+                chosen_lines = {e.get("parameter") for e in centers if e.get("parameter") is not None}
+                if not chosen_lines and evs:
+                    mid_ev = evs[len(evs) // 2]
+                    if mid_ev.get("parameter") is not None:
+                        chosen_lines.add(mid_ev.get("parameter"))
+                for ev in evs:
+                    p = ev.get("parameter")
+                    if p in chosen_lines and ev.get("type") in (9, 10):
+                        out_lbl = "Üst" if ev.get("type") == 9 else "Alt"
+                        self._emit_record(rows, base_meta, "basket.total_points_ou", "Toplam Sayı Alt / Üst", p, out_lbl, ev.get("cf"))
+            elif gid == 15:  # Team 1 Points O/U
+                for ev in evs:
+                    if ev.get("isCenter") and ev.get("type") in (11, 12):
+                        out_lbl = "Üst" if ev.get("type") == 11 else "Alt"
+                        self._emit_record(rows, base_meta, "basket.team1_points_ou", "Takım 1 Toplam Sayı Alt / Üst", ev.get("parameter"), out_lbl, ev.get("cf"))
+            elif gid == 62:  # Team 2 Points O/U
+                for ev in evs:
+                    if ev.get("isCenter") and ev.get("type") in (13, 14):
+                        out_lbl = "Üst" if ev.get("type") == 13 else "Alt"
+                        self._emit_record(rows, base_meta, "basket.team2_points_ou", "Takım 2 Toplam Sayı Alt / Üst", ev.get("parameter"), out_lbl, ev.get("cf"))
+            elif gid == 2:  # Handicap
+                for ev in evs:
+                    if ev.get("isCenter") and ev.get("parameter") is not None:
+                        p = ev.get("parameter")
+                        if ev.get("type") == 7:
+                            self._emit_record(rows, base_meta, "basket.team_handicap.takim_1_handikap", "Takım 1 Handikap", p, f"1 ({p})", ev.get("cf"))
+                        elif ev.get("type") == 8:
+                            self._emit_record(rows, base_meta, "basket.team_handicap.takim_2_handikap", "Takım 2 Handikap", p, f"2 ({p})", ev.get("cf"))
+            elif gid == 60:  # Race to 5 / 10 / 20 Points
+                for ev in evs:
+                    p = ev.get("parameter")
+                    if p in (5.0, 10.0, 20.0) and ev.get("type") in (2172, 2173):
+                        pts = int(p)
+                        out_lbl = "Ev Sahibi" if ev.get("type") == 2172 else "Deplasman"
+                        self._emit_record(
+                            rows, base_meta,
+                            f"basket.race.ilk_{pts}_sayiya_ulasan_takim",
+                            f"İlk {pts} Sayıya Ulaşan Takım",
+                            pts, out_lbl, ev.get("cf"),
+                            info=f"1xBet İlk {pts} Sayı yarışı."
+                        )
+
+        # 2. Basketball Quarters & Halves Sub-Games
+        for sg in ev_data.get("subGamesForMainGame") or []:
+            sg_id = int(sg.get("id") or 0)
+            meta = sg_meta.get(sg_id, {})
+            period = meta.get("period")
+            game_type_id = meta.get("gameTypeId")
+            if game_type_id:
+                continue
+            if period == 1:  # 1st Quarter
+                for eg in sg.get("eventGroups") or []:
+                    gid = eg.get("groupId")
+                    evs = self._flatten_group_events(eg)
+                    if gid == 1:
+                        for ev in evs:
+                            if ev.get("type") in (1, 3):
+                                out_lbl = "1" if ev.get("type") == 1 else "2"
+                                self._emit_record(rows, base_meta, "basket.quarters.ilk_ceyrek_sonucu", "İlk Çeyrek Sonucu", None, out_lbl, ev.get("cf"), info="1xBet 1. Çeyrek marketi.")
+                    elif gid == 17:
+                        for ev in evs:
+                            if ev.get("isCenter") and ev.get("type") in (9, 10):
+                                out_lbl = "Üst" if ev.get("type") == 9 else "Alt"
+                                self._emit_record(rows, base_meta, "basket.quarters.ilk_ceyrek_toplam_sayi", "İlk Çeyrek Toplam Sayı", ev.get("parameter"), out_lbl, ev.get("cf"))
+                    elif gid == 2:
+                        for ev in evs:
+                            if ev.get("isCenter") and ev.get("parameter") is not None and ev.get("type") in (7, 8):
+                                out_lbl = f"1 ({ev['parameter']})" if ev.get("type") == 7 else f"2 ({ev['parameter']})"
+                                self._emit_record(rows, base_meta, "basket.quarters.ilk_ceyrek_handikap", "İlk Çeyrek Handikap", ev.get("parameter"), out_lbl, ev.get("cf"))
+            elif period == 11:  # 1st Half
+                for eg in sg.get("eventGroups") or []:
+                    gid = eg.get("groupId")
+                    evs = self._flatten_group_events(eg)
+                    if gid == 1:
+                        for ev in evs:
+                            if ev.get("type") in (1, 3):
+                                out_lbl = "1" if ev.get("type") == 1 else "2"
+                                self._emit_record(rows, base_meta, "basket.main.ilk_yari_sonucu", "İlk Yarı Sonucu", None, out_lbl, ev.get("cf"))
+                    elif gid == 17:
+                        for ev in evs:
+                            if ev.get("isCenter") and ev.get("type") in (9, 10):
+                                out_lbl = "Üst" if ev.get("type") == 9 else "Alt"
+                                self._emit_record(rows, base_meta, "basket.main.ilk_yari_toplam_sayi", "İlk Yarı Toplam Sayı", ev.get("parameter"), out_lbl, ev.get("cf"))
+        return rows
+
+    def _fetch_single_game_deep(
+        self, base_url: str, gr: int, ref: int, fc: int, game: Dict[str, Any], updated_hm: str
+    ) -> List[Dict[str, Any]]:
+        gid = game["id"]
+        sport = "basketball" if game["sportId"] == 3 else "football"
+        info_url = (
+            f"{base_url}/service-api/main-line-feed/v3/gameInfo"
+            f"?country={fc}&fcountry={fc}&gameId={gid}&gr={gr}&lng=tr&ref={ref}"
+        )
+        ev_url = (
+            f"{base_url}/service-api/main-line-feed/v3/gameEvents"
+            f"?cfView=3&countEvents=1200&country={fc}&fcountry={fc}&gameId={gid}"
+            f"&gr={gr}&grMode=4&lng=tr&marketType=1&ref={ref}"
+        )
+        info_data = http_get_json(info_url, headers=self._api_headers, timeout=8.5) or {}
+        ev_data = http_get_json(ev_url, headers=self._api_headers, timeout=9.5) or {}
+        if not ev_data:
+            return []
+
+        home = (info_data.get("opponent1") or {}).get("fullName") or game["home"]
+        away = (info_data.get("opponent2") or {}).get("fullName") or game["away"]
+        league = (info_data.get("liga") or {}).get("name") or game["league"]
+        start_ts = int(info_data.get("startTs") or game["startTs"])
+        now_ts = int(time.time())
+        if start_ts < now_ts - 7200:
+            return []
+
+        kickoff_iso = datetime.fromtimestamp(start_ts, tz=timezone.utc).isoformat()
+        hours_left = round((start_ts - now_ts) / 3600.0, 1)
+        match_title = f"{home} - {away}"
+        slug = re.sub(r"[^a-z0-9]+", "-", f"{normalize_team_name(home)}-{normalize_team_name(away)}").strip("-")
+        base_meta = {
+            "matchId": f"xbet-{gid}-{slug[:40]}",
+            "fixtureNorm": build_fixture_norm(home, away),
+            "sport": sport,
+            "league": league,
+            "kickoff": kickoff_iso,
+            "startsAt": kickoff_iso,
+            "hoursLeft": hours_left,
+            "match": match_title,
+            "home": home,
+            "away": away,
+            "homeTeam": home,
+            "awayTeam": away,
+            "updatedAt": updated_hm,
+        }
+        if sport == "basketball":
+            return self._parse_basketball_game(base_meta, info_data, ev_data)
+        return self._parse_football_game(base_meta, info_data, ev_data)
+
+    def fetch_records(self) -> List[Dict[str, Any]]:
+        base_url, gr, ref, fc = self._discover_mirror()
+        fb_games = self._fetch_topgames_v3(base_url, gr, ref, fc, sport_id=1, count=self.max_football)
+        if len(fb_games) < 6:
+            ssr_fb = self._fetch_ssr_games(base_url, "football", sport_id=1)
+            seen_ids = {g["id"] for g in fb_games}
+            for g in ssr_fb:
+                if g["id"] not in seen_ids:
+                    fb_games.append(g)
+                    seen_ids.add(g["id"])
+
+        bk_games = self._fetch_topgames_v3(base_url, gr, ref, fc, sport_id=3, count=self.max_basketball)
+        if len(bk_games) < 4:
+            ssr_bk = self._fetch_ssr_games(base_url, "basketball", sport_id=3)
+            seen_bk = {g["id"] for g in bk_games}
+            for g in ssr_bk:
+                if g["id"] not in seen_bk:
+                    bk_games.append(g)
+                    seen_bk.add(g["id"])
+
+        selected = fb_games[: self.max_football] + bk_games[: self.max_basketball]
+        if not selected:
+            return []
+
+        updated_hm = datetime.now().strftime("%H:%M")
+        all_records: List[Dict[str, Any]] = []
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            futures = [
+                pool.submit(self._fetch_single_game_deep, base_url, gr, ref, fc, g, updated_hm)
+                for g in selected
+            ]
+            for fut in as_completed(futures):
+                try:
+                    rows = fut.result()
+                    if rows:
+                        all_records.extend(rows)
+                except Exception:
+                    pass
+        return all_records
+
+
+if __name__ == "__main__":
+    adapter = XBetAdapter(max_football=12, max_basketball=8)
+    records = adapter.fetch_records()
+    matches = {r["matchId"] for r in records}
+    markets = {r["marketId"] for r in records}
+    print(f"[XBetAdapter] Records: {len(records)} | Matches: {len(matches)} | Distinct Catalog Markets: {len(markets)}")
+    for sample_mid in sorted(markets)[:20]:
+        cnt = sum(1 for r in records if r["marketId"] == sample_mid)
+        print(f"  - {sample_mid}: {cnt} odds")

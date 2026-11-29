@@ -7075,3 +7075,11 @@
 .v546-wallet-notice button:hover {
   opacity: 1;
 }
+
+/* V1308: Live Catalog Match Count Badge */
+.v554-mock-market-hint.is-live {
+  background: rgba(20,83,45,.55) !important;
+  border-color: rgba(74,222,128,.55) !important;
+  color: #86efac !important;
+  font-weight: 850 !important;
+}
