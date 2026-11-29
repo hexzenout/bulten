@@ -17,6 +17,7 @@ import urllib.parse
 import urllib.request
 from abc import ABC, abstractmethod
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -109,7 +110,13 @@ def is_timestamp_expired(iso_or_ts: Any, grace_seconds: int = 0) -> bool:
             dt = dt.replace(tzinfo=timezone.utc)
         return dt.timestamp() <= (now_ts - grace_seconds)
     except Exception:
-        return True
+        try:
+            dt = parsedate_to_datetime(s)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.timestamp() <= (now_ts - grace_seconds)
+        except Exception:
+            return True
 
 
 class CatalogMarketMapper:
