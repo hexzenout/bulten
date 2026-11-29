@@ -27,6 +27,7 @@ from adapters.base import (
 from adapters.espn_sharp import EspnReferenceAdapter
 from adapters.iddaa import IddaaAdapter
 from adapters.polymarket import PolymarketAdapter
+from adapters.stake import StakeAdapter
 from adapters.xbet import XBetAdapter
 
 
@@ -60,6 +61,7 @@ class MultiSourceDataEngine:
             IddaaAdapter(mapper=self.mapper),
             EspnReferenceAdapter(mapper=self.mapper),
             PolymarketAdapter(mapper=self.mapper),
+            StakeAdapter(mapper=self.mapper),
         ]
 
     def collect_all(self) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
@@ -77,10 +79,11 @@ class MultiSourceDataEngine:
                 by_source[sid] = rows
                 counts[sid] = len(rows)
 
-        # Align matchId across 1xBet, İddaa & Pinnacle so multi-site comparisons & EV work seamlessly
+        # Align matchId across 1xBet, İddaa, Stake & Pinnacle so multi-site comparisons & EV work seamlessly
         canonical_fixtures: List[Tuple[str, str, str]] = []  # (fixtureNorm, sport, canonicalMatchId)
         sports_rows = (
             by_source.get("1xbet", [])
+            + by_source.get("stake", [])
             + by_source.get("iddaa", [])
             + by_source.get("pinnacle", [])
         )
@@ -107,7 +110,7 @@ class MultiSourceDataEngine:
             if r.get("line") is not None:
                 sharp_lines[(r["matchId"], r["marketId"])] = float(r["line"])
 
-        for r in by_source.get("1xbet", []) + by_source.get("iddaa", []):
+        for r in by_source.get("1xbet", []) + by_source.get("stake", []) + by_source.get("iddaa", []):
             ref = sharp_lookup.get((r["matchId"], r["marketId"], r["outcome"]))
             if ref and ref.get("fairProb"):
                 fp = float(ref["fairProb"])
@@ -127,11 +130,11 @@ class MultiSourceDataEngine:
                     r["signalType"] = "Barem Farkı"
 
         # Prioritize 1xBet deep/main records, Pinnacle sharp reference, cross-matched İddaa, and top upcoming İddaa
-        matched_ids = {r["matchId"] for r in by_source.get("1xbet", []) + by_source.get("pinnacle", [])}
+        matched_ids = {r["matchId"] for r in by_source.get("1xbet", []) + by_source.get("stake", []) + by_source.get("pinnacle", [])}
         iddaa_all = by_source.get("iddaa", [])
         iddaa_priority = [r for r in iddaa_all if r["matchId"] in matched_ids]
         iddaa_other = [r for r in iddaa_all if r["matchId"] not in matched_ids][:500]
-        prioritized_sports = by_source.get("1xbet", []) + by_source.get("pinnacle", []) + iddaa_priority + iddaa_other
+        prioritized_sports = by_source.get("1xbet", []) + by_source.get("stake", []) + by_source.get("pinnacle", []) + iddaa_priority + iddaa_other
 
         # Filter out any expired records across all sources and deduplicate
         clean_records: List[Dict[str, Any]] = []

@@ -7,12 +7,14 @@ from .xbet import XBetAdapter
 from .iddaa import IddaaAdapter
 from .espn_sharp import EspnReferenceAdapter
 from .polymarket import PolymarketAdapter
+from .stake import StakeAdapter
 
 ADAPTER_REGISTRY = {
     "1xbet": XBetAdapter,
     "iddaa": IddaaAdapter,
     "pinnacle": EspnReferenceAdapter,
     "polymarket": PolymarketAdapter,
+    "stake": StakeAdapter,
 }
 
 __all__ = [
@@ -23,4 +25,5 @@ __all__ = [
     "IddaaAdapter",
     "EspnReferenceAdapter",
     "PolymarketAdapter",
+    "StakeAdapter",
 ]
