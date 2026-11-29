@@ -79,14 +79,6 @@
       "group": "independent"
     },
     {
-      "id": "nesine",
-      "name": "Nesine",
-      "url": "https://www.nesine.com",
-      "type": "bookmaker",
-      "enabled": true,
-      "group": "local"
-    },
-    {
       "id": "iddaa",
       "name": "İddaa",
       "url": "https://www.iddaa.com",
