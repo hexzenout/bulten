@@ -1,12 +1,13 @@
-// Zero-key real-time Polymarket live markets endpoint (Gamma API)
+// Zero-key Real-Time Short-Term Polymarket Hunter API
+// Strictly filters out 1.00 dead odds & multi-month futures; cross-checks Live Binance & ESPN Sharp Odds
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-  res.setHeader("Cache-Control", "s-maxage=25, stale-while-revalidate=60");
+  res.setHeader("Cache-Control", "s-maxage=20, stale-while-revalidate=40");
   if (req.method === "OPTIONS") return res.status(200).end();
 
   const headers = {
-    "User-Agent": "Mozilla/5.0 (compatible; MatrikaTerminal/1.0)",
+    "User-Agent": "Mozilla/5.0 (compatible; MatrikaHunter/2.0)",
     "Accept": "application/json"
   };
 
@@ -23,63 +24,186 @@ export default async function handler(req, res) {
     return [];
   }
 
-  function classifyCategory(raw) {
-    const ev = Array.isArray(raw?.events) && raw.events[0] ? raw.events[0] : {};
-    const tagText = Array.isArray(ev?.tags)
-      ? ev.tags.map(t => (typeof t === "string" ? t : t?.label || t?.slug || "")).join(" ")
-      : "";
-    const text = [
-      raw?.category,
-      ev?.category,
-      ev?.seriesSlug,
-      tagText,
-      raw?.question,
-      raw?.slug,
-      ev?.title
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-
-    if (/\b(nba|nfl|nhl|mlb|ufc|mma|fifa|uefa|premier league|champions league|la liga|serie a|bundesliga|ligue 1|euroleague|tennis|atp|wta|f1|formula 1|boxing|super bowl|world cup|playoffs|mvp|win on 202|fc |vs\.|match|goal|score|basketball|football|soccer|baseball|hockey|cricket)\b/.test(text)) {
-      return { key: "sports", label: "Spor" };
-    }
-    if (/\b(bitcoin|btc|ethereum|eth|solana|sol|xrp|crypto|doge|dogecoin|bnb|cardano|ada|token|coinbase|binance|microstrategy|mstr|etf|stablecoin|usdt|usdc|memecoin|altcoin|defi|nft|satoshi|halving)\b/.test(text)) {
-      return { key: "crypto", label: "Kripto" };
-    }
-    if (/\b(fed|fomc|interest rate|rate cut|rate hike|cpi|inflation|gdp|recession|unemployment|payroll|treasury|s&p|sp500|nasdaq|dow jones|gold|oil|brent|stock|earnings|nvidia|nvda|apple|aapl|tesla|tsla|amazon|amzn|microsoft|msft|google|googl|meta|ipo|tariff|economy|macro|ecb|boj|dollar|dxy)\b/.test(text)) {
-      return { key: "economy", label: "Ekonomi" };
-    }
-    return { key: "news", label: "Haber" };
+  function normText(s) {
+    return String(s || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
   }
 
-  async function fetchGamma(url) {
+  function americanToFairProb(mlHome, mlAway, mlDraw = null) {
+    const toDec = v => {
+      const n = Number(v);
+      if (!Number.isFinite(n) || n === 0) return null;
+      return n > 0 ? 1 + n / 100 : 1 + 100 / Math.abs(n);
+    };
+    const dH = toDec(mlHome);
+    const dA = toDec(mlAway);
+    const dD = mlDraw != null ? toDec(mlDraw) : null;
+    if (!dH || !dA) return null;
+    const pH = 1 / dH;
+    const pA = 1 / dA;
+    const pD = dD ? 1 / dD : 0;
+    const sum = pH + pA + pD;
+    if (sum <= 0) return null;
+    return { homeProb: pH / sum, awayProb: pA / sum, drawProb: pD / sum, homeDec: Number(dH.toFixed(2)), awayDec: Number(dA.toFixed(2)) };
+  }
+
+  async function fetchJsonSafe(url, timeoutMs = 8000) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 9000);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const r = await fetch(url, { headers, signal: controller.signal });
-      if (!r.ok) return [];
-      const data = await r.json();
-      return Array.isArray(data) ? data : [];
+      if (!r.ok) return null;
+      return await r.json();
     } catch (_) {
-      return [];
+      return null;
     } finally {
       clearTimeout(timer);
     }
   }
 
+  // 1. Live Crypto Spot Prices (Binance Vision global public endpoint)
+  async function fetchCryptoPrices() {
+    const map = {};
+    const symbols = encodeURIComponent('["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT","DOGEUSDT","BNBUSDT"]');
+    const data = await fetchJsonSafe(`https://data-api.binance.vision/api/v3/ticker/24hr?symbols=${symbols}`, 5000);
+    if (Array.isArray(data)) {
+      for (const item of data) {
+        const sym = String(item?.symbol || "").replace("USDT", "");
+        const price = Number(item?.lastPrice);
+        const chg = Number(item?.priceChangePercent);
+        if (sym && Number.isFinite(price) && price > 0) {
+          map[sym] = { price, change24h: Number.isFinite(chg) ? Number(chg.toFixed(2)) : 0 };
+        }
+      }
+    }
+    return map;
+  }
+
+  // 2. Live Sharp Sports Reference Probabilities (NBA + Top Football)
+  async function fetchSharpSports() {
+    const urls = [
+      "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard",
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard",
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/scoreboard",
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/ger.1/scoreboard",
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard"
+    ];
+    const results = await Promise.all(urls.map(u => fetchJsonSafe(u, 5500)));
+    const games = [];
+    for (const d of results) {
+      for (const ev of (d?.events || [])) {
+        const comp = ev?.competitions?.[0];
+        const odds = comp?.odds?.[0];
+        if (!comp || !odds) continue;
+        const cs = comp.competitors || [];
+        const home = cs.find(c => c.homeAway === "home") || cs[0];
+        const away = cs.find(c => c.homeAway === "away") || cs[1];
+        const hName = home?.team?.displayName || "";
+        const aName = away?.team?.displayName || "";
+        const hShort = home?.team?.shortDisplayName || home?.team?.name || "";
+        const aShort = away?.team?.shortDisplayName || away?.team?.name || "";
+        const fair = americanToFairProb(
+          odds?.homeTeamOdds?.moneyLine,
+          odds?.awayTeamOdds?.moneyLine,
+          odds?.drawOdds?.moneyLine
+        );
+        if (hName && aName && fair) {
+          games.push({
+            hNorm: normText(hName),
+            aNorm: normText(aName),
+            hShort: normText(hShort),
+            aShort: normText(aShort),
+            hName,
+            aName,
+            ...fair
+          });
+        }
+      }
+    }
+    return games;
+  }
+
+  // Long-term futures & unwanted sports filter
+  function isGarbageOrUnwantedSport(raw) {
+    const ev = Array.isArray(raw?.events) && raw.events[0] ? raw.events[0] : {};
+    const q = String(raw?.question || raw?.title || "").toLowerCase();
+    const full = `${q} ${ev?.title || ""} ${raw?.slug || ""}`.toLowerCase();
+
+    // Block multi-month season/tournament outright winners & awards
+    if (/\b(2026-27|2027|2028|championship\?|win the 2026|win the 2027|nba finals|super bowl|world series|stanley cup|ballon d'or|mvp|rookie of the year|cy young|heisman|playoffs\?|relegated|top 4|qualify for)\b/.test(full)) {
+      return true;
+    }
+    // Block NFL, MLB, NHL, Cricket, Golf, Tennis Challengers so sports stays clean Football/Basketball/UFC
+    if (/\b(nfl|mlb|nhl|cricket|ipl|pga|golf|nascar|indycar|browns|raiders|cowboys|patriots|chiefs|eagles|packers|steelers|ravens|49ers|jets|giants|bears|lions|vikings|falcons|saints|buccaneers|panthers|cardinals|rams|seahawks|broncos|chargers|texans|colts|jaguars|titans|bills|dolphins|bengals|commanders|yankees|dodgers|red sox|mets|cubs|astros|braves|phillies|padres)\b/.test(full)) {
+      return true;
+    }
+    return false;
+  }
+
+  function classifyCategory(raw) {
+    const ev = Array.isArray(raw?.events) && raw.events[0] ? raw.events[0] : {};
+    const tagText = Array.isArray(ev?.tags)
+      ? ev.tags.map(t => (typeof t === "string" ? t : t?.label || t?.slug || "")).join(" ")
+      : "";
+    const text = [raw?.category, ev?.category, ev?.seriesSlug, tagText, raw?.question, raw?.slug, ev?.title]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+
+    if (/\b(bitcoin|btc|ethereum|eth|solana|sol|xrp|crypto|doge|dogecoin|bnb|cardano|ada|token|coinbase|binance|microstrategy|mstr|etf|stablecoin|memecoin|altcoin|defi|up or down)\b/.test(text)) {
+      return { key: "crypto", label: "Kripto" };
+    }
+    if (/\b(nba|ufc|mma|fifa|uefa|premier league|champions league|europa league|la liga|serie a|bundesliga|ligue 1|super lig|euroleague|fc |vs\.| vs |lakers|celtics|warriors|bucks|nuggets|knicks|suns|mavericks|clippers|heat|76ers|thunder|timberwolves|cavaliers|magic|pacers|rockets|spurs|grizzlies|kings|hawks|bulls|raptors|nets|hornets|pistons|wizards|blazers|jazz|pelicans|real madrid|barcelona|arsenal|liverpool|manchester|chelsea|tottenham|bayern|dortmund|inter|milan|juventus|napoli|psg|galatasaray|fenerbahce|besiktas|goal|both teams to score|o\/u)\b/.test(text)) {
+      return { key: "sports", label: "Spor" };
+    }
+    if (/\b(fed|fomc|interest rate|rate cut|rate hike|cpi|inflation|gdp|recession|unemployment|payroll|treasury|s&p|sp500|nasdaq|dow|gold|oil|brent|stock|earnings|nvidia|nvda|apple|tesla|tsla|tariff|economy|macro|ecb|dollar)\b/.test(text)) {
+      return { key: "economy", label: "Ekonomi" };
+    }
+    return { key: "news", label: "Gündem" };
+  }
+
+  function detectCryptoAsset(text) {
+    const low = String(text || "").toLowerCase();
+    if (/\b(bitcoin|btc)\b/.test(low)) return "BTC";
+    if (/\b(ethereum|eth)\b/.test(low)) return "ETH";
+    if (/\b(solana|sol)\b/.test(low)) return "SOL";
+    if (/\b(xrp|ripple)\b/.test(low)) return "XRP";
+    if (/\b(doge|dogecoin)\b/.test(low)) return "DOGE";
+    if (/\b(bnb)\b/.test(low)) return "BNB";
+    return null;
+  }
+
   try {
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
-    const volumeUrl = "https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=65&order=volume24hr&ascending=false";
-    const closingUrl = `https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=45&order=endDate&ascending=true&end_date_min=${encodeURIComponent(nowIso)}`;
+    const max72hIso = new Date(nowMs + 72 * 3600 * 1000).toISOString();
+    const max24hIso = new Date(nowMs + 24 * 3600 * 1000).toISOString();
 
-    const [byVolume, byClosing] = await Promise.all([
-      fetchGamma(volumeUrl),
-      fetchGamma(closingUrl)
+    // Fetch strictly short-term closing markets (<24h and <72h) + top active short markets + Binance + ESPN Sharp
+    const url24h = `https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=100&order=volume24hr&ascending=false&end_date_min=${encodeURIComponent(nowIso)}&end_date_max=${encodeURIComponent(max24hIso)}`;
+    const url72h = `https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=100&order=volume24hr&ascending=false&end_date_min=${encodeURIComponent(nowIso)}&end_date_max=${encodeURIComponent(max72hIso)}`;
+    const urlClosingSoon = `https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=80&order=endDate&ascending=true&end_date_min=${encodeURIComponent(nowIso)}&end_date_max=${encodeURIComponent(max72hIso)}`;
+
+    const [m24, m72, mSoon, cryptoPrices, sharpGames] = await Promise.all([
+      fetchJsonSafe(url24h, 8500),
+      fetchJsonSafe(url72h, 8500),
+      fetchJsonSafe(urlClosingSoon, 8500),
+      fetchCryptoPrices(),
+      fetchSharpSports()
     ]);
 
-    const merged = [...byVolume, ...byClosing];
+    const merged = [
+      ...(Array.isArray(m24) ? m24 : []),
+      ...(Array.isArray(mSoon) ? mSoon : []),
+      ...(Array.isArray(m72) ? m72 : [])
+    ];
+
     const seen = new Set();
     const markets = [];
 
@@ -88,25 +212,33 @@ export default async function handler(req, res) {
       if (!id || seen.has(id)) continue;
       seen.add(id);
 
+      if (isGarbageOrUnwantedSport(raw)) continue;
+
+      const endDate = raw?.endDate || raw?.endDateIso || raw?.events?.[0]?.endDate || null;
+      const endMs = endDate ? Date.parse(endDate) : NaN;
+      if (!Number.isFinite(endMs)) continue;
+      const hoursLeft = (endMs - nowMs) / 36e5;
+      // STRICT SHORT-TERM WINDOW: at least 3 minutes left, MAX 72 hours! Never 183 days!
+      if (hoursLeft < 0.05 || hoursLeft > 72) continue;
+
       const outcomes = safeParseArray(raw?.outcomes);
       const prices = safeParseArray(raw?.outcomePrices).map(Number);
       if (prices.length < 2 || !Number.isFinite(prices[0]) || !Number.isFinite(prices[1])) continue;
 
-      const yesPrice = Math.max(0.001, Math.min(0.999, prices[0]));
-      const noPrice = Math.max(0.001, Math.min(0.999, prices[1]));
-      if (yesPrice <= 0.005 && noPrice <= 0.005) continue;
+      const p0 = prices[0];
+      const p1 = prices[1];
+
+      // STRICT PLAYABLE ODDS FILTER: Reject dead/settled 99¢/100¢ (1.00x) markets!
+      // Both sides must have real uncertainty (price between 0.10 and 0.90 -> odds 1.11x to 10.0x)
+      if (p0 > 0.90 || p0 < 0.10 || p1 > 0.90 || p1 < 0.10) continue;
 
       const liquidity = Number(raw?.liquidityNum ?? raw?.liquidity ?? 0);
       const volume24h = Number(raw?.volume24hr ?? raw?.volume24hrClob ?? 0);
-      const volumeTotal = Number(raw?.volumeNum ?? raw?.volume ?? 0);
-      if (liquidity < 500 && volume24h < 1000) continue;
-
-      const endDate = raw?.endDate || raw?.endDateIso || raw?.events?.[0]?.endDate || null;
-      const endMs = endDate ? Date.parse(endDate) : NaN;
-      const hoursLeft = Number.isFinite(endMs) ? (endMs - nowMs) / 36e5 : null;
-      if (hoursLeft != null && hoursLeft <= 0) continue;
+      if (liquidity < 1500 && volume24h < 2500) continue;
 
       const cat = classifyCategory(raw);
+      const question = String(raw?.question || raw?.title || "Polymarket");
+      const qNorm = normText(question);
       const oneDayChange = Number(raw?.oneDayPriceChange ?? 0);
       const oneDayChangePct = Number.isFinite(oneDayChange) ? Number((oneDayChange * 100).toFixed(1)) : 0;
 
@@ -116,36 +248,110 @@ export default async function handler(req, res) {
         ? Number(((bestAsk - bestBid) * 100).toFixed(1))
         : null;
 
-      const favIsYes = yesPrice >= noPrice;
-      const favPrice = favIsYes ? yesPrice : noPrice;
-      const favLabel = String((favIsYes ? outcomes[0] : outcomes[1]) || (favIsYes ? "YES" : "NO"));
-      const impliedOdd = Number((1 / favPrice).toFixed(2));
-
-      let signalLabel = "";
+      // Default pick: side with stronger probability in sweet spot (0.45..0.86 -> odds 1.16..2.22)
+      let pickIdx = p0 >= p1 ? 0 : 1;
+      let pickPrice = pickIdx === 0 ? p0 : p1;
+      let pickLabel = String(outcomes[pickIdx] || (pickIdx === 0 ? "EVET" : "HAYIR"));
+      let signalLabel = hoursLeft <= 3 ? "Ultra Kısa Vade" : hoursLeft <= 12 ? "Bugün Kapanıyor" : "Kısa Vade";
       let edgePct = 0;
       let info = "";
+      let referenceProb = null;
 
-      if (hoursLeft != null && hoursLeft <= 48 && favPrice >= 0.84 && favPrice <= 0.97 && liquidity >= 8000) {
-        const netYield = ((1 - favPrice) / favPrice) * 100;
-        signalLabel = "Kısa Vade Kapanış";
-        edgePct = Number(netYield.toFixed(1));
-        info = `Kapanışa ${hoursLeft < 1 ? Math.max(1, Math.round(hoursLeft * 60)) + " dk" : hoursLeft.toFixed(1) + " saat"} kaldı · Net getiri potansiyeli +%${netYield.toFixed(1)}.`;
-      } else if (Math.abs(oneDayChangePct) >= 6 && liquidity >= 5000) {
-        signalLabel = oneDayChangePct > 0 ? "Sert Yükseliş" : "Sert Düşüş";
-        edgePct = Number(Math.abs(oneDayChangePct).toFixed(1));
-        info = `Son 24 saatte ${oneDayChangePct > 0 ? "+" : ""}${oneDayChangePct.toFixed(1)}¢ fiyat hareketi yakalandı.`;
-      } else if (volume24h >= 200000) {
-        signalLabel = "Yüksek Hacim";
-        edgePct = Number(Math.min(12, Math.abs(oneDayChangePct) + (spread != null && spread <= 2 ? 3 : 1)).toFixed(1));
-        info = `24 saatlik yüksek hacim ve güçlü piyasa derinliği.`;
+      // CROSS-CHECK 1: Sharp Sportsbook vs Polymarket Price!
+      if (cat.key === "sports" && sharpGames.length) {
+        for (const g of sharpGames) {
+          const matchHome = g.hShort && g.hShort.length >= 4 && qNorm.includes(g.hShort);
+          const matchAway = g.aShort && g.aShort.length >= 4 && qNorm.includes(g.aShort);
+          if (matchHome || matchAway) {
+            const out0Norm = normText(outcomes[0] || "");
+            const out1Norm = normText(outcomes[1] || "");
+            let fair0 = null;
+            if (g.hShort && out0Norm.includes(g.hShort)) fair0 = g.homeProb;
+            else if (g.aShort && out0Norm.includes(g.aShort)) fair0 = g.awayProb;
+            else if (matchHome && !matchAway && out0Norm === "yes") fair0 = g.homeProb;
+            else if (matchAway && !matchHome && out0Norm === "yes") fair0 = g.awayProb;
+
+            if (fair0 != null) {
+              const fair1 = 1 - fair0;
+              const ev0 = ((fair0 - p0) / p0) * 100;
+              const ev1 = ((fair1 - p1) / p1) * 100;
+              if (ev0 >= ev1 && ev0 > 1.5 && p0 >= 0.18 && p0 <= 0.88) {
+                pickIdx = 0;
+                pickPrice = p0;
+                pickLabel = String(outcomes[0] || "YES");
+                referenceProb = Number(fair0.toFixed(3));
+                edgePct = Number(ev0.toFixed(1));
+                signalLabel = "Keskin Oran Farkı";
+                info = `Keskin bahis ihtimali %${(fair0 * 100).toFixed(0)} (Oran ${(1 / fair0).toFixed(2)}), Polymarket'te ${(p0 * 100).toFixed(0)}¢ → +%${edgePct} fiyat avantajı!`;
+              } else if (ev1 > 1.5 && p1 >= 0.18 && p1 <= 0.88) {
+                pickIdx = 1;
+                pickPrice = p1;
+                pickLabel = String(outcomes[1] || "NO");
+                referenceProb = Number(fair1.toFixed(3));
+                edgePct = Number(ev1.toFixed(1));
+                signalLabel = "Keskin Oran Farkı";
+                info = `Keskin bahis ihtimali %${(fair1 * 100).toFixed(0)} (Oran ${(1 / fair1).toFixed(2)}), Polymarket'te ${(p1 * 100).toFixed(0)}¢ → +%${edgePct} fiyat avantajı!`;
+              }
+              break;
+            }
+          }
+        }
       }
 
-      const liqScore = Math.min(28, Math.log10(Math.max(10, liquidity)) * 4.5);
-      const volScore = Math.min(26, Math.log10(Math.max(10, volume24h || volumeTotal)) * 4.0);
-      const shortScore = hoursLeft != null && hoursLeft <= 48 ? Math.max(4, 22 - hoursLeft * 0.35) : 4;
-      const moveScore = Math.min(18, Math.abs(oneDayChangePct) * 1.4);
-      const spreadBonus = spread != null && spread <= 2 ? 6 : 2;
-      const score = Math.round(Math.min(99, Math.max(45, liqScore + volScore + shortScore + moveScore + spreadBonus)));
+      // CROSS-CHECK 2: Live Binance Crypto Price Context + Momentum
+      const coin = cat.key === "crypto" ? detectCryptoAsset(question) : null;
+      const coinSpot = coin && cryptoPrices[coin] ? cryptoPrices[coin] : null;
+      if (coinSpot && !info) {
+        // Parse target strike if present (e.g. $95,000 or $3,200)
+        const strikeMatch = question.match(/\$([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?)/);
+        const strike = strikeMatch ? Number(strikeMatch[1].replace(/,/g, "")) : null;
+        if (strike && strike > 0) {
+          const diffPct = ((coinSpot.price - strike) / strike) * 100;
+          const isAboveQ = /\b(above|over|reach|hit|higher)\b/i.test(question);
+          if (isAboveQ && diffPct > 0.6 && p0 < 0.86) {
+            pickIdx = 0;
+            pickPrice = p0;
+            pickLabel = String(outcomes[0] || "YES");
+            edgePct = Number(Math.min(18, Math.max(4, diffPct * 2.8 + (1 - p0) * 12)).toFixed(1));
+            signalLabel = "Kripto Fiyat Avantajı";
+            info = `Anlık ${coin}: $${coinSpot.price.toLocaleString("en-US")} (Hedef $${strike.toLocaleString("en-US")} üstünde +%${diffPct.toFixed(1)}) · Kontrat hâlâ ${(p0 * 100).toFixed(0)}¢!`;
+          } else if (isAboveQ && diffPct < -0.6 && p1 < 0.86) {
+            pickIdx = 1;
+            pickPrice = p1;
+            pickLabel = String(outcomes[1] || "NO");
+            edgePct = Number(Math.min(18, Math.max(4, Math.abs(diffPct) * 2.4 + (1 - p1) * 10)).toFixed(1));
+            signalLabel = "Kripto Fiyat Avantajı";
+            info = `Anlık ${coin}: $${coinSpot.price.toLocaleString("en-US")} (Hedef $${strike.toLocaleString("en-US")} altında %${diffPct.toFixed(1)}) · HAYIR tarafı ${(p1 * 100).toFixed(0)}¢!`;
+          } else {
+            info = `Anlık ${coin}: $${coinSpot.price.toLocaleString("en-US")} (24s ${coinSpot.change24h >= 0 ? "+" : ""}%${coinSpot.change24h}) · Hızlı al-sat kontratı.`;
+          }
+        } else {
+          info = `Anlık ${coin}: $${coinSpot.price.toLocaleString("en-US")} (24s ${coinSpot.change24h >= 0 ? "+" : ""}%${coinSpot.change24h}).`;
+        }
+      }
+
+      // Momentum / Closing Soon High-Prob Sweet Spot (72¢..88¢ -> 1.14x..1.39x closing in <=24h)
+      if (!edgePct) {
+        if (hoursLeft <= 24 && pickPrice >= 0.72 && pickPrice <= 0.88 && liquidity >= 8000) {
+          const netYield = ((1 - pickPrice) / pickPrice) * 100;
+          edgePct = Number(Math.min(19, netYield * 0.45).toFixed(1));
+          signalLabel = hoursLeft <= 4 ? "Saatlik Kapanış Fırsatı" : "Günlük Kapanış Fırsatı";
+          if (!info) info = `Kapanış çok yakın · ${(pickPrice * 100).toFixed(0)}¢ fiyattan kapanışta $1.00 ödeme (Potansiyel +%${netYield.toFixed(0)} getiri).`;
+        } else if (Math.abs(oneDayChangePct) >= 7 && liquidity >= 5000) {
+          edgePct = Number(Math.min(15, Math.abs(oneDayChangePct) * 0.7).toFixed(1));
+          signalLabel = oneDayChangePct > 0 ? "Sert Alım Dalga" : "Sert Düşüş Tepkisi";
+          if (!info) info = `Son 24 saatte ${oneDayChangePct > 0 ? "+" : ""}${oneDayChangePct.toFixed(1)}¢ sert fiyat kayması.`;
+        }
+      }
+
+      const impliedOdd = Number((1 / pickPrice).toFixed(2));
+      if (impliedOdd < 1.12 || impliedOdd > 5.5) continue;
+
+      const urgencyBoost = hoursLeft <= 3 ? 24 : hoursLeft <= 12 ? 18 : hoursLeft <= 24 ? 12 : 5;
+      const edgeBoost = Math.min(30, edgePct * 2.2);
+      const liqScore = Math.min(22, Math.log10(Math.max(100, liquidity)) * 4);
+      const volScore = Math.min(20, Math.log10(Math.max(100, volume24h + 100)) * 3.5);
+      const score = Math.round(Math.min(99, Math.max(55, urgencyBoost + edgeBoost + liqScore + volScore)));
 
       const eventSlug = raw?.events?.[0]?.slug || "";
       const slug = raw?.slug || "";
@@ -159,48 +365,54 @@ export default async function handler(req, res) {
         id,
         slug,
         url,
-        question: String(raw?.question || raw?.title || "Polymarket"),
+        question,
         category: cat.key,
         eventType: cat.label,
         league: cat.label,
-        outcome: favLabel,
-        yesLabel: String(outcomes[0] || "YES"),
-        noLabel: String(outcomes[1] || "NO"),
-        yesPrice: Number(yesPrice.toFixed(4)),
-        noPrice: Number(noPrice.toFixed(4)),
+        outcome: `AL: ${pickLabel} (${Math.round(pickPrice * 100)}¢)`,
+        rawOutcome: pickLabel,
+        pickPrice: Number(pickPrice.toFixed(3)),
+        yesLabel: String(outcomes[0] || "EVET"),
+        noLabel: String(outcomes[1] || "HAYIR"),
+        yesPrice: Number(p0.toFixed(3)),
+        noPrice: Number(p1.toFixed(3)),
         current: impliedOdd,
-        opening: Number((1 / Math.max(0.01, Math.min(0.99, favPrice - (favIsYes ? oneDayChange : -oneDayChange)))).toFixed(2)),
+        opening: impliedOdd,
+        referenceProb,
         oneDayChangePct,
         spreadCents: spread,
         liquidity: Math.round(liquidity),
         volume24h: Math.round(volume24h),
-        volumeTotal: Math.round(volumeTotal),
         expiresAt: endDate,
-        hoursLeft: hoursLeft != null ? Number(hoursLeft.toFixed(2)) : null,
+        hoursLeft: Number(hoursLeft.toFixed(2)),
         edgePct,
         score,
         signalLabel,
-        info,
+        coin,
+        coinPrice: coinSpot?.price || null,
+        info: info || `Kapanışa ${hoursLeft < 1 ? Math.round(hoursLeft * 60) + " dk" : hoursLeft.toFixed(1) + " saat"} · Oran ${impliedOdd.toFixed(2)}`,
         bookmaker: "polymarket",
         sourceType: "prediction_market",
         dataMode: "live"
       });
     }
 
-    markets.sort((a, b) => b.score - a.score || b.volume24h - a.volume24h);
+    // Prioritize real edge + ultra-short closing + liquidity
+    markets.sort((a, b) => (b.edgePct * 3 + b.score) - (a.edgePct * 3 + a.score));
 
     return res.status(200).json({
       ok: true,
       ts: nowMs,
-      source: "polymarket_live",
+      source: "polymarket_hunter_v2",
+      cryptoPrices,
       count: markets.length,
-      markets: markets.slice(0, 80)
+      markets: markets.slice(0, 60)
     });
   } catch (err) {
     return res.status(500).json({
       ok: false,
       ts: Date.now(),
-      source: "polymarket_live",
+      source: "polymarket_hunter_v2",
       error: String(err?.message || err),
       count: 0,
       markets: []
