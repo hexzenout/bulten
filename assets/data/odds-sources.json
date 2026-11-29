@@ -135,9 +135,9 @@
       "group": "independent"
     },
     {
-      "id": "cloudbet",
-      "name": "Cloudbet",
-      "url": "https://www.cloudbet.com/en/sports",
+      "id": "roobet",
+      "name": "Roobet",
+      "url": "https://roobet.com/sports",
       "type": "bookmaker",
       "enabled": true,
       "group": "independent"
