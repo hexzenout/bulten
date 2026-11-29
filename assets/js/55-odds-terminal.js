@@ -140,6 +140,7 @@
   let polyClobClientCache = null;
   let polyClobClientCacheKey = "";
   let pendingAccountsReqPromise = null;
+  let activeWalletWaitCancel = null;
   let walletMsgClearTimer = null;
   let ethEventsBound = false;
 
@@ -255,6 +256,7 @@
   }
 
   function waitForPendingWalletCondition(checkFn, pendingMsg, timeoutMs = 90000) {
+    if (activeWalletWaitCancel) activeWalletWaitCancel();
     setWalletFeedback(pendingMsg, "warn");
     render();
     return new Promise((resolve, reject) => {
@@ -264,15 +266,22 @@
           const res = await checkFn();
           if (res) {
             clearInterval(timer);
+            activeWalletWaitCancel = null;
             resolve(res);
             return;
           }
           if (Date.now() - started >= timeoutMs) {
             clearInterval(timer);
+            activeWalletWaitCancel = null;
             reject(new Error("Cüzdan onayı zaman aşımına uğradı. Sağ üstteki cüzdan simgesinden kilidi açıp tekrar deneyin."));
           }
         } catch (_) {}
       }, 1200);
+      activeWalletWaitCancel = () => {
+        clearInterval(timer);
+        activeWalletWaitCancel = null;
+        reject(new Error("Bekleme kapatıldı."));
+      };
     });
   }
 
@@ -358,6 +367,21 @@
     }
   }
 
+  async function disconnectPolyWallet() {
+    const eth = getEthProvider();
+    if (eth && typeof eth.request === "function") {
+      try {
+        await eth.request({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] });
+      } catch (_) {}
+    }
+    state.wallet.connected = false;
+    state.wallet.address = "";
+    state.wallet.busy = false;
+    polyClobClientCache = null;
+    setWalletFeedback("Cüzdan bağlantısı kesildi.", "info");
+    render();
+  }
+
   async function connectPolyWallet({ deriveCreds = false } = {}) {
     const eth = getEthProvider();
     if (!eth) {
@@ -366,7 +390,7 @@
       return null;
     }
     state.wallet.busy = true;
-    setWalletFeedback("Cüzdan bağlantısı kontrol ediliyor (açılmazsa sağ üstteki cüzdan simgesine tıklayın)...", "info");
+    setWalletFeedback("Cüzdan bağlantısı bekleniyor...", "info");
     render();
     try {
       const accs = await requestWalletAccounts(eth);
@@ -375,6 +399,14 @@
         state.wallet.connected = true;
         state.wallet.address = selectedAddr;
       }
+
+      if (!deriveCreds) {
+        state.wallet.busy = false;
+        setWalletFeedback(`✅ Cüzdan başarıyla bağlandı (${selectedAddr.slice(0, 6)}...${selectedAddr.slice(-4)})`, "ok");
+        render();
+        return null;
+      }
+
       await ensurePolygonNetwork(eth);
       const { ethers, ClobClient } = await loadPolyBrowserSdk();
       const provider = new ethers.providers.Web3Provider(eth, "any");
@@ -382,13 +414,6 @@
       const address = await signer.getAddress();
       state.wallet.connected = true;
       state.wallet.address = address;
-
-      if (!deriveCreds) {
-        state.wallet.busy = false;
-        setWalletFeedback(`✅ Cüzdan başarıyla bağlandı (${address.slice(0, 6)}...${address.slice(-4)} · Polygon Ağı hazır)`, "ok");
-        render();
-        return null;
-      }
 
       const proxy = String(state.wallet.proxyAddress || "").trim();
       const hasValidProxy = /^0x[a-fA-F0-9]{40}$/.test(proxy);
@@ -430,6 +455,11 @@
       return authedClient;
     } catch (err) {
       state.wallet.busy = false;
+      if (String(err?.message || "") === "Bekleme kapatıldı.") {
+        state.wallet.statusMsg = "";
+        render();
+        return null;
+      }
       const friendly = formatFriendlyWalletError(err);
       setWalletFeedback(friendly, isPendingWalletError(err) ? "warn" : "err");
       render();
@@ -7366,6 +7396,8 @@
 
     if (e.target.closest("[data-wallet-msg-close]")) {
       e.preventDefault();
+      if (activeWalletWaitCancel) activeWalletWaitCancel();
+      state.wallet.busy = false;
       state.wallet.statusMsg = "";
       render();
       return;
@@ -7373,7 +7405,18 @@
 
     if (e.target.closest('[data-odds-action="connect-wallet"]')) {
       e.preventDefault();
-      if (!state.wallet.busy) connectPolyWallet({ deriveCreds: false });
+      if (state.wallet.busy) {
+        if (activeWalletWaitCancel) activeWalletWaitCancel();
+        state.wallet.busy = false;
+        state.wallet.statusMsg = "";
+        render();
+        return;
+      }
+      if (state.wallet.connected) {
+        disconnectPolyWallet();
+        return;
+      }
+      connectPolyWallet({ deriveCreds: false });
       return;
     }
 
