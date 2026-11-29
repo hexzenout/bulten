@@ -159,7 +159,7 @@ export default async function handler(req, res) {
     if (/\b(bitcoin|btc|ethereum|eth|solana|sol|xrp|crypto|doge|dogecoin|bnb|cardano|ada|token|coinbase|binance|microstrategy|mstr|etf|stablecoin|memecoin|altcoin|defi|up or down)\b/.test(text)) {
       return { key: "crypto", label: "Kripto" };
     }
-    if (/\b(nba|ufc|mma|fifa|uefa|premier league|champions league|europa league|la liga|serie a|bundesliga|ligue 1|super lig|euroleague|fc |vs\.| vs |lakers|celtics|warriors|bucks|nuggets|knicks|suns|mavericks|clippers|heat|76ers|thunder|timberwolves|cavaliers|magic|pacers|rockets|spurs|grizzlies|kings|hawks|bulls|raptors|nets|hornets|pistons|wizards|blazers|jazz|pelicans|real madrid|barcelona|arsenal|liverpool|manchester|chelsea|tottenham|bayern|dortmund|inter|milan|juventus|napoli|psg|galatasaray|fenerbahce|besiktas|goal|both teams to score|o\/u)\b/.test(text)) {
+    if (/\b(nba|ufc|mma|fifa|uefa|premier league|champions league|europa league|la liga|serie a|bundesliga|ligue 1|super lig|euroleague|counter-strike|cs2|valorant|dota|lol|esports|fc |fk |afc |vs\.| vs |win on 202|end in a draw|lakers|celtics|warriors|bucks|nuggets|knicks|suns|mavericks|clippers|heat|76ers|thunder|timberwolves|cavaliers|magic|pacers|rockets|spurs|grizzlies|kings|hawks|bulls|raptors|nets|hornets|pistons|wizards|blazers|jazz|pelicans|real madrid|barcelona|arsenal|liverpool|manchester|chelsea|tottenham|bayern|dortmund|inter|milan|juventus|napoli|psg|galatasaray|fenerbahce|besiktas|goal|both teams to score|o\/u)\b/.test(text)) {
       return { key: "sports", label: "Spor" };
     }
     if (/\b(fed|fomc|interest rate|rate cut|rate hike|cpi|inflation|gdp|recession|unemployment|payroll|treasury|s&p|sp500|nasdaq|dow|gold|oil|brent|stock|earnings|nvidia|nvda|apple|tesla|tsla|tariff|economy|macro|ecb|dollar)\b/.test(text)) {
@@ -177,6 +177,114 @@ export default async function handler(req, res) {
     if (/\b(doge|dogecoin)\b/.test(low)) return "DOGE";
     if (/\b(bnb)\b/.test(low)) return "BNB";
     return null;
+  }
+
+  function fmtTrDateTime(isoStr) {
+    if (!isoStr) return "";
+    const d = new Date(isoStr);
+    if (!Number.isFinite(d.getTime())) return "";
+    try {
+      const nowTr = new Date().toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" });
+      const dTr = d.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" });
+      const hm = d.toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
+      if (dTr === nowTr) return `Bugün ${hm}`;
+      const tmr = new Date(Date.now() + 86400000).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" });
+      if (dTr === tmr) return `Yarın ${hm}`;
+      const dm = d.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul", day: "2-digit", month: "2-digit" });
+      return `${dm} ${hm}`;
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function buildTurkishExplanation(raw, question, catKey, outcomes, coin) {
+    const q = String(question || "").trim();
+    const low = q.toLowerCase();
+    const out0 = String(outcomes[0] || "EVET");
+    const out1 = String(outcomes[1] || "HAYIR");
+    const coinName = coin || "Kripto";
+
+    const endIso = raw?.endDate || raw?.endDateIso || raw?.events?.[0]?.endDate || null;
+    const gameStartIso = raw?.gameStartTime || raw?.eventStartTime || raw?.events?.[0]?.startTime || null;
+    const endTr = fmtTrDateTime(endIso);
+    const startTr = fmtTrDateTime(gameStartIso);
+
+    let trDesc = "";
+    let trSchedule = "";
+
+    // 1. Crypto Up or Down (15m / 1h / 4h candles)
+    if (/up or down/i.test(q)) {
+      const is15m = /(\d{1,2}:\d{2})\s*(am|pm)?\s*-\s*(\d{1,2}:\d{2})/i.test(q);
+      const endMs = endIso ? Date.parse(endIso) : NaN;
+      const winStartTr = is15m && Number.isFinite(endMs) ? fmtTrDateTime(new Date(endMs - 15 * 60000).toISOString()) : startTr;
+      trDesc = `${coinName} ${is15m ? "15 dakikalık" : "kısa vadeli"} yön tahmini: Süre sonundaki kapanış fiyatı başlangıç fiyatından yüksekse "${out0}" (Yukarı), düşükse "${out1}" (Aşağı) kazanır.`;
+      trSchedule = winStartTr && endTr
+        ? `Başlangıç: ${winStartTr} · Sonuçlanma: ${endTr} (TSİ)`
+        : endTr ? `Sonuçlanma: ${endTr} (TSİ)` : "";
+      return { trDesc, trSchedule };
+    }
+
+    // 2. Crypto price target (above / reach / dip)
+    const strikeMatch = q.match(/\$([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?)/);
+    if (catKey === "crypto" && strikeMatch) {
+      const target = "$" + strikeMatch[1];
+      if (/\b(dip|drop|fall|below|under)\b/i.test(low)) {
+        trDesc = `${coinName} fiyatı süre bitmeden ${target} seviyesine veya altına inerse EVET, hiç inmezse süre sonunda HAYIR kazanır.`;
+      } else if (/\b(reach|hit|touch)\b/i.test(low)) {
+        trDesc = `${coinName} fiyatı süre bitmeden ${target} seviyesine ulaşırsa anında EVET, ulaşamazsa süre sonunda HAYIR kazanır.`;
+      } else {
+        trDesc = `${coinName} fiyatı kapanış anında ${target} seviyesinin üzerindeyse EVET, altındaysa HAYIR kazanır.`;
+      }
+      trSchedule = endTr ? `Sonuçlanma: ${endTr} (TSİ)` : "";
+      return { trDesc, trSchedule };
+    }
+
+    // 3. Sports: "Will [Team] win on YYYY-MM-DD?"
+    const winMatch = q.match(/^Will\s+(.+?)\s+win\b/i);
+    if (catKey === "sports" && winMatch) {
+      const team = winMatch[1].trim();
+      trDesc = `${team} bu maçı kazanırsa EVET, berabere biter veya kaybederse HAYIR kazanır.`;
+      trSchedule = startTr
+        ? `Maç Başlangıcı: ${startTr} · Sonuçlanma: Maç bitimi`
+        : endTr ? `Sonuçlanma: ${endTr} (TSİ)` : "";
+      return { trDesc, trSchedule };
+    }
+
+    // 4. Sports: "... end in a draw?"
+    if (/end in a draw/i.test(low)) {
+      const teams = q.replace(/^Will\s+/i, "").replace(/\s+end in a draw\??$/i, "").trim();
+      trDesc = `${teams} maçı berabere biterse EVET, herhangi bir takım kazanırsa HAYIR kazanır.`;
+      trSchedule = startTr
+        ? `Maç Başlangıcı: ${startTr} · Sonuçlanma: Maç bitimi`
+        : endTr ? `Sonuçlanma: ${endTr} (TSİ)` : "";
+      return { trDesc, trSchedule };
+    }
+
+    // 5. Sports: Spread / Over-Under / Team A vs Team B
+    if (catKey === "sports") {
+      if (/^spread:/i.test(low)) {
+        trDesc = `Handikap tahmini: Seçtiğiniz takım belirtilen sayı farkını korur veya aşarsa kazanır.`;
+      } else if (/\bo\/u\b|over\/under|total/i.test(low)) {
+        trDesc = `Toplam sayı/gol Alt-Üst tahmini: Maçtaki toplam skor baremi aşarsa Üst, altında kalırsa Alt kazanır.`;
+      } else if (/\bvs\.?\b/i.test(low)) {
+        trDesc = `${out0} ile ${out1} karşılaşmasında maçı kazanan taraf doğrudan kazanır.`;
+      } else {
+        trDesc = `Spor karşılaşması tahmini; müsabaka tamamlandığında resmi sonuca göre otomatik sonuçlanır.`;
+      }
+      trSchedule = startTr
+        ? `Başlangıç: ${startTr} · Sonuçlanma: Maç bitimi${endTr ? " (~" + endTr + ")" : ""}`
+        : endTr ? `Tahmini Sonuçlanma: ${endTr} (TSİ)` : "";
+      return { trDesc, trSchedule };
+    }
+
+    // 6. Economy & General News
+    if (catKey === "economy") {
+      trDesc = `Ekonomi/piyasa beklenti kontratı: Belirtilen resmi veri veya karar gerçekleşirse "${out0}", gerçekleşmezse "${out1}" kazanır.`;
+    } else {
+      trDesc = `Gündem tahmin kontratı: Başlıktaki koşul resmi olarak doğrulanırsa "${out0}", aksi durumda "${out1}" kazanır.`;
+    }
+    trSchedule = endTr ? `Sonuçlanma: ${endTr} (TSİ)` : "";
+    return { trDesc, trSchedule };
   }
 
   try {
@@ -361,6 +469,8 @@ export default async function handler(req, res) {
           ? `https://polymarket.com/market/${slug}`
           : "https://polymarket.com";
 
+      const trMeta = buildTurkishExplanation(raw, question, cat.key, outcomes, coin);
+
       markets.push({
         id,
         slug,
@@ -390,7 +500,9 @@ export default async function handler(req, res) {
         signalLabel,
         coin,
         coinPrice: coinSpot?.price || null,
-        info: info || `Kapanışa ${hoursLeft < 1 ? Math.round(hoursLeft * 60) + " dk" : hoursLeft.toFixed(1) + " saat"} · Oran ${impliedOdd.toFixed(2)}`,
+        trDesc: trMeta.trDesc,
+        trSchedule: trMeta.trSchedule,
+        info: info || "",
         bookmaker: "polymarket",
         sourceType: "prediction_market",
         dataMode: "live"

@@ -5166,6 +5166,18 @@
     </section>`;
   }
 
+  function formatTrKickoffLine(isoStr, sport) {
+    if (!isoStr) return "";
+    const d = new Date(isoStr);
+    if (!Number.isFinite(d.getTime())) return "";
+    const todayStr = new Date().toLocaleDateString("tr-TR");
+    const dStr = d.toLocaleDateString("tr-TR");
+    const hm = d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+    const dayPrefix = dStr === todayStr ? "Bugün" : d.toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit" });
+    const settleRule = sport === "basketball" ? "Uzatmalar dahil maç bitiminde sonuçlanır" : "90 dk normal süre sonunda sonuçlanır";
+    return `Başlangıç: ${dayPrefix} ${hm} · ${settleRule}`;
+  }
+
   function renderQuickPlaySites() {
     const sites = (state.sources?.sites || []).filter(s => s.url && ["betsmove", "1xbet", "holigan", "stake", "turkbet", "nesine"].includes(s.id)).slice(0, 4);
     if (!sites.length) {
@@ -5194,6 +5206,7 @@
           const engine = r.sport === "basketball" ? "basketball" : "football";
           const engineLabel = engine === "basketball" ? "Basketbol" : "Futbol";
           const pick = `${r.marketLabel || "Pazar"}: ${r.outcome}${r.line != null ? " (" + r.line + ")" : ""}`;
+          const timeLine = formatTrKickoffLine(r.kickoff, r.sport);
           return `<article class="v546-hot-card sport">
             <div class="v546-hot-top">
               <span class="tag">${escapeHtml(engineLabel)} · ${escapeHtml(r.signalType || r.league || "")}</span>
@@ -5204,7 +5217,10 @@
               <span>Seçim: <b>${escapeHtml(pick)}</b></span>
               <span>Oran: <b>${money(r.current)}</b>${r.referenceOdd ? ` (Keskin Ref ${money(r.referenceOdd)})` : ""}</span>
             </div>
-            ${r.info ? `<p>${escapeHtml(r.info)}</p>` : ""}
+            <div class="v546-tr-explain">
+              ${r.info ? `<span>${escapeHtml(r.info)}</span>` : ""}
+              ${timeLine ? `<small><i class="fa-regular fa-clock"></i> ${escapeHtml(timeLine)}</small>` : ""}
+            </div>
             <div class="v546-site-row"><span>Manuel Oyna:</span>${siteBtnsHtml}</div>
             <div class="v546-hot-foot">
               <span class="stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
@@ -5225,7 +5241,11 @@
               <span>Hamle: <b>${escapeHtml(pick)}</b></span>
               <span>Oran: <b>${money(m.current)}</b> · ${escapeHtml(formatDeadline(m.expiresAt))}</span>
             </div>
-            ${m.info ? `<p>${escapeHtml(m.info)}</p>` : ""}
+            <div class="v546-tr-explain">
+              ${m.trDesc ? `<span>${escapeHtml(m.trDesc)}</span>` : ""}
+              ${m.info ? `<span>${escapeHtml(m.info)}</span>` : ""}
+              ${m.trSchedule ? `<small><i class="fa-regular fa-clock"></i> ${escapeHtml(m.trSchedule)}</small>` : ""}
+            </div>
             <div class="v546-hot-foot">
               <span class="stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
               <div class="v546-hot-btns">
@@ -5614,7 +5634,9 @@
 
     const yesPct = yes != null ? Math.max(2, Math.min(98, yes * 100)) : 50;
     const noPct = no != null ? Math.max(2, Math.min(98, no * 100)) : 100 - yesPct;
-    return `<article class="v541-poly-card v546-pro-card ${tone}">
+      const autoSchedule = r.trSchedule || (r.expiresAt ? `Sonuçlanma: ${new Date(r.expiresAt).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} (TSİ)` : "");
+      const hasExplain = Boolean(r.trDesc || r.info || autoSchedule);
+      return `<article class="v541-poly-card v546-pro-card ${tone}">
       <div class="v541-poly-card-head">
         <div>
           <b>${escapeHtml(title)}</b>
@@ -5637,7 +5659,11 @@
         ${r.liquidity ? `<span>Likidite $${Number(r.liquidity).toLocaleString("en-US")}</span>` : ""}
         ${r.volume24h ? `<span>24s Hacim $${Number(r.volume24h).toLocaleString("en-US")}</span>` : ""}
       </div>
-      ${r.info ? `<p class="v546-pro-note">${escapeHtml(r.info)}</p>` : ""}
+      ${hasExplain ? `<div class="v546-tr-explain">
+        ${r.trDesc ? `<span>${escapeHtml(r.trDesc)}</span>` : ""}
+        ${r.info ? `<span class="hl">${escapeHtml(r.info)}</span>` : ""}
+        ${autoSchedule ? `<small><i class="fa-regular fa-clock"></i> ${escapeHtml(autoSchedule)}</small>` : ""}
+      </div>` : ""}
       <div class="v541-poly-card-foot">
         <span class="v546-card-stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
         <div class="v546-hot-btns">
@@ -5693,10 +5719,11 @@
             : "";
           const engine = m.sport === "basketball" ? "basketball" : "football";
           const icon = engine === "basketball" ? "fa-basketball" : "fa-futbol";
+          const settleSub = engine === "basketball" ? "Uzatmalar dahil maç sonunda sonuçlanır" : "90 dk normal süre sonunda sonuçlanır";
           return `<article class="v546-match-card">
             <div class="v546-match-head">
               <span class="v546-match-league"><i class="fa-solid ${icon}"></i> ${escapeHtml(m.league)}</span>
-              <span class="v546-match-time">${escapeHtml(timeStr)}</span>
+              <span class="v546-match-time">Başlangıç: ${escapeHtml(timeStr)}</span>
             </div>
             <b class="v546-match-name">${escapeHtml(m.match)}</b>
             <div class="v546-odd-pills">
@@ -5712,6 +5739,7 @@
                 </button>`;
               }).join("")}
             </div>
+            <small class="v546-match-sub">${escapeHtml(settleSub)}</small>
           </article>`;
         }).join("")}
       </div>
