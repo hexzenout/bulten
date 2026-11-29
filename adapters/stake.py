@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from adapters.base import (
+    DEFAULT_UA,
     BaseOddsAdapter,
     CatalogMarketMapper,
     http_get_text,
@@ -54,13 +56,27 @@ _FETCHED_SCRIPT_RE = re.compile(
 )
 
 
-def _fetch_html(url: str, timeout: float = 8.0) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": DEFAULT_UA, "Accept": "text/html,*/*"})
+def _fetch_html(url: str, timeout: float = 9.0) -> str:
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.read().decode("utf-8", "ignore")
+        out = subprocess.check_output(
+            [
+                "curl",
+                "-sL",
+                "--max-time",
+                str(int(timeout)),
+                "-H",
+                f"User-Agent: {DEFAULT_UA}",
+                "-H",
+                "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "-H",
+                "Accept-Language: tr-TR,tr;q=0.9,en;q=0.8",
+                url,
+            ],
+            timeout=timeout + 2,
+        )
+        return out.decode("utf-8", "ignore")
     except Exception:
-        return ""
+        return http_get_text(url, timeout=timeout) or ""
 
 
 def _find_fixture_lists(node: Any, out: List[Dict[str, Any]]) -> None:
@@ -78,13 +94,24 @@ def _find_fixture_lists(node: Any, out: List[Dict[str, Any]]) -> None:
             _find_fixture_lists(val, out)
 
 
-def _find_tournament_paths(node: Any, sport_slug: str, out: Dict[str, int]) -> None:
+def _find_category_and_tournament_paths(node: Any, sport_slug: str, out: Dict[str, int]) -> None:
     if isinstance(node, list):
         for item in node:
-            _find_tournament_paths(item, sport_slug, out)
+            _find_category_and_tournament_paths(item, sport_slug, out)
         return
     if not isinstance(node, dict):
         return
+    clist = node.get("categoryList")
+    if isinstance(clist, list):
+        for c in clist:
+            if not isinstance(c, dict):
+                continue
+            cslug = str(c.get("slug") or "").strip()
+            fcount = int(c.get("fixtureCount") or 0)
+            if cslug and fcount > 0:
+                path = f"/tr/sports/{sport_slug}/{cslug}"
+                if fcount > out.get(path, 0):
+                    out[path] = fcount
     for key in ("tournamentList", "tournaments", "popularTournaments"):
         tlist = node.get(key)
         if isinstance(tlist, list):
@@ -100,7 +127,7 @@ def _find_tournament_paths(node: Any, sport_slug: str, out: Dict[str, int]) -> N
                         out[path] = fcount
     for val in node.values():
         if isinstance(val, (dict, list)):
-            _find_tournament_paths(val, sport_slug, out)
+            _find_category_and_tournament_paths(val, sport_slug, out)
 
 
 class StakeAdapter(BaseOddsAdapter):
@@ -113,7 +140,7 @@ class StakeAdapter(BaseOddsAdapter):
 
     def _resolve_active_base(self) -> str:
         for base in STAKE_BASES:
-            probe = http_get_text(f"{base}/tr/sports/live/soccer", timeout=5.5) or ""
+            probe = _fetch_html(f"{base}/tr/sports/live/soccer", timeout=6.0)
             if "fixtureList" in probe:
                 return base
         return STAKE_BASES[0]
@@ -122,11 +149,17 @@ class StakeAdapter(BaseOddsAdapter):
         base = self._resolve_active_base()
         pages = [(sp, live, f"{base}{path}") for sp, live, path in STAKE_PATHS]
         with ThreadPoolExecutor(max_workers=4) as pool:
-            htmls = list(pool.map(lambda p: http_get_text(p[2], timeout=9.0) or "", pages))
+            htmls = list(pool.map(lambda p: _fetch_html(p[2], timeout=9.0), pages))
 
-        # Dynamically discover top active tournament pages (sorted by fixtureCount)
+        # Dynamically discover category (country/region) & tournament pages per sport
+        # so new tournaments are automatically picked up and non-football sports are never starved.
         seen_urls = {p[2] for p in pages}
-        discovered_counts: Dict[str, Tuple[str, int]] = {}
+        per_sport_discovered: Dict[str, Dict[str, int]] = {
+            "football": {},
+            "basketball": {},
+            "tennis": {},
+            "volleyball": {},
+        }
         sport_slug_map = {
             "football": "soccer",
             "basketball": "basketball",
@@ -145,24 +178,29 @@ class StakeAdapter(BaseOddsAdapter):
                     if not isinstance(body_str, str):
                         continue
                     body = json.loads(body_str)
-                    _find_tournament_paths(body, sport_slug, discovered)
+                    _find_category_and_tournament_paths(body, sport_slug, discovered)
                 except Exception:
                     continue
+            bucket = per_sport_discovered.setdefault(sport, {})
             for rel_path, cnt in discovered.items():
                 full_url = f"{base}{rel_path}"
-                if full_url not in seen_urls:
-                    prev = discovered_counts.get(full_url, (sport, 0))[1]
-                    if cnt > prev:
-                        discovered_counts[full_url] = (sport, cnt)
+                if full_url not in seen_urls and cnt > bucket.get(full_url, 0):
+                    bucket[full_url] = cnt
 
-        top_extra = sorted(discovered_counts.items(), key=lambda kv: kv[1][1], reverse=True)[:25]
-        extra_pages: List[Tuple[str, bool, str]] = [
-            (sp, False, url) for url, (sp, _cnt) in top_extra
-        ]
+        sport_limits = {"football": 25, "basketball": 15, "tennis": 15, "volleyball": 15}
+        extra_pages: List[Tuple[str, bool, str]] = []
+        for sp, bucket in per_sport_discovered.items():
+            # Prefer country/category pages (fewer requests, automatically includes new tournaments)
+            sorted_urls = sorted(
+                bucket.items(),
+                key=lambda kv: (0 if kv[0].count("/") == 6 else 1, -kv[1]),
+            )[:sport_limits.get(sp, 15)]
+            for url, _cnt in sorted_urls:
+                extra_pages.append((sp, False, url))
 
         if extra_pages:
-            with ThreadPoolExecutor(max_workers=4) as pool:
-                extra_htmls = list(pool.map(lambda p: http_get_text(p[2], timeout=9.0) or "", extra_pages))
+            with ThreadPoolExecutor(max_workers=5) as pool:
+                extra_htmls = list(pool.map(lambda p: _fetch_html(p[2], timeout=9.0), extra_pages))
             pages.extend(extra_pages)
             htmls.extend(extra_htmls)
 
