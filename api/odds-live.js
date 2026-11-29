@@ -12,6 +12,44 @@ export default async function handler(req, res) {
 
   const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
+  if (req.query?.probe === "1") {
+    const targets = [
+      ["roobet", "https://roobet.com/sports"],
+      ["shuffle", "https://shuffle.com/sports"],
+      ["rainbet", "https://rainbet.com/sports"],
+      ["bcgame", "https://bc.game/sports"],
+      ["metawin", "https://metawin.com/sports/"],
+      ["gamdom", "https://gamdom.com/sports"],
+      ["stake", "https://stake.com/sports/home"],
+      ["tempobet", "https://www.3002tempobet.com/"],
+      ["betsmove_link", "https://dub.is/betsmovetelegram"],
+      ["holigan_link", "http://dub.run/holiguncel"],
+      ["turkbet_link", "https://bit.ly/TB-Telegram2026"],
+      ["betsat_link", "https://bit.ly/BS-Telegram2026"],
+      ["betandyou_link", "https://bit.ly/3UzfE7i"]
+    ];
+    const results = await Promise.all(targets.map(async ([id, url]) => {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 4500);
+      try {
+        const r = await fetch(url, {
+          headers: { "User-Agent": UA, "Accept": "text/html,application/json,*/*" },
+          redirect: "follow",
+          signal: ctrl.signal
+        });
+        const txt = await r.text();
+        const cf = /cf-browser-verification|just a moment|cloudflare/i.test(txt.slice(0, 3000));
+        return { id, status: r.status, finalUrl: r.url, cloudflare: cf, sampleLen: txt.length };
+      } catch (e) {
+        return { id, status: 0, error: String(e?.message || e).slice(0, 80) };
+      } finally {
+        clearTimeout(t);
+      }
+    }));
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).json({ ok: true, results });
+  }
+
   function normName(str) {
     return String(str || "")
       .toLowerCase()
