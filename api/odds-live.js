@@ -16,21 +16,15 @@ export default async function handler(req, res) {
     const targets = [
       ["roobet", "https://roobet.com/sports"],
       ["shuffle", "https://shuffle.com/sports"],
-      ["rainbet", "https://rainbet.com/sports"],
+      ["rainbet", "https://rainbet.com/"],
       ["bcgame", "https://bc.game/sports"],
       ["metawin", "https://metawin.com/sports/"],
       ["gamdom", "https://gamdom.com/sports"],
-      ["stake", "https://stake.com/sports/home"],
-      ["tempobet", "https://www.3002tempobet.com/"],
-      ["betsmove_link", "https://dub.is/betsmovetelegram"],
-      ["holigan_link", "http://dub.run/holiguncel"],
-      ["turkbet_link", "https://bit.ly/TB-Telegram2026"],
-      ["betsat_link", "https://bit.ly/BS-Telegram2026"],
-      ["betandyou_link", "https://bit.ly/3UzfE7i"]
+      ["tempobet", "https://www.3014tempobet.com/"]
     ];
     const results = await Promise.all(targets.map(async ([id, url]) => {
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 4500);
+      const t = setTimeout(() => ctrl.abort(), 5500);
       try {
         const r = await fetch(url, {
           headers: { "User-Agent": UA, "Accept": "text/html,application/json,*/*" },
@@ -38,8 +32,10 @@ export default async function handler(req, res) {
           signal: ctrl.signal
         });
         const txt = await r.text();
-        const cf = /cf-browser-verification|just a moment|cloudflare/i.test(txt.slice(0, 3000));
-        return { id, status: r.status, finalUrl: r.url, cloudflare: cf, sampleLen: txt.length };
+        const title = (txt.match(/<title[^>]*>([^<]{1,100})<\/title>/i) || [])[1] || "";
+        const providers = Array.from(new Set((txt.match(/betby|oddin|altenar|betradar|sportradar|digitain|softswiss|kambi|pinnacle|beter|everyMatrix|slotegrator|gr8|hub88|pragmatic/gi) || []).map(x => x.toLowerCase())));
+        const urls = Array.from(new Set((txt.match(/https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:\/[a-z0-9_./-]*)?/gi) || []).filter(u => /sport|bet|odd|api|feed|widget|cdn|by|altenar|radar/i.test(u)))).slice(0, 12);
+        return { id, status: r.status, finalUrl: r.url, title: title.trim(), providers, urls, sampleLen: txt.length };
       } catch (e) {
         return { id, status: 0, error: String(e?.message || e).slice(0, 80) };
       } finally {
