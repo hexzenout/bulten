@@ -5747,7 +5747,7 @@
   }
 
   function renderQuickPlaySites() {
-    const sites = (state.sources?.sites || []).filter(s => s.url && ["betsmove", "1xbet", "holigan", "stake", "turkbet", "nesine"].includes(s.id)).slice(0, 4);
+    const sites = (state.sources?.sites || []).filter(s => s.url && ["betandyou", "gamdom", "stake", "1xbet", "betsmove", "holigan", "turkbet", "nesine"].includes(s.id)).slice(0, 5);
     if (!sites.length) {
       return `<a class="v546-site-btn" href="https://www.nesine.com" target="_blank" rel="noopener noreferrer">Nesine</a>`;
     }
