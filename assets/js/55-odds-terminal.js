@@ -91,6 +91,7 @@
     bankroll: 200,
     riskProfile: "balanced",
     paperDrawerOpen: false,
+    showAllPoly: false,
     paperTrades: [],
     bot: {
       running: false,
@@ -123,6 +124,80 @@
   let liveSportsLastFetchMs = 0;
   let lastChimeSignalId = "";
   let botIntervalTimer = null;
+  let oddsCryptoWs = null;
+  let oddsCryptoWsFallbackUsed = false;
+
+  function updateCryptoStripDom(sym, price, chgPct) {
+    state.livePolymarket.cryptoPrices = state.livePolymarket.cryptoPrices || {};
+    const prev = state.livePolymarket.cryptoPrices[sym]?.price || price;
+    state.livePolymarket.cryptoPrices[sym] = { price, change24h: chgPct };
+
+    const priceNodes = document.querySelectorAll(`[data-live-coin-price="${sym}"]`);
+    const chgNodes = document.querySelectorAll(`[data-live-coin-chg="${sym}"]`);
+    if (!priceNodes.length) return;
+    const formatted = "$" + Number(price).toLocaleString("en-US", {
+      minimumFractionDigits: price >= 100 ? 0 : price >= 1 ? 2 : 4,
+      maximumFractionDigits: price >= 100 ? 0 : price >= 1 ? 2 : 4
+    });
+    const flashCls = price > prev ? "tick-up" : price < prev ? "tick-down" : "";
+    priceNodes.forEach(el => {
+      el.textContent = formatted;
+      if (flashCls) {
+        el.classList.remove("tick-up", "tick-down");
+        void el.offsetWidth;
+        el.classList.add(flashCls);
+      }
+    });
+    chgNodes.forEach(el => {
+      el.textContent = `${chgPct >= 0 ? "+" : ""}${chgPct.toFixed(2)}%`;
+      el.className = chgPct >= 0 ? "up" : "down";
+    });
+  }
+
+  function startOddsCryptoWs() {
+    if (oddsCryptoWs || typeof WebSocket === "undefined") return;
+    const streams = "btcusdt@miniTicker/ethusdt@miniTicker/solusdt@miniTicker/xrpusdt@miniTicker/dogeusdt@miniTicker/bnbusdt@miniTicker";
+    const wsUrl = oddsCryptoWsFallbackUsed
+      ? `wss://data-stream.binance.vision/stream?streams=${streams}`
+      : `wss://stream.binance.com:9443/stream?streams=${streams}`;
+    try {
+      const ws = new WebSocket(wsUrl);
+      oddsCryptoWs = ws;
+      ws.onmessage = ev => {
+        try {
+          const msg = JSON.parse(ev.data);
+          const d = msg?.data || msg;
+          const sym = String(d?.s || "").replace("USDT", "");
+          const close = Number(d?.c);
+          const open = Number(d?.o);
+          if (!sym || !Number.isFinite(close) || close <= 0) return;
+          const chg = Number.isFinite(open) && open > 0 ? ((close - open) / open) * 100 : 0;
+          updateCryptoStripDom(sym, close, chg);
+        } catch (_) {}
+      };
+      ws.onerror = () => {
+        try { ws.close(); } catch (_) {}
+      };
+      ws.onclose = () => {
+        if (oddsCryptoWs === ws) oddsCryptoWs = null;
+        if (document.body.classList.contains("omega-tab-odds") && !oddsCryptoWsFallbackUsed) {
+          oddsCryptoWsFallbackUsed = true;
+          setTimeout(() => {
+            if (document.body.classList.contains("omega-tab-odds")) startOddsCryptoWs();
+          }, 800);
+        }
+      };
+    } catch (_) {
+      oddsCryptoWs = null;
+    }
+  }
+
+  function stopOddsCryptoWs() {
+    if (!oddsCryptoWs) return;
+    const ws = oddsCryptoWs;
+    oddsCryptoWs = null;
+    try { ws.close(); } catch (_) {}
+  }
 
   function loadBankrollAndPaper() {
     try {
@@ -5062,24 +5137,30 @@
   }
 
   function categoryButton(key, label, icon = "") {
-    const active = state.sport === key ? "active" : "";
+    const active = state.tab !== "bot" && state.sport === key ? "active" : "";
     const iconHtml = icon ? `<span class="odds-cat-icon" aria-hidden="true">${icon}</span>` : "";
     return `<button type="button" class="odds-cat-button ${active} ${escapeAttr(key)}" data-odds-sport-btn="${escapeAttr(key)}">${iconHtml}<span class="odds-cat-label">${escapeHtml(label)}</span></button>`;
   }
 
   function marketSearchPlaceholder() {
-    if (state.sport === "football") return "Futbol marketi ara: 2.5 gol, korner, isabetli şut, art arda gol...";
-    if (state.sport === "basketball") return "Basketbol marketi ara: 68.5 üst, oyuncu faul, ilk 10 sayı, ribaund...";
-    if (state.sport === "polymarket") return "Polymarket ara: spor, kripto, kısa vade, yüksek likidite...";
-    return "Market ara: 2.5 gol, korner, oyuncu faul, 68.5 üst...";
+    if (state.sport === "football") return "Futbol ara: takım veya market...";
+    if (state.sport === "basketball") return "Basketbol ara: NBA takımı veya barem...";
+    if (state.sport === "polymarket") return "Ara: Bitcoin, Barcelona, Lakers...";
+    return "Maç veya fırsat ara...";
   }
 
   function renderCategoryRow() {
+    const botActive = state.tab === "bot" ? "active" : "";
+    const botRunning = state.bot?.running ? "is-running" : "";
     return `<div class="v544-category-row" data-odds-category-row="1" role="group" aria-label="Oran Terminali ana kategori seçimi">
       ${categoryButton("all", "TÜMÜ")}
       ${categoryButton("football", "FUTBOL", footballMenuIconHtml())}
       ${categoryButton("basketball", "BASKETBOL", basketballMenuIconHtml())}
       ${categoryButton("polymarket", "POLYMARKET", polyMarkSvg())}
+      <button type="button" class="odds-cat-button bot-main-btn ${botActive} ${botRunning}" data-odds-main-bot="1">
+        <span class="odds-cat-icon"><i class="fa-solid fa-robot"></i></span>
+        <span class="odds-cat-label">AVCI BOT ${state.bot?.running ? "· AKTİF" : ""}</span>
+      </button>
     </div>`;
   }
 
@@ -5276,15 +5357,14 @@
         </div>
 
         ${renderBankrollCommandBar()}
+        ${renderCryptoSpotStrip()}
 
         <div class="odds-v528-toolbar v544-odds-toolbar v546-unified-toolbar">
           ${renderCategoryRow()}
           <div class="odds-v528-tabs v544-tabs">
             ${tabButton("opportunities", "🔥 Fırsat Radarı")}
-            ${tabButton("bot", "🤖 Bot Merkezi")}
-            ${tabButton("all-sites", "Oran Karşılaştırma")}
-            ${tabButton("markets", "Marketler")}
-            ${tabButton("drops", "Oran Hareketleri")}
+            ${tabButton("all-sites", "Canlı Maçlar")}
+            ${tabButton("markets", "Market Kataloğu")}
             ${tabButton("sources", "Kaynaklar")}
           </div>
         </div>
@@ -5536,14 +5616,18 @@
 
   function renderCryptoSpotStrip() {
     const cp = state.livePolymarket?.cryptoPrices || {};
-    const keys = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB"].filter(k => cp[k]?.price);
-    if (!keys.length) return "";
+    const defaults = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB"];
+    const hasAny = defaults.some(k => cp[k]?.price);
+    if (!hasAny && !oddsCryptoWs) return "";
     return `<div class="v546-crypto-strip" aria-label="Anlık Kripto Referans Fiyatları">
-      <span class="lbl"><i class="fa-solid fa-bolt"></i> ANLIK BORSA FİYATI:</span>
-      ${keys.map(k => {
-        const c = cp[k];
+      <span class="lbl"><i class="fa-solid fa-circle-dot"></i> CANLI BORSA:</span>
+      ${defaults.map(k => {
+        const c = cp[k] || {};
+        const p = Number(c.price || 0);
         const chg = Number(c.change24h || 0);
-        return `<span class="coin"><b>${k}</b> $${Number(c.price).toLocaleString("en-US", { maximumFractionDigits: c.price >= 10 ? 0 : 4 })} <em class="${chg >= 0 ? "up" : "down"}">${chg >= 0 ? "+" : ""}${chg}%</em></span>`;
+        const pText = p > 0 ? "$" + p.toLocaleString("en-US", { minimumFractionDigits: p >= 100 ? 0 : p >= 1 ? 2 : 4, maximumFractionDigits: p >= 100 ? 0 : p >= 1 ? 2 : 4 }) : "—";
+        const cText = p > 0 ? `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%` : "";
+        return `<span class="coin"><b>${k}</b> <strong data-live-coin-price="${k}">${pText}</strong> <em data-live-coin-chg="${k}" class="${chg >= 0 ? "up" : "down"}">${cText}</em></span>`;
       }).join("")}
     </div>`;
   }
@@ -5565,7 +5649,6 @@
   function renderPolymarket() {
     const polyBase = polymarketRecords();
     const list = getPolymarketSignals(polyBase);
-    const s = polymarketSummary(polyBase);
     const liveState = state.livePolymarket || {};
     const isLive = liveState.status === "live" && Array.isArray(liveState.markets) && liveState.markets.length > 0;
     const isLoading = liveState.status === "loading";
@@ -5579,95 +5662,70 @@
         : `<span class="v541-poly-live-pill is-fallback"><i class="fa-solid fa-shield-halved"></i> Önizleme</span>`;
 
     const hunterPolyFilters = [
-      ["all", "Hepsi (<72 Saat)"],
-      ["ultra", "🔥 Ultra Kısa (<6 Saat)"],
-      ["short", "⚡ Bugün (<24 Saat)"],
-      ["value", "💎 Fiyat Avantajı"],
-      ["crypto", "Kripto"],
-      ["sports", "Spor (Futbol/NBA)"],
-      ["economy", "Ekonomi"],
-      ["news", "Gündem"]
+      ["all", "🔥 En İyi Fırsatlar"],
+      ["crypto", "₿ Kripto (BTC/ETH/SOL)"],
+      ["sports", "⚽ Spor (Futbol & NBA)"],
+      ["ultra", "⏱ 6 Saat İçinde Bitenler"],
+      ["value", "💎 Sadece Fiyat Hataları"]
     ];
+
+    const isSearching = Boolean((state.marketSearch || "").trim());
+    const visibleList = (state.showAllPoly || isSearching || state.polyFilter !== "all") ? list : list.slice(0, 6);
+    const hiddenCount = Math.max(0, list.length - visibleList.length);
 
     return `<section class="v541-polymarket-panel v546-poly-clean" aria-label="POLYMARKET ayrı alan">
       <div class="v546-poly-topbar">
-        <div class="v546-poly-title-wrap">
-          <h3>POLYMARKET KISA VADE AVCISI</h3>
-          <span class="v546-poly-count">${s.records} oynanabilir kısa vade kontrat · 1.00 ölü oranlar ve uzun vadeli çöpler gizlendi</span>
+        <div class="v546-poly-filters-inline" role="group" aria-label="Polymarket filtreleri">
+          ${hunterPolyFilters.map(([key, label]) => `<button type="button" class="${state.polyFilter === key ? "active" : ""}" data-poly-filter="${escapeAttr(key)}">${escapeHtml(label)}</button>`).join("")}
         </div>
         <div class="v546-poly-search-wrap">
           <input id="odds-v546-market-search" type="search" placeholder="${escapeAttr(marketSearchPlaceholder())}" value="${escapeAttr(state.marketSearch || "")}">
           ${statusBadge}
-          <button type="button" class="v541-poly-refresh-btn" data-odds-action="refresh-polymarket"><i class="fa-solid fa-rotate"></i> Yenile</button>
+          <button type="button" class="v541-poly-refresh-btn" data-odds-action="refresh-polymarket"><i class="fa-solid fa-rotate"></i></button>
         </div>
       </div>
 
-      ${renderCryptoSpotStrip()}
-
-      <div class="v544-poly-filters" role="group" aria-label="Polymarket filtreleri">
-        ${hunterPolyFilters.map(([key, label]) => `<button type="button" class="${state.polyFilter === key ? "active" : ""}" data-poly-filter="${escapeAttr(key)}">${escapeHtml(label)}</button>`).join("")}
-      </div>
-
-      ${list.length ? `<div class="v546-poly-pro-grid">${list.map(renderPolymarketCard).join("")}</div>` : empty(state.marketSearch ? "Bu aramayla eşleşen kısa vadeli Polymarket kontratı bulunamadı." : "Bu filtrede şu an kriterlere uygun kısa vadeli kontrat yok; Hepsi (<72 Saat) sekmesine bakabilirsiniz.")}
+      ${visibleList.length ? `<div class="v546-poly-pro-grid">${visibleList.map(renderPolymarketCard).join("")}</div>` : empty(state.marketSearch ? "Aramayla eşleşen kontrat bulunamadı." : "Şu an bu filtrede kriterlere uygun fırsat yok; diğer sekmelere bakabilirsiniz.")}
+      ${hiddenCount > 0 ? `<div class="v546-more-wrap"><button type="button" class="v546-more-btn" data-poly-show-all="1">Diğer ${hiddenCount} Kısa Vade Piyasayı Göster <i class="fa-solid fa-chevron-down"></i></button></div>` : (state.showAllPoly && list.length > 6 ? `<div class="v546-more-wrap"><button type="button" class="v546-more-btn" data-poly-show-all="0">Sadece En İyi 6 Fırsatı Göster <i class="fa-solid fa-chevron-up"></i></button></div>` : "")}
     </section>`;
   }
 
   function renderPolymarketCard(r) {
-    const score = Number(r.score || polymarketScore(r));
-    const edge = polymarketEdge(r);
-    const yes = r.yesPrice != null ? Number(r.yesPrice) : null;
-    const no = r.noPrice != null ? Number(r.noPrice) : null;
-    const change = Number.isFinite(Number(r.oneDayChangePct)) ? Number(r.oneDayChangePct) : null;
-    const title = r.question || r.match || "Polymarket marketi";
-    const tone = r.signalLabel || edge >= Number(state.minValuePct || 5) ? "hot" : score >= 75 ? "watch" : "calm";
-    const changeHtml = change != null && Math.abs(change) >= 0.5
-      ? `<span class="v541-poly-delta ${change > 0 ? "up" : "down"}">24s ${change > 0 ? "+" : ""}${change.toFixed(1)}¢</span>`
-      : "";
-    const signalHtml = r.signalLabel
-      ? `<span class="v541-poly-signal-tag">${escapeHtml(r.signalLabel)}</span>`
-      : "";
+    const edge = Number(r.edgePct || 0);
+    const title = r.question || r.match || "Polymarket";
+    const tone = edge >= 3 ? "hot" : r.hoursLeft != null && r.hoursLeft <= 1 ? "watch" : "calm";
     const calc = computeSmartStake(edge || 4, r.current || 1.8);
-    const pickText = `${r.outcome || "YES"}${r.signalLabel ? " · " + r.signalLabel : ""}`;
+    const pickText = r.outcome || "EVET";
     const openLinkHtml = r.url
-      ? `<a class="v541-poly-open-link" href="${escapeAttr(r.url)}" target="_blank" rel="noopener noreferrer">Polymarket'te Aç <i class="fa-solid fa-arrow-up-right-from-square"></i></a>`
+      ? `<a class="v541-poly-open-link" href="${escapeAttr(r.url)}" target="_blank" rel="noopener noreferrer">Oyna <i class="fa-solid fa-arrow-up-right-from-square"></i></a>`
       : "";
+    const autoSchedule = r.trSchedule || (r.expiresAt ? `Sonuçlanma: ${new Date(r.expiresAt).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} TSİ` : "");
+    const rightBadge = edge >= 3
+      ? `<span class="v546-edge-badge">+%${edge.toFixed(1)} Avantaj</span>`
+      : `<span class="v546-cat-pill">${escapeHtml(r.league || r.eventType || "Kısa Vade")}</span>`;
 
-    const yesPct = yes != null ? Math.max(2, Math.min(98, yes * 100)) : 50;
-    const noPct = no != null ? Math.max(2, Math.min(98, no * 100)) : 100 - yesPct;
-      const autoSchedule = r.trSchedule || (r.expiresAt ? `Sonuçlanma: ${new Date(r.expiresAt).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} (TSİ)` : "");
-      const hasExplain = Boolean(r.trDesc || r.info || autoSchedule);
-      return `<article class="v541-poly-card v546-pro-card ${tone}">
-      <div class="v541-poly-card-head">
-        <div>
-          <b>${escapeHtml(title)}</b>
-          <small>${escapeHtml(r.league || r.eventType || "Piyasa")} ${signalHtml ? "· " : ""}${signalHtml}</small>
-        </div>
-        <span class="v546-score-pill">${Math.min(99, Math.max(0, Math.round(score)))}</span>
+    return `<article class="v541-poly-card v546-pro-card v546-minimal-card ${tone}">
+      <div class="v546-min-head">
+        <b>${escapeHtml(title)}</b>
+        ${rightBadge}
       </div>
-      ${yes != null ? `<div class="v546-prob-bar">
-        <div class="yes" style="width:${yesPct.toFixed(1)}%">${escapeHtml(r.yesLabel || "YES")} ${(yes * 100).toFixed(0)}¢</div>
-        <div class="no" style="width:${noPct.toFixed(1)}%">${escapeHtml(r.noLabel || "NO")} ${(no * 100).toFixed(0)}¢</div>
-      </div>` : ""}
-      <div class="v546-pro-metrics">
-        <div><span>Hamle</span><b class="pick">${escapeHtml(r.outcome || "EVET")}</b></div>
-        <div><span>Oran</span><b>${money(r.current)}</b></div>
-        <div><span>Avantaj</span><b class="${edge > 0 ? "pos" : ""}">${edge > 0 ? signedPct(edge) : "Kısa Vade"}</b></div>
-        <div><span>Kapanış</span><b>${escapeHtml(formatDeadline(r.expiresAt || r.kickoff))}</b></div>
+
+      <div class="v546-action-strip">
+        <div class="act-main"><span>HAMLE</span><b>${escapeHtml(pickText)}</b></div>
+        <div class="act-num"><span>ORAN</span><b>${money(r.current)}</b></div>
+        <div class="act-time"><span>SÜRE</span><b>${escapeHtml(formatDeadline(r.expiresAt || r.kickoff))}</b></div>
       </div>
-      <div class="v541-poly-meta">
-        ${changeHtml}
-        ${r.liquidity ? `<span>Likidite $${Number(r.liquidity).toLocaleString("en-US")}</span>` : ""}
-        ${r.volume24h ? `<span>24s Hacim $${Number(r.volume24h).toLocaleString("en-US")}</span>` : ""}
-      </div>
-      ${hasExplain ? `<div class="v546-tr-explain">
-        ${r.trDesc ? `<span>${escapeHtml(r.trDesc)}</span>` : ""}
+
+      <div class="v546-tr-explain">
         ${r.info ? `<span class="hl">${escapeHtml(r.info)}</span>` : ""}
+        ${r.trDesc ? `<span>${escapeHtml(r.trDesc)}</span>` : ""}
         ${autoSchedule ? `<small><i class="fa-regular fa-clock"></i> ${escapeHtml(autoSchedule)}</small>` : ""}
-      </div>` : ""}
+      </div>
+
       <div class="v541-poly-card-foot">
-        <span class="v546-card-stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
+        <span class="v546-card-stake">Tutar: <b>$${calc.stake}</b> → Kâr: <b>+$${calc.potentialProfit}</b></span>
         <div class="v546-hot-btns">
-          <button type="button" class="v546-track-btn" data-paper-add="1" data-paper-engine="polymarket" data-paper-title="${escapeAttr(title)}" data-paper-pick="${escapeAttr(pickText)}" data-paper-odd="${escapeAttr(String(r.current || 1.8))}" data-paper-stake="${escapeAttr(String(calc.stake))}" data-paper-profit="${escapeAttr(String(calc.potentialProfit))}">+ Takibe Al</button>
+          <button type="button" class="v546-track-btn" data-paper-add="1" data-paper-engine="polymarket" data-paper-title="${escapeAttr(title)}" data-paper-pick="${escapeAttr(pickText)}" data-paper-odd="${escapeAttr(String(r.current || 1.8))}" data-paper-stake="${escapeAttr(String(calc.stake))}" data-paper-profit="${escapeAttr(String(calc.potentialProfit))}">+ Takip</button>
           ${openLinkHtml}
         </div>
       </div>
@@ -6799,15 +6857,34 @@
       return;
     }
 
+    if (e.target.closest("[data-odds-main-bot]")) {
+      e.preventDefault();
+      e.stopPropagation();
+      state.tab = "bot";
+      state.marketPickerOpen = false;
+      saveLocalState();
+      render();
+      return;
+    }
+
+    const polyShowAllBtn = e.target.closest("[data-poly-show-all]");
+    if (polyShowAllBtn) {
+      e.preventDefault();
+      state.showAllPoly = polyShowAllBtn.dataset.polyShowAll === "1";
+      renderContentOnly();
+      return;
+    }
+
     const sportBtn = e.target.closest("[data-odds-sport-btn]");
     if (sportBtn) {
       e.preventDefault();
       e.stopPropagation();
       const nextSport = sportBtn.dataset.oddsSportBtn || "all";
-      if (state.sport === nextSport) return;
+      if (state.sport === nextSport && state.tab !== "bot") return;
       const scrollY = window.scrollY;
       state.sport = nextSport;
-      state.tab = CATEGORY_CLICK_TAB;
+      state.tab = "opportunities";
+      state.showAllPoly = false;
       state.marketPickerOpen = false;
       state.marketSearch = "";
       state.marketGroupFilter = "all";
@@ -7294,6 +7371,7 @@
     readLocalState();
     const mount = qs("#omega-odds-render");
     if (!mount) return;
+    startOddsCryptoWs();
     loadLivePolymarket();
     loadLiveSportsOdds();
     if (!state.sources || !state.snapshot) {
@@ -7389,6 +7467,7 @@
   window.addEventListener("hashchange", () => {
     const key = String(location.hash || "").replace(/^#\/?/, "").split("/")[0];
     if (key === "odds") setTimeout(() => showOddsTerminal(false), 0);
+    else stopOddsCryptoWs();
   });
 
   function scheduleOddsIdlePreload() {

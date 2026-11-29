@@ -1,13 +1,14 @@
-// Zero-key Real-Time Short-Term Polymarket Hunter API
-// Strictly filters out 1.00 dead odds & multi-month futures; cross-checks Live Binance & ESPN Sharp Odds
+// Zero-key Real-Time Short-Term Polymarket Hunter API (V3)
+// Strict Domain Whitelist: ONLY Crypto (BTC/ETH/SOL/XRP/DOGE/BNB), Football & Basketball (NBA/EuroLeague)
+// Generates clean Turkish titles, exact TSİ schedules, and true cross-market mathematical edge (no fake 99 scores!)
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-  res.setHeader("Cache-Control", "s-maxage=20, stale-while-revalidate=40");
+  res.setHeader("Cache-Control", "s-maxage=15, stale-while-revalidate=30");
   if (req.method === "OPTIONS") return res.status(200).end();
 
   const headers = {
-    "User-Agent": "Mozilla/5.0 (compatible; MatrikaHunter/2.0)",
+    "User-Agent": "Mozilla/5.0 (compatible; MatrikaHunter/3.0)",
     "Accept": "application/json"
   };
 
@@ -49,7 +50,7 @@ export default async function handler(req, res) {
     const pD = dD ? 1 / dD : 0;
     const sum = pH + pA + pD;
     if (sum <= 0) return null;
-    return { homeProb: pH / sum, awayProb: pA / sum, drawProb: pD / sum, homeDec: Number(dH.toFixed(2)), awayDec: Number(dA.toFixed(2)) };
+    return { homeProb: pH / sum, awayProb: pA / sum, drawProb: pD / sum };
   }
 
   async function fetchJsonSafe(url, timeoutMs = 8000) {
@@ -66,11 +67,10 @@ export default async function handler(req, res) {
     }
   }
 
-  // 1. Live Crypto Spot Prices (Binance Vision global public endpoint)
   async function fetchCryptoPrices() {
     const map = {};
     const symbols = encodeURIComponent('["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT","DOGEUSDT","BNBUSDT"]');
-    const data = await fetchJsonSafe(`https://data-api.binance.vision/api/v3/ticker/24hr?symbols=${symbols}`, 5000);
+    const data = await fetchJsonSafe(`https://data-api.binance.vision/api/v3/ticker/24hr?symbols=${symbols}`, 4500);
     if (Array.isArray(data)) {
       for (const item of data) {
         const sym = String(item?.symbol || "").replace("USDT", "");
@@ -84,15 +84,18 @@ export default async function handler(req, res) {
     return map;
   }
 
-  // 2. Live Sharp Sports Reference Probabilities (NBA + Top Football)
   async function fetchSharpSports() {
     const urls = [
       "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
       "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard",
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.2/scoreboard",
       "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard",
       "https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/scoreboard",
       "https://site.api.espn.com/apis/site/v2/sports/soccer/ger.1/scoreboard",
-      "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard"
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard",
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/scoreboard",
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard",
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.europa/scoreboard"
     ];
     const results = await Promise.all(urls.map(u => fetchJsonSafe(u, 5500)));
     const games = [];
@@ -115,8 +118,6 @@ export default async function handler(req, res) {
         );
         if (hName && aName && fair) {
           games.push({
-            hNorm: normText(hName),
-            aNorm: normText(aName),
             hShort: normText(hShort),
             aShort: normText(aShort),
             hName,
@@ -129,43 +130,31 @@ export default async function handler(req, res) {
     return games;
   }
 
-  // Long-term futures & unwanted sports filter
-  function isGarbageOrUnwantedSport(raw) {
+  // STRICT WHITELIST: Only allow Crypto, Football, and NBA/EuroLeague Basketball!
+  // Reject elections, politics, esports, NFL, MLB, NHL, tennis, long-term futures!
+  function classifyStrictDomain(raw) {
     const ev = Array.isArray(raw?.events) && raw.events[0] ? raw.events[0] : {};
-    const q = String(raw?.question || raw?.title || "").toLowerCase();
-    const full = `${q} ${ev?.title || ""} ${raw?.slug || ""}`.toLowerCase();
+    const q = String(raw?.question || raw?.title || "");
+    const full = `${q} ${ev?.title || ""} ${raw?.slug || ""} ${raw?.category || ""} ${ev?.category || ""}`.toLowerCase();
 
-    // Block multi-month season/tournament outright winners & awards
-    if (/\b(2026-27|2027|2028|championship\?|win the 2026|win the 2027|nba finals|super bowl|world series|stanley cup|ballon d'or|mvp|rookie of the year|cy young|heisman|playoffs\?|relegated|top 4|qualify for)\b/.test(full)) {
-      return true;
+    // Block long-term futures, elections, politics, esports, American football/baseball/hockey, tennis
+    if (/\b(election|seat|parliament|president|prime minister|senate|governor|turnout|vote|party|trump|biden|fed |fomc|cpi|gdp|2026-27|2027|2028|championship\?|nba finals|super bowl|world series|stanley cup|mvp|counter-strike|cs2|valorant|dota|league of legends|pgl|bo1|bo3|bo5|esports|nfl|mlb|nhl|cricket|golf|tennis|atp|wta|challenger|ufc|browns|raiders|cowboys|chiefs|eagles|packers|steelers|ravens|49ers|jets|giants|bears|lions|vikings|falcons|saints|buccaneers|panthers|cardinals|rams|seahawks|broncos|chargers|texans|colts|jaguars|titans|bills|dolphins|bengals|commanders)\b/.test(full)) {
+      return null;
     }
-    // Block NFL, MLB, NHL, Cricket, Golf, Tennis Challengers so sports stays clean Football/Basketball/UFC
-    if (/\b(nfl|mlb|nhl|cricket|ipl|pga|golf|nascar|indycar|browns|raiders|cowboys|patriots|chiefs|eagles|packers|steelers|ravens|49ers|jets|giants|bears|lions|vikings|falcons|saints|buccaneers|panthers|cardinals|rams|seahawks|broncos|chargers|texans|colts|jaguars|titans|bills|dolphins|bengals|commanders|yankees|dodgers|red sox|mets|cubs|astros|braves|phillies|padres)\b/.test(full)) {
-      return true;
-    }
-    return false;
-  }
 
-  function classifyCategory(raw) {
-    const ev = Array.isArray(raw?.events) && raw.events[0] ? raw.events[0] : {};
-    const tagText = Array.isArray(ev?.tags)
-      ? ev.tags.map(t => (typeof t === "string" ? t : t?.label || t?.slug || "")).join(" ")
-      : "";
-    const text = [raw?.category, ev?.category, ev?.seriesSlug, tagText, raw?.question, raw?.slug, ev?.title]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-
-    if (/\b(bitcoin|btc|ethereum|eth|solana|sol|xrp|crypto|doge|dogecoin|bnb|cardano|ada|token|coinbase|binance|microstrategy|mstr|etf|stablecoin|memecoin|altcoin|defi|up or down)\b/.test(text)) {
+    if (/\b(bitcoin|btc|ethereum|eth|solana|sol|xrp|doge|dogecoin|bnb)\b/.test(full)) {
       return { key: "crypto", label: "Kripto" };
     }
-    if (/\b(nba|ufc|mma|fifa|uefa|premier league|champions league|europa league|la liga|serie a|bundesliga|ligue 1|super lig|euroleague|counter-strike|cs2|valorant|dota|lol|esports|fc |fk |afc |vs\.| vs |win on 202|end in a draw|lakers|celtics|warriors|bucks|nuggets|knicks|suns|mavericks|clippers|heat|76ers|thunder|timberwolves|cavaliers|magic|pacers|rockets|spurs|grizzlies|kings|hawks|bulls|raptors|nets|hornets|pistons|wizards|blazers|jazz|pelicans|real madrid|barcelona|arsenal|liverpool|manchester|chelsea|tottenham|bayern|dortmund|inter|milan|juventus|napoli|psg|galatasaray|fenerbahce|besiktas|goal|both teams to score|o\/u)\b/.test(text)) {
-      return { key: "sports", label: "Spor" };
+
+    if (/\b(nba|euroleague|lakers|celtics|warriors|bucks|nuggets|knicks|suns|mavericks|clippers|heat|76ers|thunder|timberwolves|cavaliers|magic|pacers|rockets|spurs|grizzlies|kings|hawks|bulls|raptors|nets|hornets|pistons|wizards|blazers|trail blazers|jazz|pelicans)\b/.test(full)) {
+      return { key: "sports", sub: "Basketbol (NBA)", label: "NBA" };
     }
-    if (/\b(fed|fomc|interest rate|rate cut|rate hike|cpi|inflation|gdp|recession|unemployment|payroll|treasury|s&p|sp500|nasdaq|dow|gold|oil|brent|stock|earnings|nvidia|nvda|apple|tesla|tsla|tariff|economy|macro|ecb|dollar)\b/.test(text)) {
-      return { key: "economy", label: "Ekonomi" };
+
+    if (/\b(premier league|champions league|europa league|conference league|la liga|serie a|bundesliga|ligue 1|super lig|eredivisie|primeira liga|championship|mls|fc |fk |afc |sc |cf |real madrid|barcelona|atletico|arsenal|liverpool|manchester|chelsea|tottenham|newcastle|aston villa|brighton|fulham|west ham|everton|bayern|dortmund|leverkusen|leipzig|inter|milan|juventus|napoli|roma|lazio|atalanta|psg|marseille|lyon|monaco|lille|galatasaray|fenerbahce|besiktas|trabzonspor|win on 202|end in a draw|both teams to score)\b/.test(full)) {
+      return { key: "sports", sub: "Futbol", label: "Futbol" };
     }
-    return { key: "news", label: "Gündem" };
+
+    return null;
   }
 
   function detectCryptoAsset(text) {
@@ -179,7 +168,7 @@ export default async function handler(req, res) {
     return null;
   }
 
-  function fmtTrDateTime(isoStr) {
+  function fmtTrClock(isoStr) {
     if (!isoStr) return "";
     const d = new Date(isoStr);
     if (!Number.isFinite(d.getTime())) return "";
@@ -197,119 +186,141 @@ export default async function handler(req, res) {
     }
   }
 
-  function buildTurkishExplanation(raw, question, catKey, outcomes, coin) {
+  function fmtHmOnly(isoStr) {
+    if (!isoStr) return "";
+    const d = new Date(isoStr);
+    if (!Number.isFinite(d.getTime())) return "";
+    try {
+      return d.toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function buildCleanTurkishCard(raw, question, dom, outcomes, coin) {
     const q = String(question || "").trim();
     const low = q.toLowerCase();
     const out0 = String(outcomes[0] || "EVET");
     const out1 = String(outcomes[1] || "HAYIR");
-    const coinName = coin || "Kripto";
+    const coinName = coin || "Bitcoin";
 
     const endIso = raw?.endDate || raw?.endDateIso || raw?.events?.[0]?.endDate || null;
     const gameStartIso = raw?.gameStartTime || raw?.eventStartTime || raw?.events?.[0]?.startTime || null;
-    const endTr = fmtTrDateTime(endIso);
-    const startTr = fmtTrDateTime(gameStartIso);
+    const endTr = fmtTrClock(endIso);
+    const startTr = fmtTrClock(gameStartIso);
 
-    let trDesc = "";
-    let trSchedule = "";
-
-    // 1. Crypto Up or Down (15m / 1h / 4h candles)
+    // 1. Crypto Up or Down
     if (/up or down/i.test(q)) {
       const is15m = /(\d{1,2}:\d{2})\s*(am|pm)?\s*-\s*(\d{1,2}:\d{2})/i.test(q);
       const endMs = endIso ? Date.parse(endIso) : NaN;
-      const winStartTr = is15m && Number.isFinite(endMs) ? fmtTrDateTime(new Date(endMs - 15 * 60000).toISOString()) : startTr;
-      trDesc = `${coinName} ${is15m ? "15 dakikalık" : "kısa vadeli"} yön tahmini: Süre sonundaki kapanış fiyatı başlangıç fiyatından yüksekse "${out0}" (Yukarı), düşükse "${out1}" (Aşağı) kazanır.`;
-      trSchedule = winStartTr && endTr
-        ? `Başlangıç: ${winStartTr} · Sonuçlanma: ${endTr} (TSİ)`
-        : endTr ? `Sonuçlanma: ${endTr} (TSİ)` : "";
-      return { trDesc, trSchedule };
+      const startHm = is15m && Number.isFinite(endMs) ? fmtHmOnly(new Date(endMs - 15 * 60000).toISOString()) : fmtHmOnly(gameStartIso);
+      const endHm = fmtHmOnly(endIso);
+      const rangeStr = startHm && endHm ? `(${startHm} – ${endHm})` : "";
+      return {
+        trTitle: `${coinName} ${is15m ? "15 Dakikalık" : "Saatlik"} Yön ${rangeStr}`.trim(),
+        trDesc: `Kapanış fiyatı başlangıçtan yüksekse YUKARI (Up), düşükse AŞAĞI (Down) kazanır.`,
+        trSchedule: startHm && endHm ? `Başlangıç: ${startHm} · Sonuçlanma: ${endHm} TSİ` : `Sonuçlanma: ${endTr} TSİ`
+      };
     }
 
-    // 2. Crypto price target (above / reach / dip)
+    // 2. Crypto Price Target
     const strikeMatch = q.match(/\$([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?)/);
-    if (catKey === "crypto" && strikeMatch) {
+    if (dom.key === "crypto" && strikeMatch) {
       const target = "$" + strikeMatch[1];
       if (/\b(dip|drop|fall|below|under)\b/i.test(low)) {
-        trDesc = `${coinName} fiyatı süre bitmeden ${target} seviyesine veya altına inerse EVET, hiç inmezse süre sonunda HAYIR kazanır.`;
-      } else if (/\b(reach|hit|touch)\b/i.test(low)) {
-        trDesc = `${coinName} fiyatı süre bitmeden ${target} seviyesine ulaşırsa anında EVET, ulaşamazsa süre sonunda HAYIR kazanır.`;
-      } else {
-        trDesc = `${coinName} fiyatı kapanış anında ${target} seviyesinin üzerindeyse EVET, altındaysa HAYIR kazanır.`;
+        return {
+          trTitle: `${coinName} ${target} Seviyesine Düşer mi?`,
+          trDesc: `Süre bitmeden ${target} veya altına inerse EVET, hiç inmezse HAYIR kazanır.`,
+          trSchedule: `Sonuçlanma: ${endTr} TSİ`
+        };
       }
-      trSchedule = endTr ? `Sonuçlanma: ${endTr} (TSİ)` : "";
-      return { trDesc, trSchedule };
+      if (/\b(reach|hit|touch)\b/i.test(low)) {
+        return {
+          trTitle: `${coinName} ${target} Seviyesine Ulaşır mı?`,
+          trDesc: `Süre bitmeden ${target} fiyatına dokunursa EVET, ulaşamazsa HAYIR kazanır.`,
+          trSchedule: `Sonuçlanma: ${endTr} TSİ`
+        };
+      }
+      return {
+        trTitle: `${coinName} ${target} Üzerinde Kapanır mı?`,
+        trDesc: `Kapanış saatinde ${target} üzerindeyse EVET, altındaysa HAYIR kazanır.`,
+        trSchedule: `Sonuçlanma: ${endTr} TSİ`
+      };
     }
 
-    // 3. Sports: "Will [Team] win on YYYY-MM-DD?"
+    // 3. Football: "Will [Team] win on YYYY-MM-DD?"
     const winMatch = q.match(/^Will\s+(.+?)\s+win\b/i);
-    if (catKey === "sports" && winMatch) {
-      const team = winMatch[1].trim();
-      trDesc = `${team} bu maçı kazanırsa EVET, berabere biter veya kaybederse HAYIR kazanır.`;
-      trSchedule = startTr
-        ? `Maç Başlangıcı: ${startTr} · Sonuçlanma: Maç bitimi`
-        : endTr ? `Sonuçlanma: ${endTr} (TSİ)` : "";
-      return { trDesc, trSchedule };
+    if (winMatch) {
+      const team = winMatch[1].replace(/\b(FC|AFC|CF|SC)\b/gi, "").replace(/\s+/g, " ").trim();
+      return {
+        trTitle: `${team} Bugünkü Maçını Kazanır mı?`,
+        trDesc: `${team} maçı kazanırsa EVET, berabere biter veya kaybederse HAYIR kazanır.`,
+        trSchedule: startTr ? `Maç: ${startTr} · Maç bitiminde sonuçlanır` : `Sonuçlanma: ${endTr} TSİ`
+      };
     }
 
-    // 4. Sports: "... end in a draw?"
+    // 4. Draw: "Will X vs Y end in a draw?"
     if (/end in a draw/i.test(low)) {
-      const teams = q.replace(/^Will\s+/i, "").replace(/\s+end in a draw\??$/i, "").trim();
-      trDesc = `${teams} maçı berabere biterse EVET, herhangi bir takım kazanırsa HAYIR kazanır.`;
-      trSchedule = startTr
-        ? `Maç Başlangıcı: ${startTr} · Sonuçlanma: Maç bitimi`
-        : endTr ? `Sonuçlanma: ${endTr} (TSİ)` : "";
-      return { trDesc, trSchedule };
+      const teams = q.replace(/^Will\s+/i, "").replace(/\s+end in a draw\??$/i, "").replace(/\bvs\.?\b/i, "-").trim();
+      return {
+        trTitle: `${teams} Maçı Berabere Biter mi?`,
+        trDesc: `Maç berabere biterse EVET, bir takım kazanırsa HAYIR kazanır.`,
+        trSchedule: startTr ? `Maç: ${startTr} · 90 dk sonunda sonuçlanır` : `Sonuçlanma: ${endTr} TSİ`
+      };
     }
 
-    // 5. Sports: Spread / Over-Under / Team A vs Team B
-    if (catKey === "sports") {
-      if (/^spread:/i.test(low)) {
-        trDesc = `Handikap tahmini: Seçtiğiniz takım belirtilen sayı farkını korur veya aşarsa kazanır.`;
-      } else if (/\bo\/u\b|over\/under|total/i.test(low)) {
-        trDesc = `Toplam sayı/gol Alt-Üst tahmini: Maçtaki toplam skor baremi aşarsa Üst, altında kalırsa Alt kazanır.`;
-      } else if (/\bvs\.?\b/i.test(low)) {
-        trDesc = `${out0} ile ${out1} karşılaşmasında maçı kazanan taraf doğrudan kazanır.`;
-      } else {
-        trDesc = `Spor karşılaşması tahmini; müsabaka tamamlandığında resmi sonuca göre otomatik sonuçlanır.`;
-      }
-      trSchedule = startTr
-        ? `Başlangıç: ${startTr} · Sonuçlanma: Maç bitimi${endTr ? " (~" + endTr + ")" : ""}`
-        : endTr ? `Tahmini Sonuçlanma: ${endTr} (TSİ)` : "";
-      return { trDesc, trSchedule };
+    // 5. Head-to-head: "Timberwolves vs. Kings" / Spread / O/U
+    if (/^spread:/i.test(low)) {
+      return {
+        trTitle: `Handikap: ${q.replace(/^spread:\s*/i, "")}`,
+        trDesc: `Seçilen takım belirtilen sayı handikapını korur/aşarsa kazanır.`,
+        trSchedule: startTr ? `Maç: ${startTr} · Maç bitiminde sonuçlanır` : `Sonuçlanma: ${endTr} TSİ`
+      };
+    }
+    if (/\bo\/u\b|over\/under/i.test(low)) {
+      return {
+        trTitle: `Toplam Sayı/Gol: ${q}`,
+        trDesc: `Maçtaki toplam skor baremi aşarsa Üst, altında kalırsa Alt kazanır.`,
+        trSchedule: startTr ? `Maç: ${startTr} · Maç bitiminde sonuçlanır` : `Sonuçlanma: ${endTr} TSİ`
+      };
+    }
+    if (/\bvs\.?\b/i.test(low)) {
+      return {
+        trTitle: `${out0} - ${out1} (Kim Kazanır?)`,
+        trDesc: `Maçı kazanan takım tarafı doğrudan $1.00 öder.`,
+        trSchedule: startTr ? `Maç: ${startTr} · Maç bitiminde sonuçlanır` : `Sonuçlanma: ${endTr} TSİ`
+      };
     }
 
-    // 6. Economy & General News
-    if (catKey === "economy") {
-      trDesc = `Ekonomi/piyasa beklenti kontratı: Belirtilen resmi veri veya karar gerçekleşirse "${out0}", gerçekleşmezse "${out1}" kazanır.`;
-    } else {
-      trDesc = `Gündem tahmin kontratı: Başlıktaki koşul resmi olarak doğrulanırsa "${out0}", aksi durumda "${out1}" kazanır.`;
-    }
-    trSchedule = endTr ? `Sonuçlanma: ${endTr} (TSİ)` : "";
-    return { trDesc, trSchedule };
+    return {
+      trTitle: q,
+      trDesc: `Koşul gerçekleşirse ${out0}, gerçekleşmezse ${out1} kazanır.`,
+      trSchedule: endTr ? `Sonuçlanma: ${endTr} TSİ` : ""
+    };
   }
 
   try {
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
-    const max72hIso = new Date(nowMs + 72 * 3600 * 1000).toISOString();
-    const max24hIso = new Date(nowMs + 24 * 3600 * 1000).toISOString();
+    const max48hIso = new Date(nowMs + 48 * 3600 * 1000).toISOString();
+    const max12hIso = new Date(nowMs + 12 * 3600 * 1000).toISOString();
 
-    // Fetch strictly short-term closing markets (<24h and <72h) + top active short markets + Binance + ESPN Sharp
-    const url24h = `https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=100&order=volume24hr&ascending=false&end_date_min=${encodeURIComponent(nowIso)}&end_date_max=${encodeURIComponent(max24hIso)}`;
-    const url72h = `https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=100&order=volume24hr&ascending=false&end_date_min=${encodeURIComponent(nowIso)}&end_date_max=${encodeURIComponent(max72hIso)}`;
-    const urlClosingSoon = `https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=80&order=endDate&ascending=true&end_date_min=${encodeURIComponent(nowIso)}&end_date_max=${encodeURIComponent(max72hIso)}`;
+    const url12h = `https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=100&order=volume24hr&ascending=false&end_date_min=${encodeURIComponent(nowIso)}&end_date_max=${encodeURIComponent(max12hIso)}`;
+    const url48h = `https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=100&order=volume24hr&ascending=false&end_date_min=${encodeURIComponent(nowIso)}&end_date_max=${encodeURIComponent(max48hIso)}`;
+    const urlSoon = `https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=80&order=endDate&ascending=true&end_date_min=${encodeURIComponent(nowIso)}&end_date_max=${encodeURIComponent(max48hIso)}`;
 
-    const [m24, m72, mSoon, cryptoPrices, sharpGames] = await Promise.all([
-      fetchJsonSafe(url24h, 8500),
-      fetchJsonSafe(url72h, 8500),
-      fetchJsonSafe(urlClosingSoon, 8500),
+    const [m12, m48, mSoon, cryptoPrices, sharpGames] = await Promise.all([
+      fetchJsonSafe(url12h, 8000),
+      fetchJsonSafe(url48h, 8000),
+      fetchJsonSafe(urlSoon, 8000),
       fetchCryptoPrices(),
       fetchSharpSports()
     ]);
 
     const merged = [
-      ...(Array.isArray(m24) ? m24 : []),
+      ...(Array.isArray(m12) ? m12 : []),
       ...(Array.isArray(mSoon) ? mSoon : []),
-      ...(Array.isArray(m72) ? m72 : [])
+      ...(Array.isArray(m48) ? m48 : [])
     ];
 
     const seen = new Set();
@@ -320,14 +331,14 @@ export default async function handler(req, res) {
       if (!id || seen.has(id)) continue;
       seen.add(id);
 
-      if (isGarbageOrUnwantedSport(raw)) continue;
+      const dom = classifyStrictDomain(raw);
+      if (!dom) continue;
 
       const endDate = raw?.endDate || raw?.endDateIso || raw?.events?.[0]?.endDate || null;
       const endMs = endDate ? Date.parse(endDate) : NaN;
       if (!Number.isFinite(endMs)) continue;
       const hoursLeft = (endMs - nowMs) / 36e5;
-      // STRICT SHORT-TERM WINDOW: at least 3 minutes left, MAX 72 hours! Never 183 days!
-      if (hoursLeft < 0.05 || hoursLeft > 72) continue;
+      if (hoursLeft < 0.04 || hoursLeft > 48) continue;
 
       const outcomes = safeParseArray(raw?.outcomes);
       const prices = safeParseArray(raw?.outcomePrices).map(Number);
@@ -335,38 +346,31 @@ export default async function handler(req, res) {
 
       const p0 = prices[0];
       const p1 = prices[1];
-
-      // STRICT PLAYABLE ODDS FILTER: Reject dead/settled 99¢/100¢ (1.00x) markets!
-      // Both sides must have real uncertainty (price between 0.10 and 0.90 -> odds 1.11x to 10.0x)
-      if (p0 > 0.90 || p0 < 0.10 || p1 > 0.90 || p1 < 0.10) continue;
+      if (p0 > 0.88 || p0 < 0.12 || p1 > 0.88 || p1 < 0.12) continue;
 
       const liquidity = Number(raw?.liquidityNum ?? raw?.liquidity ?? 0);
       const volume24h = Number(raw?.volume24hr ?? raw?.volume24hrClob ?? 0);
-      if (liquidity < 1500 && volume24h < 2500) continue;
+      if (liquidity < 2000 && volume24h < 3000) continue;
 
-      const cat = classifyCategory(raw);
       const question = String(raw?.question || raw?.title || "Polymarket");
       const qNorm = normText(question);
       const oneDayChange = Number(raw?.oneDayPriceChange ?? 0);
       const oneDayChangePct = Number.isFinite(oneDayChange) ? Number((oneDayChange * 100).toFixed(1)) : 0;
 
-      const bestBid = Number(raw?.bestBid ?? NaN);
-      const bestAsk = Number(raw?.bestAsk ?? NaN);
-      const spread = Number.isFinite(bestBid) && Number.isFinite(bestAsk) && bestAsk >= bestBid
-        ? Number(((bestAsk - bestBid) * 100).toFixed(1))
-        : null;
-
-      // Default pick: side with stronger probability in sweet spot (0.45..0.86 -> odds 1.16..2.22)
       let pickIdx = p0 >= p1 ? 0 : 1;
       let pickPrice = pickIdx === 0 ? p0 : p1;
       let pickLabel = String(outcomes[pickIdx] || (pickIdx === 0 ? "EVET" : "HAYIR"));
-      let signalLabel = hoursLeft <= 3 ? "Ultra Kısa Vade" : hoursLeft <= 12 ? "Bugün Kapanıyor" : "Kısa Vade";
+      if (pickLabel.toLowerCase() === "yes") pickLabel = "EVET";
+      if (pickLabel.toLowerCase() === "no") pickLabel = "HAYIR";
+      if (pickLabel.toLowerCase() === "up") pickLabel = "YUKARI (Up)";
+      if (pickLabel.toLowerCase() === "down") pickLabel = "AŞAĞI (Down)";
+
+      let signalLabel = "";
       let edgePct = 0;
       let info = "";
-      let referenceProb = null;
 
-      // CROSS-CHECK 1: Sharp Sportsbook vs Polymarket Price!
-      if (cat.key === "sports" && sharpGames.length) {
+      // REAL EDGE 1: Sharp Sportsbook Fair Prob vs Polymarket Price
+      if (dom.key === "sports" && sharpGames.length) {
         for (const g of sharpGames) {
           const matchHome = g.hShort && g.hShort.length >= 4 && qNorm.includes(g.hShort);
           const matchAway = g.aShort && g.aShort.length >= 4 && qNorm.includes(g.aShort);
@@ -383,22 +387,22 @@ export default async function handler(req, res) {
               const fair1 = 1 - fair0;
               const ev0 = ((fair0 - p0) / p0) * 100;
               const ev1 = ((fair1 - p1) / p1) * 100;
-              if (ev0 >= ev1 && ev0 > 1.5 && p0 >= 0.18 && p0 <= 0.88) {
+              if (ev0 >= ev1 && ev0 >= 3 && p0 >= 0.20 && p0 <= 0.86) {
                 pickIdx = 0;
                 pickPrice = p0;
-                pickLabel = String(outcomes[0] || "YES");
-                referenceProb = Number(fair0.toFixed(3));
+                pickLabel = String(outcomes[0] || "EVET");
+                if (pickLabel.toLowerCase() === "yes") pickLabel = "EVET";
                 edgePct = Number(ev0.toFixed(1));
                 signalLabel = "Keskin Oran Farkı";
-                info = `Keskin bahis ihtimali %${(fair0 * 100).toFixed(0)} (Oran ${(1 / fair0).toFixed(2)}), Polymarket'te ${(p0 * 100).toFixed(0)}¢ → +%${edgePct} fiyat avantajı!`;
-              } else if (ev1 > 1.5 && p1 >= 0.18 && p1 <= 0.88) {
+                info = `Keskin bahis ihtimali %${(fair0 * 100).toFixed(0)} iken Polymarket'te ${(p0 * 100).toFixed(0)}¢ seviyesinde ucuz kalmış!`;
+              } else if (ev1 >= 3 && p1 >= 0.20 && p1 <= 0.86) {
                 pickIdx = 1;
                 pickPrice = p1;
-                pickLabel = String(outcomes[1] || "NO");
-                referenceProb = Number(fair1.toFixed(3));
+                pickLabel = String(outcomes[1] || "HAYIR");
+                if (pickLabel.toLowerCase() === "no") pickLabel = "HAYIR";
                 edgePct = Number(ev1.toFixed(1));
                 signalLabel = "Keskin Oran Farkı";
-                info = `Keskin bahis ihtimali %${(fair1 * 100).toFixed(0)} (Oran ${(1 / fair1).toFixed(2)}), Polymarket'te ${(p1 * 100).toFixed(0)}¢ → +%${edgePct} fiyat avantajı!`;
+                info = `Keskin bahis ihtimali %${(fair1 * 100).toFixed(0)} iken Polymarket'te ${(p1 * 100).toFixed(0)}¢ seviyesinde ucuz kalmış!`;
               }
               break;
             }
@@ -406,60 +410,43 @@ export default async function handler(req, res) {
         }
       }
 
-      // CROSS-CHECK 2: Live Binance Crypto Price Context + Momentum
-      const coin = cat.key === "crypto" ? detectCryptoAsset(question) : null;
+      // REAL EDGE 2: Live Binance Spot Price vs Polymarket Strike
+      const coin = dom.key === "crypto" ? detectCryptoAsset(question) : null;
       const coinSpot = coin && cryptoPrices[coin] ? cryptoPrices[coin] : null;
-      if (coinSpot && !info) {
-        // Parse target strike if present (e.g. $95,000 or $3,200)
+      if (coinSpot && !edgePct) {
         const strikeMatch = question.match(/\$([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?)/);
         const strike = strikeMatch ? Number(strikeMatch[1].replace(/,/g, "")) : null;
-        if (strike && strike > 0) {
+        if (strike && strike > 0 && !/\b(dip|reach|hit)\b/i.test(question)) {
           const diffPct = ((coinSpot.price - strike) / strike) * 100;
-          const isAboveQ = /\b(above|over|reach|hit|higher)\b/i.test(question);
-          if (isAboveQ && diffPct > 0.6 && p0 < 0.86) {
+          if (diffPct >= 0.8 && p0 <= 0.84) {
             pickIdx = 0;
             pickPrice = p0;
-            pickLabel = String(outcomes[0] || "YES");
-            edgePct = Number(Math.min(18, Math.max(4, diffPct * 2.8 + (1 - p0) * 12)).toFixed(1));
-            signalLabel = "Kripto Fiyat Avantajı";
-            info = `Anlık ${coin}: $${coinSpot.price.toLocaleString("en-US")} (Hedef $${strike.toLocaleString("en-US")} üstünde +%${diffPct.toFixed(1)}) · Kontrat hâlâ ${(p0 * 100).toFixed(0)}¢!`;
-          } else if (isAboveQ && diffPct < -0.6 && p1 < 0.86) {
+            pickLabel = "EVET";
+            edgePct = Number(Math.min(16, diffPct * 2.5).toFixed(1));
+            signalLabel = "Borsa Fiyat Farkı";
+            info = `Anlık ${coin} ($${coinSpot.price.toLocaleString("en-US")}) hedef fiyatın üzerinde seyrediyor.`;
+          } else if (diffPct <= -0.8 && p1 <= 0.84) {
             pickIdx = 1;
             pickPrice = p1;
-            pickLabel = String(outcomes[1] || "NO");
-            edgePct = Number(Math.min(18, Math.max(4, Math.abs(diffPct) * 2.4 + (1 - p1) * 10)).toFixed(1));
-            signalLabel = "Kripto Fiyat Avantajı";
-            info = `Anlık ${coin}: $${coinSpot.price.toLocaleString("en-US")} (Hedef $${strike.toLocaleString("en-US")} altında %${diffPct.toFixed(1)}) · HAYIR tarafı ${(p1 * 100).toFixed(0)}¢!`;
-          } else {
-            info = `Anlık ${coin}: $${coinSpot.price.toLocaleString("en-US")} (24s ${coinSpot.change24h >= 0 ? "+" : ""}%${coinSpot.change24h}) · Hızlı al-sat kontratı.`;
+            pickLabel = "HAYIR";
+            edgePct = Number(Math.min(16, Math.abs(diffPct) * 2.5).toFixed(1));
+            signalLabel = "Borsa Fiyat Farkı";
+            info = `Anlık ${coin} ($${coinSpot.price.toLocaleString("en-US")}) hedef fiyatın altında seyrediyor.`;
           }
-        } else {
-          info = `Anlık ${coin}: $${coinSpot.price.toLocaleString("en-US")} (24s ${coinSpot.change24h >= 0 ? "+" : ""}%${coinSpot.change24h}).`;
-        }
-      }
-
-      // Momentum / Closing Soon High-Prob Sweet Spot (72¢..88¢ -> 1.14x..1.39x closing in <=24h)
-      if (!edgePct) {
-        if (hoursLeft <= 24 && pickPrice >= 0.72 && pickPrice <= 0.88 && liquidity >= 8000) {
-          const netYield = ((1 - pickPrice) / pickPrice) * 100;
-          edgePct = Number(Math.min(19, netYield * 0.45).toFixed(1));
-          signalLabel = hoursLeft <= 4 ? "Saatlik Kapanış Fırsatı" : "Günlük Kapanış Fırsatı";
-          if (!info) info = `Kapanış çok yakın · ${(pickPrice * 100).toFixed(0)}¢ fiyattan kapanışta $1.00 ödeme (Potansiyel +%${netYield.toFixed(0)} getiri).`;
-        } else if (Math.abs(oneDayChangePct) >= 7 && liquidity >= 5000) {
-          edgePct = Number(Math.min(15, Math.abs(oneDayChangePct) * 0.7).toFixed(1));
-          signalLabel = oneDayChangePct > 0 ? "Sert Alım Dalga" : "Sert Düşüş Tepkisi";
-          if (!info) info = `Son 24 saatte ${oneDayChangePct > 0 ? "+" : ""}${oneDayChangePct.toFixed(1)}¢ sert fiyat kayması.`;
+        } else if (/up or down/i.test(question) && hoursLeft <= 1) {
+          signalLabel = "15dk Canlı Mum";
+          info = `Anlık ${coin}: $${coinSpot.price.toLocaleString("en-US")} · Hızlı yön kontratı.`;
         }
       }
 
       const impliedOdd = Number((1 / pickPrice).toFixed(2));
-      if (impliedOdd < 1.12 || impliedOdd > 5.5) continue;
+      if (impliedOdd < 1.14 || impliedOdd > 5.0) continue;
 
-      const urgencyBoost = hoursLeft <= 3 ? 24 : hoursLeft <= 12 ? 18 : hoursLeft <= 24 ? 12 : 5;
-      const edgeBoost = Math.min(30, edgePct * 2.2);
-      const liqScore = Math.min(22, Math.log10(Math.max(100, liquidity)) * 4);
-      const volScore = Math.min(20, Math.log10(Math.max(100, volume24h + 100)) * 3.5);
-      const score = Math.round(Math.min(99, Math.max(55, urgencyBoost + edgeBoost + liqScore + volScore)));
+      const trCard = buildCleanTurkishCard(raw, question, dom, outcomes, coin);
+
+      // Realistic score (ONLY real edge gets 82-96; normal markets get 62-76!)
+      const baseScore = 58 + Math.min(14, Math.log10(Math.max(100, volume24h + 100)) * 2.5) + (hoursLeft <= 4 ? 5 : 0);
+      const score = Math.round(Math.min(97, baseScore + (edgePct > 0 ? 10 + edgePct * 1.4 : 0)));
 
       const eventSlug = raw?.events?.[0]?.slug || "";
       const slug = raw?.slug || "";
@@ -469,17 +456,16 @@ export default async function handler(req, res) {
           ? `https://polymarket.com/market/${slug}`
           : "https://polymarket.com";
 
-      const trMeta = buildTurkishExplanation(raw, question, cat.key, outcomes, coin);
-
       markets.push({
         id,
         slug,
         url,
-        question,
-        category: cat.key,
-        eventType: cat.label,
-        league: cat.label,
-        outcome: `AL: ${pickLabel} (${Math.round(pickPrice * 100)}¢)`,
+        question: trCard.trTitle,
+        enQuestion: question,
+        category: dom.key,
+        eventType: dom.label,
+        league: dom.label,
+        outcome: `${pickLabel} (${Math.round(pickPrice * 100)}¢)`,
         rawOutcome: pickLabel,
         pickPrice: Number(pickPrice.toFixed(3)),
         yesLabel: String(outcomes[0] || "EVET"),
@@ -488,43 +474,46 @@ export default async function handler(req, res) {
         noPrice: Number(p1.toFixed(3)),
         current: impliedOdd,
         opening: impliedOdd,
-        referenceProb,
         oneDayChangePct,
-        spreadCents: spread,
         liquidity: Math.round(liquidity),
         volume24h: Math.round(volume24h),
         expiresAt: endDate,
         hoursLeft: Number(hoursLeft.toFixed(2)),
         edgePct,
+        isHotEdge: edgePct >= 3 || hoursLeft <= 1,
         score,
         signalLabel,
         coin,
-        coinPrice: coinSpot?.price || null,
-        trDesc: trMeta.trDesc,
-        trSchedule: trMeta.trSchedule,
-        info: info || "",
+        trDesc: trCard.trDesc,
+        trSchedule: trCard.trSchedule,
+        info,
         bookmaker: "polymarket",
         sourceType: "prediction_market",
         dataMode: "live"
       });
     }
 
-    // Prioritize real edge + ultra-short closing + liquidity
-    markets.sort((a, b) => (b.edgePct * 3 + b.score) - (a.edgePct * 3 + a.score));
+    // Sort: Real mathematical edge FIRST, then ultra-short 15m/1h crypto, then highest volume
+    markets.sort((a, b) => {
+      const aPri = (a.edgePct > 0 ? 1000 + a.edgePct * 20 : 0) + (a.hoursLeft <= 1 ? 300 : 0) + a.score;
+      const bPri = (b.edgePct > 0 ? 1000 + b.edgePct * 20 : 0) + (b.hoursLeft <= 1 ? 300 : 0) + b.score;
+      return bPri - aPri;
+    });
 
     return res.status(200).json({
       ok: true,
       ts: nowMs,
-      source: "polymarket_hunter_v2",
+      source: "polymarket_hunter_v3",
       cryptoPrices,
       count: markets.length,
-      markets: markets.slice(0, 60)
+      hotCount: markets.filter(m => m.isHotEdge).length,
+      markets: markets.slice(0, 40)
     });
   } catch (err) {
     return res.status(500).json({
       ok: false,
       ts: Date.now(),
-      source: "polymarket_hunter_v2",
+      source: "polymarket_hunter_v3",
       error: String(err?.message || err),
       count: 0,
       markets: []
