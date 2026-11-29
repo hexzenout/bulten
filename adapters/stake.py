@@ -78,6 +78,31 @@ def _find_fixture_lists(node: Any, out: List[Dict[str, Any]]) -> None:
             _find_fixture_lists(val, out)
 
 
+def _find_tournament_paths(node: Any, sport_slug: str, out: Dict[str, int]) -> None:
+    if isinstance(node, list):
+        for item in node:
+            _find_tournament_paths(item, sport_slug, out)
+        return
+    if not isinstance(node, dict):
+        return
+    for key in ("tournamentList", "tournaments", "popularTournaments"):
+        tlist = node.get(key)
+        if isinstance(tlist, list):
+            for t in tlist:
+                if not isinstance(t, dict):
+                    continue
+                tslug = str(t.get("slug") or "").strip()
+                cslug = str((t.get("category") or {}).get("slug") or "").strip()
+                fcount = int(t.get("fixtureCount") or 0)
+                if tslug and cslug and fcount > 0:
+                    path = f"/tr/sports/{sport_slug}/{cslug}/{tslug}"
+                    if fcount > out.get(path, 0):
+                        out[path] = fcount
+    for val in node.values():
+        if isinstance(val, (dict, list)):
+            _find_tournament_paths(val, sport_slug, out)
+
+
 class StakeAdapter(BaseOddsAdapter):
     source_id = "stake"
     source_name = "Stake"
@@ -96,8 +121,50 @@ class StakeAdapter(BaseOddsAdapter):
     def fetch_records(self) -> List[Dict[str, Any]]:
         base = self._resolve_active_base()
         pages = [(sp, live, f"{base}{path}") for sp, live, path in STAKE_PATHS]
-        with ThreadPoolExecutor(max_workers=6) as pool:
-            htmls = list(pool.map(lambda p: http_get_text(p[2], timeout=8.0) or "", pages))
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            htmls = list(pool.map(lambda p: http_get_text(p[2], timeout=9.0) or "", pages))
+
+        # Dynamically discover top active tournament pages (sorted by fixtureCount)
+        seen_urls = {p[2] for p in pages}
+        discovered_counts: Dict[str, Tuple[str, int]] = {}
+        sport_slug_map = {
+            "football": "soccer",
+            "basketball": "basketball",
+            "tennis": "tennis",
+            "volleyball": "volleyball",
+        }
+        for (sport, _live, url), html in zip(pages, htmls):
+            if not html or url.count("/") > 6:
+                continue
+            sport_slug = sport_slug_map.get(sport, "soccer")
+            discovered: Dict[str, int] = {}
+            for raw_script in _FETCHED_SCRIPT_RE.findall(html):
+                try:
+                    outer = json.loads(raw_script)
+                    body_str = outer.get("body")
+                    if not isinstance(body_str, str):
+                        continue
+                    body = json.loads(body_str)
+                    _find_tournament_paths(body, sport_slug, discovered)
+                except Exception:
+                    continue
+            for rel_path, cnt in discovered.items():
+                full_url = f"{base}{rel_path}"
+                if full_url not in seen_urls:
+                    prev = discovered_counts.get(full_url, (sport, 0))[1]
+                    if cnt > prev:
+                        discovered_counts[full_url] = (sport, cnt)
+
+        top_extra = sorted(discovered_counts.items(), key=lambda kv: kv[1][1], reverse=True)[:25]
+        extra_pages: List[Tuple[str, bool, str]] = [
+            (sp, False, url) for url, (sp, _cnt) in top_extra
+        ]
+
+        if extra_pages:
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                extra_htmls = list(pool.map(lambda p: http_get_text(p[2], timeout=9.0) or "", extra_pages))
+            pages.extend(extra_pages)
+            htmls.extend(extra_htmls)
 
         records: List[Dict[str, Any]] = []
         seen_keys = set()
