@@ -6410,7 +6410,7 @@
         }).join("")}
       </div>
       ${matches.length ? `<div class="v546-match-grid">
-        ${matches.slice(0, 48).map(m => {
+        ${matches.slice(0, 120).map(m => {
           const dt = m.kickoff ? new Date(m.kickoff) : null;
           const timeStr = dt && Number.isFinite(dt.getTime())
             ? dt.toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
