@@ -19,15 +19,32 @@ from adapters.base import (
     normalize_team_name,
 )
 
-STAKE_PAGES: List[Tuple[str, bool, str]] = [
-    ("football", True, "https://stake3117.com/tr/sports/live/soccer"),
-    ("football", False, "https://stake3117.com/tr/sports/soccer"),
-    ("basketball", True, "https://stake3117.com/tr/sports/live/basketball"),
-    ("basketball", False, "https://stake3117.com/tr/sports/basketball"),
-    ("tennis", True, "https://stake3117.com/tr/sports/live/tennis"),
-    ("tennis", False, "https://stake3117.com/tr/sports/tennis"),
-    ("volleyball", True, "https://stake3117.com/tr/sports/live/volleyball"),
-    ("volleyball", False, "https://stake3117.com/tr/sports/volleyball"),
+STAKE_BASES: List[str] = [
+    "https://stake3117.com",
+    "https://stake3118.com",
+    "https://stake3119.com",
+    "https://stake3120.com",
+    "https://stake3121.com",
+]
+
+STAKE_PATHS: List[Tuple[str, bool, str]] = [
+    ("football", True, "/tr/sports/live/soccer"),
+    ("football", False, "/tr/sports/soccer"),
+    ("football", False, "/tr/sports/soccer/live-upcoming"),
+    ("football", False, "/tr/sports/soccer/turkey/super-lig"),
+    ("football", False, "/tr/sports/soccer/england/premier-league"),
+    ("football", False, "/tr/sports/soccer/spain/la-liga"),
+    ("football", False, "/tr/sports/soccer/italy/serie-a"),
+    ("football", False, "/tr/sports/soccer/germany/bundesliga"),
+    ("football", False, "/tr/sports/soccer/france/ligue-1"),
+    ("football", False, "/tr/sports/soccer/brazil/brasileiro-serie-a"),
+    ("basketball", True, "/tr/sports/live/basketball"),
+    ("basketball", False, "/tr/sports/basketball"),
+    ("basketball", False, "/tr/sports/basketball/live-upcoming"),
+    ("tennis", True, "/tr/sports/live/tennis"),
+    ("tennis", False, "/tr/sports/tennis"),
+    ("volleyball", True, "/tr/sports/live/volleyball"),
+    ("volleyball", False, "/tr/sports/volleyball"),
 ]
 
 _FETCHED_SCRIPT_RE = re.compile(
@@ -68,14 +85,23 @@ class StakeAdapter(BaseOddsAdapter):
     def __init__(self, mapper: Optional[CatalogMarketMapper] = None) -> None:
         super().__init__(mapper=mapper)
 
+    def _resolve_active_base(self) -> str:
+        for base in STAKE_BASES:
+            probe = http_get_text(f"{base}/tr/sports/live/soccer", timeout=5.5) or ""
+            if "fixtureList" in probe:
+                return base
+        return STAKE_BASES[0]
+
     def fetch_records(self) -> List[Dict[str, Any]]:
-        with ThreadPoolExecutor(max_workers=len(STAKE_PAGES)) as pool:
-            htmls = list(pool.map(lambda p: http_get_text(p[2], timeout=8.0) or "", STAKE_PAGES))
+        base = self._resolve_active_base()
+        pages = [(sp, live, f"{base}{path}") for sp, live, path in STAKE_PATHS]
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            htmls = list(pool.map(lambda p: http_get_text(p[2], timeout=8.0) or "", pages))
 
         records: List[Dict[str, Any]] = []
         seen_keys = set()
 
-        for (sport, page_live, _url), html in zip(STAKE_PAGES, htmls):
+        for (sport, page_live, _url), html in zip(pages, htmls):
             if not html:
                 continue
             fixtures: List[Dict[str, Any]] = []
