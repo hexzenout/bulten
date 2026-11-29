@@ -5348,7 +5348,84 @@
     </article>`;
   }
 
+  function renderLiveSportsMatchesDeck() {
+    const rawList = Array.isArray(state.liveSportsOdds?.records) ? state.liveSportsOdds.records : [];
+    if (!rawList.length) return "";
+    const filtered = rawList.filter(r => state.sport === "all" || r.sport === state.sport);
+    const byMatch = new Map();
+    filtered.forEach(r => {
+      const key = r.matchId || r.match;
+      if (!byMatch.has(key)) {
+        byMatch.set(key, {
+          matchId: key,
+          sport: r.sport,
+          league: r.league || (r.sport === "basketball" ? "Basketbol" : "Futbol"),
+          match: r.match,
+          kickoff: r.kickoff,
+          odds: []
+        });
+      }
+      const grp = byMatch.get(key);
+      // Avoid duplicate outcome pills per market
+      const pillKey = `${r.market}|${r.line ?? ""}|${r.outcome}`;
+      if (!grp.odds.some(o => `${o.market}|${o.line ?? ""}|${o.outcome}` === pillKey)) {
+        grp.odds.push(r);
+      }
+    });
+    const matches = Array.from(byMatch.values());
+    if (!matches.length) return "";
+    const sportLabel = state.sport === "football" ? "Canlı Futbol Oranları" : state.sport === "basketball" ? "Canlı Basketbol Oranları" : "Canlı Spor Oranları (Futbol & Basketbol)";
+    const tier = getKasaChallengeRiskTier(state.bankroll || 200);
+    const baseStake = Number((Math.max(1, Number(state.bankroll || 200)) * tier.ratio).toFixed(2));
+    return `<section class="v546-live-sports-deck" aria-label="Canlı Spor Oranları">
+      <div class="v546-hot-head">
+        <div>
+          <span>CANLI BÜLTEN · ${matches.length} MAÇ · ${filtered.length} ORAN</span>
+          <h3>${sportLabel}</h3>
+        </div>
+        <span class="v546-deck-hint">Orana tıklayıp <b>$${baseStake}</b> (${escapeHtml(tier.label)}) ile takibe alabilirsiniz</span>
+      </div>
+      <div class="v546-match-grid">
+        ${matches.slice(0, 48).map(m => {
+          const dt = m.kickoff ? new Date(m.kickoff) : null;
+          const timeStr = dt && Number.isFinite(dt.getTime())
+            ? dt.toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+            : "";
+          const engine = m.sport === "basketball" ? "basketball" : "football";
+          const icon = engine === "basketball" ? "fa-basketball" : "fa-futbol";
+          return `<article class="v546-match-card">
+            <div class="v546-match-head">
+              <span class="v546-match-league"><i class="fa-solid ${icon}"></i> ${escapeHtml(m.league)}</span>
+              <span class="v546-match-time">${escapeHtml(timeStr)}</span>
+            </div>
+            <b class="v546-match-name">${escapeHtml(m.match)}</b>
+            <div class="v546-odd-pills">
+              ${m.odds.slice(0, 6).map(o => {
+                const calc = computeSmartStake(o.evPct || 4, o.current);
+                const shortMkt = o.market === "match_winner" || o.market === "basket_match_winner"
+                  ? `MS ${o.outcome}`
+                  : `${o.line ?? ""} ${o.outcome}`.trim();
+                const isAdv = Number(o.evPct || 0) >= 3 || Number(o.lineGap || 0) >= 1.5;
+                return `<button type="button" class="v546-odd-pill ${isAdv ? "adv" : ""}" data-paper-add="1" data-paper-engine="${escapeAttr(engine)}" data-paper-title="${escapeAttr(m.match)}" data-paper-pick="${escapeAttr(shortMkt)}" data-paper-odd="${escapeAttr(String(o.current))}" data-paper-stake="${escapeAttr(String(calc.stake))}" data-paper-profit="${escapeAttr(String(calc.potentialProfit))}" title="Takibe al: $${calc.stake} → +$${calc.potentialProfit}">
+                  <span>${escapeHtml(shortMkt)}</span>
+                  <b>${money(o.current)}</b>
+                </button>`;
+              }).join("")}
+            </div>
+          </article>`;
+        }).join("")}
+      </div>
+    </section>`;
+  }
+
   function renderOpportunities() {
+    const hasLiveAny = (state.liveSportsOdds?.records?.length || 0) > 0 || (state.livePolymarket?.markets?.length || 0) > 0;
+    if (hasLiveAny) {
+      return `
+        ${renderLiveHotDeck()}
+        ${renderLiveSportsMatchesDeck()}
+      `;
+    }
     const engine = oddsSignalEngineResults();
     const megaReport = buildV617MegaConsolidationReport();
     const decisionReport = buildV651CheckpointDecisionReport(megaReport);
@@ -5444,7 +5521,9 @@
   }
 
   function renderAllSitesCompare() {
+    const liveDeck = renderLiveSportsMatchesDeck();
     const groups = compareGroups();
+    if (liveDeck && !groups.length) return liveDeck;
     const compareHtml = !groups.length ? empty("Aynı market için en az iki sitede oran gelince burada tüm siteler yan yana görünecek.") : `<div class="v530-compare-list">${groups.map(g => {
       const first = g.rows[0];
       const best = first;
