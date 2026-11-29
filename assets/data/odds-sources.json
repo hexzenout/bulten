@@ -127,17 +127,41 @@
       "group": "independent"
     },
     {
-      "id": "masterbetting",
-      "name": "Masterbetting",
-      "url": "https://cutt.ly/Masterbetting",
+      "id": "shuffle",
+      "name": "Shuffle",
+      "url": "https://shuffle.com/sports",
       "type": "bookmaker",
       "enabled": true,
       "group": "independent"
     },
     {
-      "id": "pusulabet",
-      "name": "Pusulabet",
-      "url": "http://cutt.ly/PusulaTelegram",
+      "id": "rainbet",
+      "name": "Rainbet",
+      "url": "https://rainbet.com/sports",
+      "type": "bookmaker",
+      "enabled": true,
+      "group": "independent"
+    },
+    {
+      "id": "cloudbet",
+      "name": "Cloudbet",
+      "url": "https://www.cloudbet.com/en/sports",
+      "type": "bookmaker",
+      "enabled": true,
+      "group": "independent"
+    },
+    {
+      "id": "bcgame",
+      "name": "BC.Game",
+      "url": "https://bc.game/sports",
+      "type": "bookmaker",
+      "enabled": true,
+      "group": "independent"
+    },
+    {
+      "id": "metawin",
+      "name": "Metawin",
+      "url": "https://metawin.com/sports/",
       "type": "bookmaker",
       "enabled": true,
       "group": "independent"
