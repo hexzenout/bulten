@@ -90,9 +90,11 @@ def _discover_mirror(candidates: List[str], fallback: str) -> Tuple[str, bool]:
     return fallback, False
 
 
-def _scan_iddaa_matches() -> List[Dict[str, Any]]:
+def _scan_iddaa_matches() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str], Dict[str, Any]]]:
     matches: List[Dict[str, Any]] = []
+    prop_odds: Dict[Tuple[str, str], Dict[str, Any]] = {}
     seen = set()
+    eids_to_scan: List[Tuple[str, str]] = []
     try:
         recs = IddaaAdapter().fetch_records() or []
         for r in recs:
@@ -102,16 +104,65 @@ def _scan_iddaa_matches() -> List[Dict[str, Any]]:
             sig = _match_sig(h, a)
             if h and a and sig not in seen:
                 seen.add(sig)
-                sp_slug = "basketbol" if r.get("sport") == "basketball" else "futbol"
+                sp = r.get("sport") or "football"
+                sp_slug = "basketbol" if sp == "basketball" else "futbol"
+                url = f"https://www.iddaa.com/program/{sp_slug}"
                 matches.append({
+                    "id": eid,
                     "home": h,
                     "away": a,
-                    "sport": r.get("sport") or "football",
-                    "url": f"https://www.iddaa.com/program/{sp_slug}",
+                    "sport": sp,
+                    "url": url,
                 })
+                if eid.isdigit():
+                    eids_to_scan.append((eid, url))
+
+        def _inspect_iddaa_event(item: Tuple[str, str]) -> List[Tuple[str, str, float, float, str]]:
+            eid, murl = item
+            det = http_get_json(f"https://sportsbookv2.iddaa.com/sportsbook/event/{eid}", timeout=6.0) or {}
+            mkts = ((det.get("data") or {}).get("m") or [])
+            found: List[Tuple[str, str, float, float, str]] = []
+            for m in mkts:
+                if not isinstance(m, dict):
+                    continue
+                sov = m.get("sov")
+                try:
+                    line_v = float(sov) if sov is not None else 0.5
+                except Exception:
+                    line_v = 0.5
+                for o in (m.get("o") or []):
+                    if not isinstance(o, dict):
+                        continue
+                    oname = str(o.get("n") or "").strip()
+                    odd_v = o.get("odd")
+                    # Player names in Iddaa player markets have at least 2 words and are not generic outcomes
+                    if not oname or len(oname.split()) < 2:
+                        continue
+                    low = oname.lower()
+                    if any(w in low for w in ("üst", "alt", "ev ", "dep", "beraber", "var", "yok", "çifte", "handikap", "gol ", "korner", "kart", "ilk ", "son ", "tek", "çift")):
+                        continue
+                    try:
+                        fv = float(odd_v)
+                    except Exception:
+                        continue
+                    if 1.15 <= fv <= 25.0:
+                        pnorm = normalize_text(re.sub(r"\(.*?\)", "", oname).strip())
+                        if len(pnorm) >= 5:
+                            found.append((pnorm, "anytime_goal", line_v, round(fv, 2), murl))
+            return found
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            for rows in pool.map(_inspect_iddaa_event, eids_to_scan[:45]):
+                for pnorm, mkey, lval, o_odd, murl in rows:
+                    prop_odds[(pnorm, mkey)] = {
+                        "line": lval,
+                        "overOdd": o_odd,
+                        "underOdd": None,
+                        "url": murl,
+                    }
     except Exception:
         pass
-    return matches
+    return matches, prop_odds
 
 
 def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str], Dict[str, Any]]]:
@@ -196,7 +247,7 @@ def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, st
             return found
 
         with ThreadPoolExecutor(max_workers=6) as pool:
-            for rows in pool.map(_inspect_zip, games[:20]):
+            for rows in pool.map(_inspect_zip, games[:60]):
                 for pnorm, mkey, lval, o_odd, u_odd, gurl in rows:
                     prop_odds[(pnorm, mkey)] = {
                         "line": lval,
@@ -386,7 +437,7 @@ def collect_bookmaker_availability() -> Dict[str, Any]:
         f_st = pool.submit(_scan_stake_matches)
         f_gd = pool.submit(_scan_gamdom_matches)
 
-        iddaa_matches = f_id.result()
+        iddaa_matches, iddaa_props = f_id.result()
         xb_matches, xb_props = f_1x.result()
         stake_base, stake_matches = f_st.result()
         gd_matches = f_gd.result()
@@ -437,7 +488,7 @@ def collect_bookmaker_availability() -> Dict[str, Any]:
     )
 
     return {
-        "İddaa": {"matches": iddaa_matches, "props": {}, "defaultUrl": "https://www.iddaa.com/program"},
+        "İddaa": {"matches": iddaa_matches, "props": iddaa_props, "defaultUrl": "https://www.iddaa.com/program"},
         "1xBet / Betandyou": {"matches": xb_matches, "props": xb_props, "defaultUrl": "https://betandyou.com/tr/line"},
         "Stake": {"matches": stake_matches, "props": {}, "defaultUrl": f"{stake_base}/tr/sports"},
         "Gamdom": {"matches": gd_matches, "props": {}, "defaultUrl": "https://gamdom80018.com/sports"},
