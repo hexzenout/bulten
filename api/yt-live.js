@@ -1,5 +1,5 @@
-// Vercel Serverless Function: Scans configured official YouTube channels (and optional live search)
-// for currently active LIVE streams using RSS + /streams + /live multi-layer detection.
+// Vercel Serverless Function: Scans configured official YouTube channels
+// for currently active LIVE streams using multi-layer detection + verified live search.
 
 const CHANNELS = [
   { handle: "@b.leagueinternational", channelId: "UCx4M7pOU3Yhq9VAxmEbe1Vg", name: "B.LEAGUE", group: "match" },
@@ -17,6 +17,7 @@ const CHANNELS = [
   { handle: "@FIBA3x3", channelId: "UC7LpyJP5fupiJu2CdzRQheg", name: "FIBA 3x3", group: "match" }
 ];
 
+const CHANNEL_BY_ID = new Map(CHANNELS.map((c) => [c.channelId, c]));
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 let cache = { ts: 0, streams: [] };
 const CACHE_TTL_MS = 45 * 1000;
@@ -95,6 +96,12 @@ function extractYtPlayerResponse(html) {
   return null;
 }
 
+function extractYtInitialData(html) {
+  const m = html.match(/var ytInitialData = (\{.*?\});<\/script>/);
+  if (!m) return null;
+  try { return JSON.parse(m[1]); } catch (_) { return null; }
+}
+
 function isLiveRenderer(r) {
   if (!r || typeof r !== "object" || !r.videoId) return false;
   for (const ov of (Array.isArray(r.thumbnailOverlays) ? r.thumbnailOverlays : [])) {
@@ -115,14 +122,32 @@ function getTitleText(r) {
   return "";
 }
 
-function collectLiveVideos(node, meta, out, seen) {
+function getBrowseId(r) {
+  return (
+    r?.ownerText?.runs?.[0]?.navigationEndpoint?.browseEndpoint?.browseId ||
+    r?.longBylineText?.runs?.[0]?.navigationEndpoint?.browseEndpoint?.browseId ||
+    r?.shortBylineText?.runs?.[0]?.navigationEndpoint?.browseEndpoint?.browseId ||
+    ""
+  );
+}
+
+function collectLiveVideos(node, meta, out, seen, strictChannelMatch = false) {
   if (!node || typeof node !== "object") return;
   if (Array.isArray(node)) {
-    for (const item of node) collectLiveVideos(item, meta, out, seen);
+    for (const item of node) collectLiveVideos(item, meta, out, seen, strictChannelMatch);
     return;
   }
   const vr = node.videoRenderer || node.gridVideoRenderer || node.videoWithContextRenderer || node.richItemRenderer?.content?.videoRenderer;
   if (vr && isLiveRenderer(vr) && !seen.has(vr.videoId)) {
+    const browseId = getBrowseId(vr);
+    if (strictChannelMatch) {
+      const matchedCh = CHANNEL_BY_ID.get(browseId);
+      if (matchedCh) {
+        seen.add(vr.videoId);
+        out.push(makeStreamEntry(vr.videoId, getTitleText(vr), matchedCh, matchedCh.name));
+      }
+      return;
+    }
     seen.add(vr.videoId);
     const title = getTitleText(vr);
     const channelText = vr?.ownerText?.runs?.[0]?.text || vr?.longBylineText?.runs?.[0]?.text || meta.name;
@@ -130,34 +155,14 @@ function collectLiveVideos(node, meta, out, seen) {
     return;
   }
   for (const k of Object.keys(node)) {
-    collectLiveVideos(node[k], meta, out, seen);
+    collectLiveVideos(node[k], meta, out, seen, strictChannelMatch);
   }
 }
 
-function extractYtInitialData(html) {
-  const m = html.match(/var ytInitialData = (\{.*?\});<\/script>/);
-  if (!m) return null;
-  try { return JSON.parse(m[1]); } catch (_) { return null; }
-}
-
-async function checkVideoIdIsLive(videoId) {
-  const watchHtml = await fetchText(`https://www.youtube.com/watch?v=${videoId}&hl=en`, 4500);
-  if (!watchHtml) return null;
-  const pr = extractYtPlayerResponse(watchHtml);
-  const ps = pr?.playabilityStatus || {};
-  const vd = pr?.videoDetails || {};
-  if (ps.status === "OK" && vd.isLive === true && !vd.isUpcoming) {
-    return vd.title || "";
-  }
-  return null;
-}
-
-async function scanChannel(ch) {
+async function scanChannelDirect(ch) {
   const out = [];
   const seen = new Set();
-
-  // Layer 1: /channel/{id}/live
-  const liveHtml = await fetchText(`https://www.youtube.com/channel/${ch.channelId}/live`, 4500);
+  const liveHtml = await fetchText(`https://www.youtube.com/channel/${ch.channelId}/live`, 4000);
   if (liveHtml) {
     const pr = extractYtPlayerResponse(liveHtml);
     const ps = pr?.playabilityStatus || {};
@@ -165,51 +170,30 @@ async function scanChannel(ch) {
     if (ps.status === "OK" && vd.isLive === true && !vd.isUpcoming && vd.videoId) {
       seen.add(vd.videoId);
       out.push(makeStreamEntry(vd.videoId, vd.title || ch.name, ch, ch.name));
-      return out;
     }
   }
-
-  // Layer 2: Official YouTube RSS feed (never bot-blocked!) -> check top 2 recent entries
-  const rssXml = await fetchText(`https://www.youtube.com/feeds/videos.xml?channel_id=${ch.channelId}`, 4500);
-  if (rssXml) {
-    const entries = [...rssXml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].slice(0, 5);
-    for (const ent of entries) {
-      const block = ent[1];
-      const vidM = block.match(/<yt:videoId>([^<]+)<\/yt:videoId>/);
-      const titleM = block.match(/<title>([^<]+)<\/title>/);
-      const pubM = block.match(/<published>([^<]+)<\/published>/);
-      const vid = vidM ? vidM[1].trim() : "";
-      if (!vid || seen.has(vid)) continue;
-      // Only check videos published/started within the last 18 hours
-      const pubTs = pubM ? Date.parse(pubM[1]) : 0;
-      // Allow scheduled live streams regardless of publish date
-      const liveTitle = await checkVideoIdIsLive(vid);
-      if (liveTitle !== null) {
-        seen.add(vid);
-        out.push(makeStreamEntry(vid, liveTitle || (titleM ? titleM[1] : ch.name), ch, ch.name));
-      }
-    }
-    if (out.length) return out;
-  }
-
-  // Layer 3: /channel/{id}/streams tab
-  const streamsHtml = await fetchText(`https://www.youtube.com/channel/${ch.channelId}/streams`, 4500);
-  if (streamsHtml) {
-    const data = extractYtInitialData(streamsHtml);
-    if (data) collectLiveVideos(data, ch, out, seen);
-  }
-
   return out;
+}
+
+async function scanVerifiedLiveSearch(queryTerm, seen, out) {
+  const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(queryTerm)}&sp=EgJAAQ%253D%253D`;
+  const html = await fetchText(url, 5000);
+  if (!html) return;
+  const data = extractYtInitialData(html);
+  if (!data) return;
+  collectLiveVideos(data, { handle: "", channelId: "", name: "", group: "match" }, out, seen, true);
 }
 
 async function getAllChannelLives(forceRefresh) {
   if (!forceRefresh && Date.now() - cache.ts < CACHE_TTL_MS && cache.streams.length) {
     return cache.streams;
   }
-  const settled = await Promise.allSettled(CHANNELS.map(scanChannel));
   const merged = [];
   const seen = new Set();
-  for (const r of settled) {
+
+  // 1. Direct /channel/{id}/live check
+  const directSettled = await Promise.allSettled(CHANNELS.map(scanChannelDirect));
+  for (const r of directSettled) {
     if (r.status !== "fulfilled") continue;
     for (const v of r.value) {
       if (!seen.has(v.videoId)) {
@@ -218,6 +202,20 @@ async function getAllChannelLives(forceRefresh) {
       }
     }
   }
+
+  // 2. Verified Live Search (strictly filtered by official channelId so zero fake streams)
+  const searchTerms = [
+    "MPBL live",
+    "FIBA basketball live",
+    "B.LEAGUE live",
+    "P.LEAGUE+ live",
+    "One Sports live",
+    "EuroLeague live",
+    "NBL live",
+    "TBF basketbol canlı"
+  ];
+  await Promise.allSettled(searchTerms.map((term) => scanVerifiedLiveSearch(term, seen, merged)));
+
   cache = { ts: Date.now(), streams: merged };
   return merged;
 }
@@ -231,7 +229,7 @@ async function searchLiveQuery(query) {
   const data = extractYtInitialData(html);
   if (!data) return [];
   const out = [];
-  collectLiveVideos(data, { handle: "", channelId: "", name: "YouTube", group: "match" }, out, new Set());
+  collectLiveVideos(data, { handle: "", channelId: "", name: "YouTube", group: "match" }, out, new Set(), false);
   return out.slice(0, 6);
 }
 
