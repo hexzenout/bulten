@@ -5959,7 +5959,7 @@
           <div class="odds-v528-tabs v544-tabs">
             ${tabButton("opportunities", "🔥 Fırsat Radarı")}
             ${tabButton("all-sites", "Canlı Maçlar")}
-            ${tabButton("nba-props", "🏀 NBA Oyuncu")}
+            ${tabButton("nba-props", "🎯 Oyuncu Bahisleri")}
             ${tabButton("intel", "🌍 İstihbarat & Ligler")}
             ${tabButton("markets", "Market Kataloğu")}
             ${tabButton("sources", "Kaynaklar")}
