@@ -5810,7 +5810,7 @@
             <div class="v546-hot-foot">
               <span class="stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
               <div class="v546-hot-btns">
-                <button type="button" class="v546-insite-play-btn" data-open-sport-modal="1" data-sp-engine="${escapeAttr(engine)}" data-sp-title="${escapeAttr(r.match)}" data-sp-pick="${escapeAttr(pick)}" data-sp-odd="${escapeAttr(String(r.current))}" data-sp-stake="${escapeAttr(String(calc.stake))}"><i class="fa-solid fa-bolt"></i> Siteden Oyna</button>
+                <button type="button" class="v546-insite-play-btn" data-open-sport-modal="1" data-sp-engine="${escapeAttr(engine)}" data-sp-bookmaker="${escapeAttr(String(o.bookmaker || o.source || ""))}" data-sp-title="${escapeAttr(r.match)}" data-sp-pick="${escapeAttr(pick)}" data-sp-odd="${escapeAttr(String(r.current))}" data-sp-stake="${escapeAttr(String(calc.stake))}"><i class="fa-solid fa-bolt"></i> Siteden Oyna</button>
               </div>
             </div>
           </article>`;
@@ -6387,7 +6387,13 @@
     if (mKey.includes("ilk_ceyrek_toplam")) return `1.Ç ${o.line ?? ""} ${o.outcome}`.trim();
     if (mKey.includes("ilk_yari_sonucu")) return `İY ${o.outcome}`;
     if (mKey.includes("sayiya_ulasan")) return `İlk ${o.line ?? ""} Sayı: ${o.outcome}`;
-    if (mLabel && o.line != null) return `${o.line} ${o.outcome}`;
+    if (mLabel && o.line != null) {
+      const prefix = /first_half|ilk_yari|1h/i.test(mKey) ? "İY "
+        : /home|ev_sahibi/i.test(mKey) ? "Ev "
+        : /away|deplasman/i.test(mKey) ? "Dep "
+        : "";
+      return `${prefix}${o.line} ${o.outcome}`.trim();
+    }
     return `${mLabel ? mLabel.slice(0, 14) + " " : ""}${o.outcome}`.trim();
   }
 
@@ -7642,7 +7648,8 @@
       const found = allPoly.find(x => String(x.id || x.slug || x.matchId || "") === targetId) || allPoly[0];
       if (!found) return;
       const defaultStake = Number(openPolyBtn.dataset.pmStake) || computeSmartStake(found.edgePct || 4, found.current || 1.8).stake;
-      state.playModal = {
+      if ((openSportBtn.dataset.spBookmaker || "").toLowerCase() === "iddaa") { window.open("https://www.iddaa.com/program", "_blank", "noopener"); }
+    state.playModal = {
         kind: "polymarket",
         id: found.id || found.slug || "",
         title: found.question || found.match || "Polymarket",
@@ -7673,6 +7680,7 @@
       state.playModal = {
         kind: "sport",
         engine: openSportBtn.dataset.spEngine || "football",
+      bookmaker: (openSportBtn.dataset.spBookmaker || "").toLowerCase(),
         title: openSportBtn.dataset.spTitle || "Maç",
         pickLabel: openSportBtn.dataset.spPick || "MS 1",
         odd,
