@@ -3997,7 +3997,9 @@
       const categoryOk = state.marketCategory === "all" || category === state.marketCategory;
       const marketOk = state.marketId === "all" || marketKey === state.marketId || r.market === state.marketId;
       const bk = String(r.bookmaker || r.source || "").toLowerCase();
-      const bookmakerOk = !state.bookmakerFilter || state.bookmakerFilter === "all" || bk === state.bookmakerFilter;
+      const openList = Array.isArray(r.openBooks) ? r.openBooks.map(x => String(x).toLowerCase()) : [];
+      const fKey = String(state.bookmakerFilter || "all").toLowerCase();
+      const bookmakerOk = !fKey || fKey === "all" || bk === fKey || openList.some(ob => ob.includes(fKey));
       const haystack = normalizeText([r.match, r.league, r.bookmaker, r.source, r.marketLabel, r.outcome, r.info, r.line, r.matchedBy].join(" "));
       const searchOk = !search || textMatchesTokens(haystack, search.split(/\s+/).filter(Boolean));
       return sportOk && categoryOk && marketOk && bookmakerOk && searchOk;
@@ -6427,10 +6429,28 @@
     const hasMarketFilter = state.marketId !== "all" || state.marketCategory !== "all";
     const activeBk = String(state.bookmakerFilter || "all").toLowerCase();
     const sportPool = allSportsPool().filter(r => !isPolymarketRecord(r) && (state.sport === "all" || r.sport === state.sport));
-    const bkCounts = { all: sportPool.length, gamdom: 0, stake: 0, "1xbet": 0, iddaa: 0, pinnacle: 0 };
+    const bkTabs = [
+      { id: "all", label: "Tümü" },
+      { id: "iddaa", label: "İddaa / Nesine" },
+      { id: "1xbet", label: "1xBet / Betandyou" },
+      { id: "melbet", label: "Melbet" },
+      { id: "stake", label: "Stake" },
+      { id: "gamdom", label: "Gamdom" },
+      { id: "metawin", label: "MetaWin" },
+      { id: "rainbet", label: "Rainbet / Shuffle" },
+      { id: "holigan", label: "Holigan / Betsmove" },
+      { id: "turkbet", label: "Turkbet / Betsat" },
+      { id: "tempobet", label: "Tempobet" },
+      { id: "pinnacle", label: "Pinnacle (Ref)" }
+    ];
+    const bkCounts = { all: sportPool.length };
+    bkTabs.slice(1).forEach(t => { bkCounts[t.id] = 0; });
     sportPool.forEach(r => {
       const bk = String(r.bookmaker || r.source || "").toLowerCase();
-      if (bk in bkCounts) bkCounts[bk] += 1;
+      const openList = Array.isArray(r.openBooks) ? r.openBooks.map(x => String(x).toLowerCase()) : [];
+      bkTabs.slice(1).forEach(t => {
+        if (bk === t.id || openList.some(ob => ob.includes(t.id))) bkCounts[t.id] += 1;
+      });
     });
     const filtered = records();
     if (!filtered.length && activeBk === "all") return "";
@@ -6466,14 +6486,7 @@
       : (state.sport === "football" ? "Canlı Futbol & Derin Alt Market Oranları" : state.sport === "basketball" ? "Canlı Basketbol & Çeyrek Oranları" : "Canlı Çoklu Kaynak Bülteni (1xBet · Gamdom · Stake · İddaa · Keskin Ref)");
     const tier = getKasaChallengeRiskTier(state.bankroll || 200);
     const baseStake = Number((Math.max(1, Number(state.bankroll || 200)) * tier.ratio).toFixed(2));
-    const bkTabs = [
-      { id: "all", label: "Tümü" },
-      { id: "gamdom", label: "Gamdom" },
-      { id: "stake", label: "Stake" },
-      { id: "1xbet", label: "1xBet" },
-      { id: "iddaa", label: "İddaa" },
-      { id: "pinnacle", label: "Keskin Ref" }
-    ];
+
     const bkTagLabel = bk => ({ gamdom: "GAMDOM", stake: "STAKE", "1xbet": "1X", iddaa: "İDDAA", pinnacle: "REF" }[String(bk || "").toLowerCase()] || String(bk || "").toUpperCase());
     return `<section class="v546-live-sports-deck" aria-label="Canlı Spor Oranları">
       <div class="v546-hot-head">
