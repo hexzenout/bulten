@@ -621,12 +621,26 @@ def _match_items_to_fixtures(
             continue
 
         norm_title = f" {normalize_text(item['title'])} "
+        # Exclude transfer rumors, TV guides, recaps & ex-player stories from match-card red alerts
+        is_noise_for_card = bool(re.search(
+            r"\b(transfer rumors?|tv channel|kick-?off time|how to watch|ma[çc] sonucu|yaz[ıi]l[ıi] [öo]zet|"
+            r"recap|highlights|ex-|former |violence|condemned|denies|eye move|on .* radar)\b",
+            item["title"],
+            re.IGNORECASE,
+        ))
+        has_headline_alert_kw = bool(
+            _INJURY_KW.search(item["title"]) or _SUSP_KW.search(item["title"]) or _LINEUP_KW.search(item["title"])
+        )
         for phrase, fx_norm, fx_tname, fx_match, fx_league in candidates:
             if f" {phrase} " in norm_title:
                 item["matchedTeam"] = fx_tname
                 item["matchedFixture"] = fx_match
                 item["matchedLeague"] = fx_league
-                if item["category"] in ("injury", "suspension", "lineup", "coach"):
+                if (
+                    item["category"] in ("injury", "suspension", "lineup")
+                    and has_headline_alert_kw
+                    and not is_noise_for_card
+                ):
                     push_team_alert(sp, fx_norm, {
                         "category": item["category"],
                         "categoryLabel": item["categoryLabel"],
