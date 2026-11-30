@@ -5753,6 +5753,32 @@
     return `Başlangıç: ${dayPrefix} ${hm} · ${settleRule}`;
   }
 
+  function renderRecordOpenBooks(recordsInput, activeBookmaker = "") {
+    const list = Array.isArray(recordsInput) ? recordsInput : (recordsInput ? [recordsInput] : []);
+    const mergedUrls = {};
+    const orderedNames = [];
+    for (const item of list) {
+      if (!item || typeof item !== "object") continue;
+      const urls = item.bookUrls && typeof item.bookUrls === "object" ? item.bookUrls : {};
+      const names = Array.isArray(item.openBooks) && item.openBooks.length ? item.openBooks : Object.keys(urls);
+      for (const name of names) {
+        if (!name) continue;
+        if (!orderedNames.includes(name)) orderedNames.push(name);
+        if (!mergedUrls[name] && urls[name]) mergedUrls[name] = urls[name];
+      }
+    }
+    if (!orderedNames.length) return renderQuickPlaySites();
+    const actNorm = String(activeBookmaker || "").toLowerCase();
+    return orderedNames.map(name => {
+      const href = mergedUrls[name] || "#";
+      const isPrimary = actNorm && name.toLowerCase().includes(actNorm);
+      const badgeStyle = isPrimary
+        ? "display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;text-decoration:none;background:rgba(255,209,102,.18);border:1px solid rgba(255,209,102,.65);color:#ffd166;"
+        : "display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:#d7e2ee;";
+      return `<a class="v546-site-btn v546-open-book-badge" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer" style="${badgeStyle}" title="${escapeAttr(name)} — Canlı bültende aç">${escapeHtml(name)} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9px;opacity:.75;"></i></a>`;
+    }).join("");
+  }
+
   function renderQuickPlaySites() {
     const sites = (state.sources?.sites || []).filter(s => s.url && ["betandyou", "gamdom", "stake", "1xbet", "betsmove", "holigan", "turkbet", "nesine"].includes(s.id)).slice(0, 5);
     if (!sites.length) {
@@ -5806,11 +5832,11 @@
               ${r.info ? `<span>${escapeHtml(r.info)}</span>` : ""}
               ${timeLine ? `<small><i class="fa-regular fa-clock"></i> ${escapeHtml(timeLine)}</small>` : ""}
             </div>
-            <div class="v546-site-row"><span>Manuel Oyna:</span>${siteBtnsHtml}</div>
+            <div class="v546-site-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;"><span>Açık Bürolar (${(r.openBooks || []).length || 1}):</span>${renderRecordOpenBooks(r, r.bookmaker || r.source)}</div>
             <div class="v546-hot-foot">
               <span class="stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
               <div class="v546-hot-btns">
-                <button type="button" class="v546-insite-play-btn" data-open-sport-modal="1" data-sp-engine="${escapeAttr(engine)}" data-sp-bookmaker="${escapeAttr(String(o.bookmaker || o.source || ""))}" data-sp-title="${escapeAttr(r.match)}" data-sp-pick="${escapeAttr(pick)}" data-sp-odd="${escapeAttr(String(r.current))}" data-sp-stake="${escapeAttr(String(calc.stake))}"><i class="fa-solid fa-bolt"></i> Siteden Oyna</button>
+                <button type="button" class="v546-insite-play-btn" data-open-sport-modal="1" data-sp-engine="${escapeAttr(engine)}" data-sp-bookmaker="${escapeAttr(String(r.bookmaker || r.source || ""))}" data-sp-title="${escapeAttr(r.match)}" data-sp-pick="${escapeAttr(pick)}" data-sp-odd="${escapeAttr(String(r.current))}" data-sp-stake="${escapeAttr(String(calc.stake))}"><i class="fa-solid fa-bolt"></i> Siteden Oyna</button>
               </div>
             </div>
           </article>`;
@@ -6505,6 +6531,10 @@
                   <b>${money(o.current)}</b>
                 </button>`;
               }).join("")}
+            </div>
+            <div class="v546-match-open-books" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:8px 0 6px;padding-top:7px;border-top:1px solid rgba(255,255,255,.08);">
+              <span style="font-size:11px;color:#8fa3b8;font-weight:600;margin-right:2px;"><i class="fa-solid fa-layer-group"></i> Açık Bürolar:</span>
+              ${renderRecordOpenBooks(m.odds, firstOdd.bookmaker || firstOdd.source)}
             </div>
             <small class="v546-match-sub">${m.deepCount > 0 && !hasMarketFilter ? `1xBet +${m.deepCount} derin alt market (Korner · Kart · İlk 5 Dk) · ` : ""}${escapeHtml(settleSub)}</small>
           </article>`;
