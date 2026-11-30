@@ -146,9 +146,10 @@ function getBrowseId(r) {
 
 function parseLockupViewModel(lvm) {
   if (!lvm || typeof lvm !== "object") return null;
-  const videoId = lvm.contentId || findFirstKey(lvm, "videoId", 6);
-  if (!videoId || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
   const raw = JSON.stringify(lvm);
+  const idMatch = raw.match(/"(?:contentId|videoId|addedVideoId|animationActivationTargetId)":"([A-Za-z0-9_-]{11})"/);
+  const videoId = lvm.contentId || (idMatch ? idMatch[1] : "");
+  if (!videoId || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
   const isLive = raw.includes("THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE") || raw.includes('"imageName":"LIVE"');
   if (!isLive) return null;
   const titleObj = lvm?.metadata?.lockupMetadataViewModel?.title;
