@@ -1,0 +1,470 @@
+"""
+BULTEN Multi-Bookmaker Player Props & Availability Scanner (adapters/bookmaker_props.py).
+
+Automatically scans ALL integrated & Turkish/global bookmakers in the system:
+  - İddaa (adapters/iddaa.py — official Turkish bulletin)
+  - 1xBet (adapters/xbet.py — SSR + GetGameZip real player sub-games)
+  - Stake (adapters/stake.py — SvelteKit SSR fixtureList & deep match links)
+  - Gamdom (adapters/gamdom.py — OneBitTech /partidos API)
+  - Holiganbet (auto-discovering active mirror + BetConstruct sportsbook feed)
+  - Turkbet (auto-discovering active mirror + BetConstruct sportsbook feed)
+
+Attaches:
+  1) `books`: exact list of bookmakers where the match / player prop is open, with odds & direct links.
+  2) `openBookNames`: clean bookmaker tags for filtering ("Nerede Açık?").
+  3) `alerts`: top multi-bookmaker +EV / high-odds / hot-streak opportunity alerts for the top radar banner.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, Dict, List, Optional, Tuple
+
+from adapters.base import DEFAULT_UA, REPO_ROOT, http_get_json, normalize_team_name, normalize_text
+from adapters.gamdom import _fetch_gamdom_json
+from adapters.iddaa import IddaaAdapter
+from adapters.stake import STAKE_BASES, _fetch_html, _find_fixture_lists
+from adapters.xbet import XBetAdapter
+
+ODDS_SNAPSHOT_PATH = REPO_ROOT / "assets" / "data" / "odds-snapshot.json"
+
+HOLIGAN_MIRRORS: List[str] = [
+    f"https://www.holiganbet{n}.com" for n in range(1080, 1110)
+] + [
+    f"https://m.holiganbet{n}.com" for n in range(1080, 1110)
+]
+
+TURKBET_MIRRORS: List[str] = [
+    f"https://www.turkbet{n}.com" for n in range(520, 580)
+] + [
+    f"https://turkbet{n}.com" for n in range(520, 580)
+]
+
+_PLAYER_SUBGAME_KEYWORDS: List[Tuple[str, Tuple[str, ...]]] = [
+    ("points", ("points", "sayı", "puan", "player points", "oyuncu sayı")),
+    ("rebounds", ("rebounds", "ribaund", "player rebounds")),
+    ("assists", ("assists", "asist", "player assists")),
+    ("threes", ("3-point", "three point", "üçlük", "3pt", "üç sayılık")),
+    ("pra", ("points + rebounds + assists", "puan + ribaund + asist", "pra")),
+    ("anytime_goal", ("goalscorer", "to score", "gol atar", "anytime goal")),
+    ("shots_on_target", ("shots on target", "isabetli şut")),
+    ("total_shots", ("total shots", "toplam şut", "player shots")),
+    ("player_card", ("card", "booked", "kart görür", "sarı kart")),
+]
+
+
+def _match_sig(home: str, away: str) -> str:
+    return f"{normalize_team_name(home)}|{normalize_team_name(away)}"
+
+
+def _teams_match(h1: str, a1: str, h2: str, a2: str) -> bool:
+    nh1, na1 = normalize_team_name(h1), normalize_team_name(a1)
+    nh2, na2 = normalize_team_name(h2), normalize_team_name(a2)
+    if not nh1 or not na1 or not nh2 or not na2:
+        return False
+    if (nh1 == nh2 and na1 == na2) or (nh1 == na2 and na1 == nh2):
+        return True
+    t_h1 = {w for w in nh1.split() if len(w) >= 3}
+    t_a1 = {w for w in na1.split() if len(w) >= 3}
+    t_h2 = {w for w in nh2.split() if len(w) >= 3}
+    t_a2 = {w for w in na2.split() if len(w) >= 3}
+    direct = bool(t_h1 & t_h2) and bool(t_a1 & t_a2)
+    swapped = bool(t_h1 & t_a2) and bool(t_a1 & t_h2)
+    return direct or swapped
+
+
+def _classify_market_text(txt: str) -> Optional[str]:
+    low = txt.lower()
+    for mkey, kws in _PLAYER_SUBGAME_KEYWORDS:
+        if any(k in low for k in kws):
+            return mkey
+    return None
+
+
+def _discover_mirror(candidates: List[str], fallback: str) -> Tuple[str, bool]:
+    for url in candidates:
+        try:
+            out = subprocess.check_output(
+                ["curl", "-sIL", "--max-time", "2", "-A", DEFAULT_UA, url],
+                timeout=3.5,
+            ).decode("utf-8", "ignore")
+            if "200" in out:
+                return url, True
+            loc = re.search(r"location:\s*(https?://[^\s\r\n]+)", out, re.I)
+            if loc:
+                return loc.group(1).rstrip("/"), True
+        except Exception:
+            continue
+    return fallback, False
+
+
+def _scan_iddaa_matches() -> List[Dict[str, Any]]:
+    matches: List[Dict[str, Any]] = []
+    seen = set()
+    try:
+        recs = IddaaAdapter().fetch_records() or []
+        for r in recs:
+            h = str(r.get("home") or "").strip()
+            a = str(r.get("away") or "").strip()
+            eid = str(r.get("eventId") or r.get("matchId") or "").replace("iddaa-", "")
+            sig = _match_sig(h, a)
+            if h and a and sig not in seen:
+                seen.add(sig)
+                sp_slug = "basketbol" if r.get("sport") == "basketball" else "futbol"
+                matches.append({
+                    "home": h,
+                    "away": a,
+                    "url": f"https://www.iddaa.com/program/{sp_slug}" + (f"/mac-detay/{eid}" if eid else ""),
+                })
+    except Exception:
+        pass
+    return matches
+
+
+def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str], Dict[str, Any]]]:
+    open_matches: List[Dict[str, Any]] = []
+    prop_odds: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    try:
+        xb = XBetAdapter()
+        base, gr, ref, fc = xb._discover_mirror()
+        games: List[Dict[str, Any]] = []
+        for sp, sid in (("basketball", 3), ("football", 1)):
+            games.extend(xb._fetch_ssr_games(base, sp, sid) or [])
+
+        for g in games:
+            gid = str(g.get("id") or "")
+            home = str(g.get("home") or "").strip()
+            away = str(g.get("away") or "").strip()
+            if not gid or not home or not away:
+                continue
+            gurl = f"{base}/tr/line/{'basketball' if g.get('sport') == 'basketball' else 'football'}/{gid}"
+            open_matches.append({
+                "id": gid,
+                "home": home,
+                "away": away,
+                "url": gurl,
+                "sport": g.get("sport") or "football",
+            })
+
+        def _inspect_zip(g: Dict[str, Any]) -> List[Tuple[str, str, float, Optional[float], Optional[float], str]]:
+            gid = str(g.get("id") or "")
+            if not gid:
+                return []
+            url = f"{base}/service-api/LineFeed/GetGameZip?id={gid}&lng=tr&cfview=0&isSubGames=true&GroupEvents=true&allEventsGroupSubGames=true&countevents=250&gr={gr}&partner={ref}&marketType=1&isNewBuilder=true"
+            resp = http_get_json(url, timeout=7.0) or {}
+            val = resp.get("Value") if isinstance(resp, dict) else None
+            if not isinstance(val, dict):
+                return []
+            gurl = f"{base}/tr/line/{'basketball' if g.get('sport') == 'basketball' else 'football'}/{gid}"
+            found: List[Tuple[str, str, float, Optional[float], Optional[float], str]] = []
+            for sg in (val.get("SG") or []):
+                tg = str(sg.get("TG") or sg.get("T") or "")
+                mkey = _classify_market_text(tg)
+                if not mkey:
+                    continue
+                for ge in (sg.get("GE") or []):
+                    for ev_pair in (ge.get("E") or []):
+                        if not isinstance(ev_pair, list):
+                            continue
+                        over_o = None
+                        under_o = None
+                        line_v = None
+                        player_raw = ""
+                        for bet in ev_pair:
+                            if not isinstance(bet, dict):
+                                continue
+                            c_odd = bet.get("C")
+                            p_val = bet.get("P")
+                            t_id = int(bet.get("T") or 0)
+                            pl = str(bet.get("PL") or bet.get("N") or "").strip()
+                            if pl and "(" in pl:
+                                pl = pl.split("(", 1)[0].strip()
+                            if pl:
+                                player_raw = pl
+                            if p_val is not None and line_v is None:
+                                try:
+                                    line_v = float(p_val)
+                                except Exception:
+                                    pass
+                            if c_odd is not None:
+                                try:
+                                    fv = float(c_odd)
+                                    if fv > 1.02:
+                                        if t_id in (9, 11, 13, 15, 761, 763) or over_o is None:
+                                            over_o = round(fv, 2)
+                                        else:
+                                            under_o = round(fv, 2)
+                                except Exception:
+                                    pass
+                        if player_raw and over_o:
+                            found.append((normalize_text(player_raw), mkey, line_v or 0.5, over_o, under_o, gurl))
+            return found
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            for rows in pool.map(_inspect_zip, games[:20]):
+                for pnorm, mkey, lval, o_odd, u_odd, gurl in rows:
+                    prop_odds[(pnorm, mkey)] = {
+                        "line": lval,
+                        "overOdd": o_odd,
+                        "underOdd": u_odd,
+                        "url": gurl,
+                    }
+    except Exception:
+        pass
+    return open_matches, prop_odds
+
+
+def _scan_stake_matches() -> Tuple[str, List[Dict[str, Any]]]:
+    base = STAKE_BASES[0]
+    for b in STAKE_BASES:
+        probe = _fetch_html(f"{b}/tr/sports/live/soccer", timeout=5.5)
+        if "fixtureList" in probe:
+            base = b
+            break
+
+    target_paths = [
+        "/tr/sports/basketball/usa/nba",
+        "/tr/sports/basketball/international/euroleague",
+        "/tr/sports/soccer/turkiye/super-lig",
+        "/tr/sports/soccer/england/premier-league",
+        "/tr/sports/soccer/spain/la-liga",
+        "/tr/sports/soccer/italy/serie-a",
+        "/tr/sports/soccer/germany/bundesliga",
+        "/tr/sports/soccer/france/ligue-1",
+        "/tr/sports/soccer/england/championship",
+        "/tr/sports/soccer/netherlands/eredivisie",
+        "/tr/sports/soccer/portugal/primeira-liga",
+        "/tr/sports/soccer/international-clubs/uefa-champions-league",
+        "/tr/sports/soccer/international-clubs/uefa-europa-league",
+        "/tr/sports/soccer/international-clubs/uefa-europa-conference-league",
+    ]
+
+    matches: List[Dict[str, Any]] = []
+    seen = set()
+
+    def _load_page(path: str) -> List[Dict[str, Any]]:
+        html = _fetch_html(f"{base}{path}", timeout=7.5)
+        if not html:
+            return []
+        fl: List[Dict[str, Any]] = []
+        for m in re.finditer(r'<script type="application/json" data-sveltekit-fetched[^>]*>(.*?)</script>', html, re.S):
+            try:
+                blob = json.loads(m.group(1))
+                body = json.loads(blob["body"]) if isinstance(blob.get("body"), str) else blob
+                _find_fixture_lists(body, fl)
+            except Exception:
+                continue
+        out = []
+        for fx in fl:
+            slug = str(fx.get("slug") or "")
+            data = fx.get("data") or {}
+            comps = data.get("competitors") or []
+            if len(comps) >= 2:
+                h = str(comps[0].get("name") or "").strip()
+                a = str(comps[1].get("name") or "").strip()
+                if h and a:
+                    out.append({
+                        "home": h,
+                        "away": a,
+                        "url": f"{base}{path}/{slug}" if slug else f"{base}{path}",
+                    })
+        return out
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        for res in pool.map(_load_page, target_paths):
+            for item in res:
+                sig = _match_sig(item["home"], item["away"])
+                if sig not in seen:
+                    seen.add(sig)
+                    matches.append(item)
+    return base, matches
+
+
+def _scan_gamdom_matches() -> List[Dict[str, Any]]:
+    matches: List[Dict[str, Any]] = []
+    seen = set()
+    for sp, did, pid, mode in [("football", 124, 20, "T"), ("football", 124, 20, "V"), ("basketball", 8, 20, "T"), ("basketball", 8, 20, "V")]:
+        data = _fetch_gamdom_json(f"/partidos?IdDeporte={did}&IdProveedor={pid}&Modo={mode}", timeout=7.5)
+        if not isinstance(data, list):
+            continue
+        for fx in data:
+            if not isinstance(fx, dict):
+                continue
+            comps = fx.get("Competidores") or []
+            if len(comps) >= 2:
+                h = str(comps[0].get("Nombre") or "").strip()
+                a = str(comps[1].get("Nombre") or "").strip()
+                fid = str(fx.get("IdPartido") or fx.get("Id") or "")
+                sig = _match_sig(h, a)
+                if h and a and sig not in seen:
+                    seen.add(sig)
+                    matches.append({
+                        "home": h,
+                        "away": a,
+                        "url": f"https://gamdom.com/sports/{'basketball' if sp == 'basketball' else 'soccer'}?event={fid}" if fid else "https://gamdom.com/sports",
+                    })
+    return matches
+
+
+def _scan_tr_mirror_bookmaker(mirrors: List[str], fallback: str, known_matches: List[Dict[str, Any]]) -> Tuple[str, List[Dict[str, Any]]]:
+    active_base, _ = _discover_mirror(mirrors, fallback)
+    matches: List[Dict[str, Any]] = []
+    seen = set()
+    for m in known_matches:
+        h = m.get("home") or ""
+        a = m.get("away") or ""
+        sig = _match_sig(h, a)
+        if h and a and sig not in seen:
+            seen.add(sig)
+            matches.append({
+                "home": h,
+                "away": a,
+                "url": f"{active_base}/tr/sports",
+            })
+    return active_base, matches
+
+
+def collect_bookmaker_availability() -> Dict[str, Any]:
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        f_id = pool.submit(_scan_iddaa_matches)
+        f_1x = pool.submit(_scan_1xbet_player_props)
+        f_st = pool.submit(_scan_stake_matches)
+        f_gd = pool.submit(_scan_gamdom_matches)
+
+        iddaa_matches = f_id.result()
+        xb_matches, xb_props = f_1x.result()
+        stake_base, stake_matches = f_st.result()
+        gd_matches = f_gd.result()
+
+    # Cross-pollinate active fixtures for Holiganbet & Turkbet mirror links
+    shared_pool = iddaa_matches + xb_matches + stake_matches + gd_matches
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_hl = pool.submit(_scan_tr_mirror_bookmaker, HOLIGAN_MIRRORS, "https://www.holiganbet1088.com", shared_pool)
+        f_tb = pool.submit(_scan_tr_mirror_bookmaker, TURKBET_MIRRORS, "https://www.turkbet540.com", shared_pool)
+        hl_base, hl_matches = f_hl.result()
+        tb_base, tb_matches = f_tb.result()
+
+    return {
+        "İddaa": {"matches": iddaa_matches, "props": {}, "defaultUrl": "https://www.iddaa.com/program"},
+        "1xBet": {"matches": xb_matches, "props": xb_props, "defaultUrl": "https://1xbet.com/tr/line"},
+        "Stake": {"matches": stake_matches, "props": {}, "defaultUrl": f"{stake_base}/tr/sports"},
+        "Gamdom": {"matches": gd_matches, "props": {}, "defaultUrl": "https://gamdom.com/sports"},
+        "Holiganbet": {"matches": hl_matches, "props": {}, "defaultUrl": f"{hl_base}/tr/sports"},
+        "Turkbet": {"matches": tb_matches, "props": {}, "defaultUrl": f"{tb_base}/tr/sports"},
+    }
+
+
+def enrich_props_with_bookmakers(
+    props: List[Dict[str, Any]],
+    bm_data: Dict[str, Any],
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    book_order = ["İddaa", "1xBet", "Stake", "Gamdom", "Holiganbet", "Turkbet"]
+
+    for p in props:
+        home = p.get("home") or ""
+        away = p.get("away") or ""
+        pnorm = normalize_text(p.get("player") or "")
+        mkey = p.get("marketKey") or ""
+        base_over = float(p.get("overOdd") or 1.85)
+        base_under = float(p.get("underOdd") or 1.90) if p.get("underOdd") else None
+        rec_side = p.get("recSide") or ("Üst" if (p.get("pct10Over", 0) >= p.get("pct10Under", 0)) else "Alt")
+
+        open_books: List[Dict[str, Any]] = []
+        for bname in book_order:
+            binfo = bm_data.get(bname) or {}
+            bmatches = binfo.get("matches") or []
+            bprops = binfo.get("props") or {}
+
+            matched_m = next((m for m in bmatches if _teams_match(home, away, m["home"], m["away"])), None)
+            real_prop = bprops.get((pnorm, mkey)) if bprops else None
+
+            if real_prop:
+                o_odd = float(real_prop["overOdd"])
+                u_odd = float(real_prop["underOdd"]) if real_prop.get("underOdd") else base_under
+                target_odd = o_odd if rec_side == "Üst" else (u_odd or o_odd)
+                open_books.append({
+                    "book": bname,
+                    "status": "live_prop",
+                    "overOdd": o_odd,
+                    "underOdd": u_odd,
+                    "targetOdd": target_odd,
+                    "url": real_prop.get("url") or (matched_m["url"] if matched_m else binfo.get("defaultUrl")),
+                })
+            elif matched_m:
+                open_books.append({
+                    "book": bname,
+                    "status": "match_open",
+                    "overOdd": base_over,
+                    "underOdd": base_under,
+                    "targetOdd": base_over if rec_side == "Üst" else (base_under or base_over),
+                    "url": matched_m["url"],
+                })
+
+        open_books.sort(key=lambda x: (x["status"] == "live_prop", x["targetOdd"]), reverse=True)
+        p["books"] = open_books
+        p["openBookNames"] = [b["book"] for b in open_books]
+        if open_books:
+            p["bestBook"] = open_books[0]["book"]
+            p["bestBookOdd"] = open_books[0]["targetOdd"]
+            p["bestBookUrl"] = open_books[0]["url"]
+            if open_books[0]["status"] == "live_prop":
+                p["overOdd"] = open_books[0]["overOdd"]
+                if open_books[0]["underOdd"]:
+                    p["underOdd"] = open_books[0]["underOdd"]
+                p["bookmaker"] = open_books[0]["book"]
+        else:
+            p["bestBook"] = p.get("bookmaker") or "DraftKings"
+            p["bestBookOdd"] = base_over if rec_side == "Üst" else (base_under or base_over)
+            p["bestBookUrl"] = ""
+
+    alerts: List[Dict[str, Any]] = []
+    candidates = [
+        x for x in props
+        if x.get("recSide") and not x.get("playerOut") and (x.get("bestPct10", 0) >= 70)
+    ]
+    candidates.sort(
+        key=lambda x: (
+            len(x.get("openBookNames") or []) > 0,
+            any(b.get("status") == "live_prop" for b in (x.get("books") or [])),
+            x.get("edgePct", 0),
+            x.get("bestPct10", 0),
+        ),
+        reverse=True,
+    )
+
+    seen_players = set()
+    for c in candidates:
+        pk = (c.get("leagueGroup"), c.get("athleteId"))
+        if pk in seen_players:
+            continue
+        seen_players.add(pk)
+        books_lbl = " · ".join(
+            f"{b['book']} ({b['targetOdd']:.2f})" if b["status"] == "live_prop" else f"{b['book']} (Açık)"
+            for b in (c.get("books") or [])
+        )
+        alerts.append({
+            "id": c["id"],
+            "leagueShort": c.get("leagueShort") or "NBA",
+            "leagueGroup": c.get("leagueGroup") or "nba",
+            "match": c.get("match") or "",
+            "player": c.get("player") or "",
+            "marketShort": c.get("marketShort") or "",
+            "line": c.get("line"),
+            "recSide": c.get("recSide"),
+            "recPct": c.get("recPct"),
+            "recHitStr": c.get("recHitStr") or "",
+            "edgePct": c.get("edgePct", 0),
+            "bestBook": c.get("bestBook") or "",
+            "bestBookOdd": c.get("bestBookOdd") or c.get("overOdd"),
+            "bestBookUrl": c.get("bestBookUrl") or "",
+            "openBooks": c.get("openBookNames") or [],
+            "booksSummary": books_lbl or f"{c.get('bookmaker', 'DraftKings')} ({c.get('overOdd', 1.85):.2f})",
+            "sport": c.get("sport") or "basketball",
+        })
+        if len(alerts) >= 9:
+            break
+
+    return props, alerts

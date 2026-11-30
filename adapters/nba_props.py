@@ -25,6 +25,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from adapters.base import REPO_ROOT, http_get_json, normalize_team_name, normalize_text
+from adapters.bookmaker_props import collect_bookmaker_availability, enrich_props_with_bookmakers
 
 NBA_PROPS_PATH = REPO_ROOT / "assets" / "data" / "nba-player-props.json"
 GLOBAL_PROPS_PATH = REPO_ROOT / "assets" / "data" / "player-props.json"
@@ -1055,6 +1056,9 @@ class NbaPlayerPropsCollector:
         all_matches = matches_meta + el_matches + fb_matches
         all_props = enriched_props + el_props + fb_props
 
+        bm_data = collect_bookmaker_availability()
+        all_props, alerts = enrich_props_with_bookmakers(all_props, bm_data)
+
         # Populate exact propsCount on each match object for UI pills
         cnt_by_ev: Dict[str, int] = {}
         for pr in all_props:
@@ -1087,6 +1091,8 @@ class NbaPlayerPropsCollector:
             "hotStreaksCount": hot_streaks,
             "starBoostCount": star_boosts,
             "lineMovesCount": line_moves,
+            "alerts": alerts,
+            "bookmakerCoverage": {k: len(v.get("matches") or []) for k, v in bm_data.items()},
             "matches": all_matches,
             "props": all_props,
         }

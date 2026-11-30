@@ -1,12 +1,22 @@
 /* ==========================================================================
-   BULTEN Global Player Props & Alternate Ladder Module (assets/js/57-nba-props.js)
-   Hierarchical League -> Sub-League -> Match Grouping & Last-5/10 Form Radar
+   BULTEN Global Player Props & Multi-Bookmaker Opportunity Radar (assets/js/57-nba-props.js)
+   Covers İddaa, 1xBet, Stake, Gamdom, Holiganbet, Turkbet + DraftKings/EuroLeague
    ========================================================================== */
 (function () {
   "use strict";
 
-  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1324";
+  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1325";
   const LIVE_API_URL = "/api/nba-props";
+
+  const BOOK_TABS = [
+    ["all", "🏢 Tüm Bürolar"],
+    ["İddaa", "🇹🇷 İddaa"],
+    ["1xBet", "1xBet"],
+    ["Stake", "Stake"],
+    ["Gamdom", "Gamdom"],
+    ["Holiganbet", "Holiganbet"],
+    ["Turkbet", "Turkbet"]
+  ];
 
   const GROUP_TABS = [
     ["all", "🌍 Tüm Ligler"],
@@ -51,6 +61,7 @@
   ];
 
   const ui = {
+    book: "all",
     group: "all",
     subLeague: "all",
     matchId: "all",
@@ -130,6 +141,37 @@
     return loadPromise;
   }
 
+  function renderBookBadges(p) {
+    const books = p.books || [];
+    if (!books.length) {
+      return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 8px;font-size:11px;color:#94a3b8;">
+        <span style="padding:2px 7px;border-radius:6px;background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.2);">📡 Referans: ${esc(p.bookmaker || "DraftKings")}</span>
+      </div>`;
+    }
+    return `
+      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:6px 0 8px;">
+        <span style="font-size:11px;font-weight:700;color:#94a3b8;">Nerede Açık:</span>
+        ${books.map((b, idx) => {
+          const isBest = idx === 0;
+          const isLiveProp = b.status === "live_prop";
+          const bg = isLiveProp
+            ? (isBest ? "rgba(16,185,129,.22)" : "rgba(16,185,129,.12)")
+            : "rgba(56,189,248,.11)";
+          const brd = isLiveProp
+            ? (isBest ? "rgba(16,185,129,.55)" : "rgba(16,185,129,.3)")
+            : "rgba(56,189,248,.26)";
+          const clr = isLiveProp ? "#6ee7b7" : "#7dd3fc";
+          const txt = isLiveProp
+            ? `${esc(b.book)}: ${Number(b.targetOdd).toFixed(2)}${isBest ? " ⭐" : ""}`
+            : `${esc(b.book)} ↗`;
+          return `<a href="${esc(b.url || "#")}" target="_blank" rel="noopener noreferrer"
+            style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;background:${bg};border:1px solid ${brd};color:${clr};text-decoration:none;white-space:nowrap;">
+            ${txt}
+          </a>`;
+        }).join("")}
+      </div>`;
+  }
+
   function renderPropCard(p) {
     const isOverRec = p.recSide === "Üst";
     const isUnderRec = p.recSide === "Alt";
@@ -139,11 +181,11 @@
       : "";
     const pickOver = `${p.player} · ${p.marketShort} ${p.line} Üst`;
     const pickUnder = `${p.player} · ${p.marketShort} ${p.line} Alt`;
-    const stakeUrl = isFb
+    const primaryUrl = p.bestBookUrl || (isFb
       ? "https://stake3117.com/tr/sports/soccer"
       : ((p.leagueGroup === "euroleague")
           ? "https://stake3117.com/tr/sports/basketball/international/euroleague"
-          : "https://stake3117.com/tr/sports/basketball/usa/nba");
+          : "https://stake3117.com/tr/sports/basketball/usa/nba"));
 
     return `
       <article class="np-v1312-card ${p.playerOut ? "out" : (p.recSide ? "hot" : "")}">
@@ -162,11 +204,13 @@
               : `<span class="np-v1312-badge neutral">Son ${p.gamesCount || 10}: %${Math.max(p.pct10Over || 0, p.pct10Under || 0)}</span>`)}
         </div>
 
+        ${renderBookBadges(p)}
+
         ${p.starsOut && p.starsOut.length ? `<div class="np-v1312-boost"><i class="fa-solid fa-bolt"></i> Takımda Yıldız Eksik: ${esc(p.starsOut.join(" · "))}</div>` : ""}
 
         <div class="np-v1312-market-bar">
           <div class="np-v1312-line-box">
-            <span>${esc(p.marketLabel)} <small style="color:#64748b;">(${esc(p.bookmaker || "DraftKings")})</small></span>
+            <span>${esc(p.marketLabel)} <small style="color:#64748b;">(${esc(p.bestBook || p.bookmaker || "DraftKings")})</small></span>
             <div><b>${p.line}</b>${moveHtml}</div>
           </div>
           <div class="np-v1312-odds-btns">
@@ -207,18 +251,19 @@
 
         <div class="np-v1312-foot">
           <span>${p.recHitStr ? esc(p.recHitStr) : `Son ${p.gamesCount || 10} Üst: ${p.hit10Over}/${p.gamesCount || 10} · Alt: ${p.hit10Under}/${p.gamesCount || 10}`}</span>
-          <a class="np-v1312-stake-link" href="${stakeUrl}" target="_blank" rel="noopener noreferrer">Stake'te Aç ↗</a>
+          <a class="np-v1312-stake-link" href="${esc(primaryUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.bestBook || "Büroda")} Aç ↗</a>
         </div>
       </article>`;
   }
 
   function renderHtml() {
     if (!propsData) {
-      return `<div class="si-empty-box"><i class="fa-solid fa-spinner fa-spin"></i> NBA, EuroLeague ve Avrupa Futbol ligleri oyuncu bahisleri yükleniyor...</div>`;
+      return `<div class="si-empty-box"><i class="fa-solid fa-spinner fa-spin"></i> İddaa, 1xBet, Stake, Gamdom, Holiganbet & Turkbet oyuncu bahisleri taranıyor...</div>`;
     }
 
     const matches = propsData.matches || [];
     const allProps = propsData.props || [];
+    const alerts = propsData.alerts || [];
     const q = norm(ui.search);
 
     const subList = SUB_LEAGUES[ui.group] || [];
@@ -246,6 +291,7 @@
         ]);
 
     const filtered = allProps.filter(p => {
+      if (ui.book !== "all" && !(p.openBookNames || []).includes(ui.book)) return false;
       const grp = p.leagueGroup || "nba";
       if (ui.group !== "all" && grp !== ui.group) return false;
       if (ui.subLeague !== "all" && (p.leagueShort || "") !== ui.subLeague) return false;
@@ -255,13 +301,12 @@
       if (ui.mode === "boost" && !(p.starsOut && p.starsOut.length)) return false;
       if (ui.mode === "move" && Math.abs(Number(p.lineMove || 0)) < 0.5) return false;
       if (q) {
-        const hay = norm(`${p.player} ${p.team} ${p.match} ${p.leagueShort || ""} ${p.marketLabel} ${p.marketShort}`);
+        const hay = norm(`${p.player} ${p.team} ${p.match} ${p.leagueShort || ""} ${(p.openBookNames || []).join(" ")} ${p.marketLabel} ${p.marketShort}`);
         if (!hay.includes(q)) return false;
       }
       return true;
     });
 
-    // Group matches by leagueShort for clean <optgroup> dropdown
     const matchesByLeague = new Map();
     groupMatches.forEach(m => {
       const lg = m.leagueShort || "Diğer";
@@ -269,10 +314,9 @@
       matchesByLeague.get(lg).push(m);
     });
 
-    // Build grouped card sections by match when viewBy === "grouped"
     let contentHtml = "";
     if (!filtered.length) {
-      contentHtml = `<div class="si-empty-box">Seçili filtrelere uygun oyuncu bahsi bulunamadı. Üstten "Tümü" filtresine geçerek tüm oyuncuları görebilirsin.</div>`;
+      contentHtml = `<div class="si-empty-box">Seçili filtrelere uygun oyuncu bahsi bulunamadı. Üstten "Tüm Bürolar" veya "Tümü" filtresine geçerek tüm oyuncuları görebilirsin.</div>`;
     } else if (ui.viewBy === "grouped" && ui.matchId === "all") {
       const byMatch = new Map();
       filtered.slice(0, 180).forEach(p => {
@@ -283,6 +327,7 @@
             leagueShort: p.leagueShort || "NBA",
             match: p.match,
             kickoff: p.kickoff,
+            openBooks: p.openBookNames || [],
             items: []
           });
         }
@@ -296,6 +341,7 @@
               <span style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid rgba(245,158,11,.35);">${esc(grp.leagueShort)}</span>
               <strong style="font-size:14px;color:#f8fafc;">${esc(grp.match)}</strong>
               <span style="font-size:12px;color:#94a3b8;">${esc(fmtKickoff(grp.kickoff))}</span>
+              ${grp.openBooks.length ? `<span style="font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(16,185,129,.14);color:#6ee7b7;border:1px solid rgba(16,185,129,.3);font-weight:700;">Açık: ${esc(grp.openBooks.join(" · "))}</span>` : ""}
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
               <span style="font-size:12px;color:#94a3b8;">${grp.items.length} oyuncu fırsatı</span>
@@ -314,13 +360,19 @@
         </div>`;
     }
 
+    const visibleAlerts = alerts.filter(a => {
+      if (ui.book !== "all" && !(a.openBooks || []).includes(ui.book)) return false;
+      if (ui.group !== "all" && (a.leagueGroup || "nba") !== ui.group) return false;
+      return true;
+    }).slice(0, 6);
+
     return `
-      <section class="np-v1312-shell" data-np-hub="1" aria-label="Global Oyuncu Bahisleri ve Alternatif Barem Radarı">
+      <section class="np-v1312-shell" data-np-hub="1" aria-label="Global Oyuncu Bahisleri ve Çoklu Büro Fırsat Radarı">
         <div class="np-v1312-hero">
           <div>
-            <span class="np-v1312-kicker"><i class="fa-solid fa-bullseye"></i> GLOBAL OYUNCU BAHİSLERİ & SON 5-10 MAÇ İSTATİSTİK RADARI</span>
-            <h2>NBA, EuroLeague, 5 Büyük Lig, Süper Lig, +3 Lig & UCL/UEL/UECL Oyuncu Analizi</h2>
-            <p>Basketbol (Sayı, Ribaund, Asist, Üçlük, PRA) ve Futbol (Gol, İsabetli Şut, Toplam Şut, Asist, Kart) oyuncu baremleri gerçek son 5-10 maç istatistikleriyle çaprazlanır.</p>
+            <span class="np-v1312-kicker"><i class="fa-solid fa-radar"></i> ÇOKLU BÜRO OYUNCU BAHİSLERİ & CANLI FIRSAT UYARI RADARI</span>
+            <h2>İddaa, 1xBet, Stake, Gamdom, Holiganbet & Turkbet — Nerede Açık & En Yüksek Oran Analizi</h2>
+            <p>Tüm bürolardaki açık maçlar ve oyuncu marketleri taranır; gerçek son 5-10 maç istatistikleriyle birleşip hangi sitede hangi oranın açık olduğu anlık gösterilir.</p>
           </div>
           <button type="button" class="si-v1309-refresh-btn" data-np-refresh="1">
             <i class="fa-solid ${ui.loading ? "fa-spinner fa-spin" : "fa-rotate"}"></i> Canlı Tara
@@ -334,7 +386,48 @@
           <div class="np-v1312-kpi"><span>📉 Barem Hareketi</span><b>${propsData.lineMovesCount || 0}</b><small>Açılış baremi değişen oyuncu hatları</small></div>
         </div>
 
+        ${visibleAlerts.length ? `
+          <div style="margin:14px 0;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(239,68,68,.13),rgba(245,158,11,.10));border:1px solid rgba(248,113,113,.38);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+              <span style="font-size:12px;font-weight:900;letter-spacing:.4px;color:#fca5a5;">
+                🚨 BÜRO FIRSAT UYARISI — EN YÜKSEK DEĞER & SERİ YAKALAYAN CANLI OYUNCU HATLARI
+              </span>
+              <span style="font-size:11px;color:#fcd34d;font-weight:700;">Bürolar arası canlı tarama sonucu öne çıkan fırsatlar</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;">
+              ${visibleAlerts.map(a => {
+                const pickTxt = `${a.player} · ${a.marketShort} ${a.line} ${a.recSide}`;
+                return `
+                  <div style="background:rgba(15,23,42,.82);border:1px solid rgba(251,191,36,.32);border-radius:11px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                      <span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;background:rgba(239,68,68,.2);color:#fca5a5;">🚨 FIRSAT · ${esc(a.leagueShort)}</span>
+                      <span style="font-size:11px;font-weight:800;color:#4ade80;">%${a.recPct} Seri · +${Number(a.edgePct || 0).toFixed(1)}% Değer</span>
+                    </div>
+                    <div style="font-size:13px;font-weight:800;color:#f8fafc;">${esc(a.player)} — <span style="color:#fbbf24;">${esc(a.marketShort)} ${a.line} ${esc(a.recSide)}</span></div>
+                    <div style="font-size:11px;color:#94a3b8;">${esc(a.match)}</div>
+                    <div style="font-size:11px;color:#6ee7b7;font-weight:700;">🏢 Açık Bürolar: ${esc(a.booksSummary)}</div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;">
+                      <button type="button" class="np-v1312-odd-btn rec" style="padding:4px 10px;font-size:11px;"
+                        data-open-sport-modal="1" data-sp-engine="${a.sport === "football" ? "football" : "basketball"}"
+                        data-sp-title="${esc(a.match)}" data-sp-pick="${esc(pickTxt)}"
+                        data-sp-odd="${esc(String(a.bestBookOdd))}" data-sp-stake="10">
+                        <span>${esc(a.bestBook)}</span><b>${Number(a.bestBookOdd).toFixed(2)}</b>
+                      </button>
+                      ${a.bestBookUrl ? `<a href="${esc(a.bestBookUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:800;color:#38bdf8;text-decoration:none;">Siteye Git (${esc(a.bestBook)}) ↗</a>` : ""}
+                    </div>
+                  </div>`;
+              }).join("")}
+            </div>
+          </div>` : ""}
+
         <div class="np-v1312-filters">
+          <div class="np-v1312-row">
+            ${BOOK_TABS.map(([bKey, bLbl]) => {
+              const cnt = bKey === "all" ? allProps.length : allProps.filter(x => (x.openBookNames || []).includes(bKey)).length;
+              return `<button type="button" class="np-v1312-pill ${ui.book === bKey ? "active" : ""}" data-np-book="${esc(bKey)}">${bLbl} (${cnt})</button>`;
+            }).join("")}
+          </div>
+
           <div class="np-v1312-row">
             ${GROUP_TABS.map(([gKey, gLbl]) => {
               const cnt = gKey === "all" ? allProps.length : allProps.filter(x => (x.leagueGroup || "nba") === gKey).length;
@@ -370,12 +463,12 @@
 
             ${ui.matchId !== "all" ? `<button type="button" class="np-v1312-pill active" data-np-match="all">✕ Seçili Maçı Kaldır</button>` : ""}
 
-            <button type="button" class="np-v1312-pill ${ui.viewBy === "grouped" ? "active" : ""}" data-np-view="grouped" title="Kartları maç başlıkları altında grupla">🗂️ Maça Göre Grupla</button>
-            <button type="button" class="np-v1312-pill ${ui.viewBy === "flat" ? "active" : ""}" data-np-view="flat" title="Tüm kartları tek listede sırala">📊 Tek Liste</button>
+            <button type="button" class="np-v1312-pill ${ui.viewBy === "grouped" ? "active" : ""}" data-np-view="grouped">🗂️ Maça Göre Grupla</button>
+            <button type="button" class="np-v1312-pill ${ui.viewBy === "flat" ? "active" : ""}" data-np-view="flat">📊 Tek Liste</button>
 
             <div class="si-v1309-search-wrap">
               <i class="fa-solid fa-magnifying-glass"></i>
-              <input type="text" class="si-v1309-search" data-np-search="1" value="${esc(ui.search)}" placeholder="Oyuncu, takım veya lig ara...">
+              <input type="text" class="si-v1309-search" data-np-search="1" value="${esc(ui.search)}" placeholder="Oyuncu, takım, lig veya büro ara...">
             </div>
           </div>
 
@@ -394,6 +487,14 @@
   function handleClick(e, rerender) {
     if (!e.target.closest("[data-np-hub]")) return false;
     activeRerender = rerender;
+
+    const bBtn = e.target.closest("[data-np-book]");
+    if (bBtn) {
+      e.preventDefault();
+      ui.book = bBtn.dataset.npBook || "all";
+      rerender();
+      return true;
+    }
 
     const gBtn = e.target.closest("[data-np-group]");
     if (gBtn) {
