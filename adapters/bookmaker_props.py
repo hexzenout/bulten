@@ -376,6 +376,41 @@ def _project_matches(known_matches: List[Dict[str, Any]], url_builder) -> List[D
 
 
 
+
+def _extract_domains_from_x_handle(handle: str, allowed_patterns: List[str]) -> List[str]:
+    """
+    Attempts to discover live mirror/domain URLs mentioned around an X handle
+    via public syndication / nitter / curl endpoints without failing if blocked.
+    """
+    found: List[str] = []
+    clean_h = handle.lstrip("@").strip()
+    urls_to_try = [
+        f"https://syndication.twitter.com/srv/timeline-profile/screen-name/{clean_h}",
+        f"https://nitter.net/{clean_h}",
+        f"https://x.com/{clean_h}",
+    ]
+    for u in urls_to_try:
+        try:
+            raw = subprocess.check_output(
+                ["curl", "-sL", "--max-time", "6", "-A", DEFAULT_UA, u],
+                timeout=8,
+            ).decode("utf-8", "ignore")
+            if not raw:
+                continue
+            for pat in allowed_patterns:
+                for m in re.findall(pat, raw, re.I):
+                    dom = m.lower().strip("/")
+                    if not dom.startswith("http"):
+                        dom = f"https://{dom}"
+                    if dom not in found:
+                        found.append(dom)
+            if found:
+                break
+        except Exception:
+            continue
+    return found
+
+
 def _resolve_redirect_domain(seed_url: str, fallback: str = "", tg_channels: Optional[List[str]] = None, domain_regex: str = "") -> str:
     """
     Follows HTTP redirect chains (e.g. refpa, bsafcdn, shrtio, dub.run) to extract the live root domain,
