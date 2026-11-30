@@ -113,7 +113,7 @@ class StatsRadarEnricher:
                     if tid and tname and (sp, path, tid) not in seen:
                         seen.add((sp, path, tid))
                         teams.append((sp, path, tid, tname))
-        return teams[:80]
+        return teams[:140]
 
     def _fetch_team_profile(self, item: Tuple[str, str, str, str]) -> Optional[Tuple[Tuple[str, str], Dict[str, Any]]]:
         sport, path, tid, tname = item
