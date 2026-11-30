@@ -44,8 +44,37 @@ def normalize_text(value: Any) -> str:
     s = re.sub(r"[()\[\]{}]", " ", s)
     s = re.sub(r"[\\/_–—-]+", " ", s)
     s = re.sub(r"[^a-z0-9.]+", " ", s)
-    return re.sub(r"\s+", " ", s).strip()
+    cleaned = re.sub(r"\s+", " ", s).strip()
+    return TEAM_TR_EN_ALIASES.get(cleaned, cleaned)
 
+
+
+TEAM_TR_EN_ALIASES: Dict[str, str] = {
+    "almanya": "germany", "hirvatistan": "croatia", "fransa": "france", "isvec": "sweden",
+    "ispanya": "spain", "yunanistan": "greece", "sirbistan": "serbia", "turkiye": "turkey",
+    "italya": "italy", "hollanda": "netherlands", "polonya": "poland", "macaristan": "hungary",
+    "slovenya": "slovenia", "finlandiya": "finland", "estonya": "estonia", "belcika": "belgium",
+    "portekiz": "portugal", "ingiltere": "england", "iskocya": "scotland", "galler": "wales",
+    "irlanda": "ireland", "kuzey irlanda": "northern ireland", "isvicre": "switzerland",
+    "avusturya": "austria", "cekya": "czech republic", "cek cumhuriyeti": "czech republic",
+    "danimarka": "denmark", "norvec": "norway", "ukrayna": "ukraine", "romanya": "romania",
+    "bulgaristan": "bulgaria", "gurcistan": "georgia", "litvanya": "lithuania", "letonya": "latvia",
+    "karadag": "montenegro", "bosna hersek": "bosnia and herzegovina",
+    "bosnia herzegovina": "bosnia and herzegovina", "kuzey makedonya": "north macedonia",
+    "arnavutluk": "albania", "izlanda": "iceland", "israil": "israel", "rusya": "russia",
+    "brezilya": "brazil", "arjantin": "argentina", "abd": "usa", "amerika": "usa",
+    "kanada": "canada", "meksika": "mexico", "avustralya": "australia", "yeni zelanda": "new zealand",
+    "japonya": "japan", "guney kore": "south korea", "cin": "china", "filipinler": "philippines",
+    "misir": "egypt", "nijerya": "nigeria", "tunus": "tunisia", "kamerun": "cameroon",
+    "fas": "morocco", "cezayir": "algeria", "fildisi sahili": "ivory coast", "senegal": "senegal",
+    "angola": "angola", "guney afrika": "south africa",
+    "kizilyildiz": "crvena zvezda", "kizilyildiz belgrad": "crvena zvezda",
+    "crvena zvezda meridianbet": "crvena zvezda", "partizan belgrad": "partizan",
+    "bayern munih": "bayern munich", "olimpiakos": "olympiacos", "kopenhag": "copenhagen",
+    "ea7 emporio armani milan": "olimpia milano", "armani milano": "olimpia milano",
+    "virtus segafredo bologna": "virtus bologna", "ldlc asvel": "asvel",
+    "as monaco basket": "monaco", "paris basketball": "paris",
+}
 
 def normalize_team_name(value: Any) -> str:
     s = normalize_text(value).replace(".", " ")

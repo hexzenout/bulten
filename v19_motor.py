@@ -1,3 +1,5 @@
+import re
+from adapters.base import normalize_team_name
 import os
 import json
 import time
@@ -314,6 +316,36 @@ class V19Master:
                 return True
         return False
 
+
+    def dedupe_tr_en_matches(self):
+        merged = {}
+        order = []
+        for it in self.results:
+            raw_m = str(it.get("m") or "")
+            parts = re.split(r"\s+[–-]\s+", raw_m, maxsplit=1)
+            if len(parts) == 2:
+                h_norm = normalize_team_name(parts[0])
+                a_norm = normalize_team_name(parts[1])
+                key = (it.get("t"), it.get("dt"), h_norm, a_norm)
+            else:
+                key = (it.get("t"), it.get("dt"), normalize_team_name(raw_m))
+            if key not in merged:
+                merged[key] = it
+                order.append(key)
+            else:
+                cur = merged[key]
+                # Prefer Turkish display characters or richer metadata
+                has_tr_new = any(c in raw_m for c in "çğıöşüÇĞİÖŞÜ")
+                has_tr_cur = any(c in str(cur.get("m") or "") for c in "çğıöşüÇĞİÖŞÜ")
+                if (has_tr_new and not has_tr_cur) or (it.get("vip", 0) > cur.get("vip", 0)):
+                    merged[key] = it
+        self.results = [merged[k] for k in order]
+        self.stats = {self.league_name(lig): 0 for lig in LIGLER}
+        for it in self.results:
+            lg = it.get("l")
+            if lg:
+                self.stats[lg] = self.stats.get(lg, 0) + 1
+
     def dedupe_results(self):
         orig = list(self.results)
         self.results = []
@@ -331,6 +363,8 @@ class V19Master:
             if item.get("l") == "UEFA - CHAMPIONS LEAGUE" and any(c in m_low for c in non_uefa_clubs):
                 continue
             if any(bad in m_low for bad in ("özel bahis", "haftalık bahis", "şampiyon", "gol kralı")):
+                continue
+            if item.get("t") == 1 and re.search(r"\b(u23|u21|u19|u18|u17|u16|sub-?23|sub-?21|sub-?19|reserves?|b team)\b", m_low):
                 continue
             if item.get("l") not in ("TÜRKİYE - KBSL", "AMERİKA - WNBA"):
                 if any(w in m_low for w in ("(k)", "(w)", "kadın", "women")):
@@ -1207,8 +1241,10 @@ class V19Master:
                     if l:
                         self.stats[l] = self.stats.get(l, 0) + 1
             self.dedupe_results()
+            self.dedupe_tr_en_matches()
             self.supplement_from_iddaa_and_espn()
             self.dedupe_results()
+            self.dedupe_tr_en_matches()
             self.enrich_tv_channels()
             self.save_json()
             return
@@ -1245,6 +1281,7 @@ class V19Master:
 
         self.supplement_from_iddaa_and_espn()
         self.dedupe_results()
+        self.dedupe_tr_en_matches()
         self.enrich_tv_channels()
         self.save_json()
         self.log("V19 RADAR MOTOR BİTTİ")
