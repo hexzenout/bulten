@@ -130,12 +130,12 @@ def _scan_iddaa_matches() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str], D
                     line_v = float(sov) if sov is not None else 0.5
                 except Exception:
                     line_v = 0.5
-                for o in (m.get("o") or []):
+                outs = m.get("o") or []
+                for o in outs:
                     if not isinstance(o, dict):
                         continue
                     oname = str(o.get("n") or "").strip()
                     odd_v = o.get("odd")
-                    # Player names in Iddaa player markets have at least 2 words and are not generic outcomes
                     if not oname or len(oname.split()) < 2:
                         continue
                     low = oname.lower()
@@ -148,7 +148,8 @@ def _scan_iddaa_matches() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str], D
                     if 1.15 <= fv <= 25.0:
                         pnorm = normalize_text(re.sub(r"\(.*?\)", "", oname).strip())
                         if len(pnorm) >= 5:
-                            found.append((pnorm, "anytime_goal", line_v, round(fv, 2), murl))
+                            mtype = "points" if "/basketbol" in murl else "anytime_goal"
+                            found.append((pnorm, mtype, line_v, round(fv, 2), murl))
             return found
 
         with ThreadPoolExecutor(max_workers=6) as pool:
@@ -195,8 +196,9 @@ def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, st
             gid = str(g.get("id") or "")
             if not gid:
                 return []
+            sp_path = "basketball" if g.get("sport") == "basketball" else "football"
             url = f"{base}/service-api/LineFeed/GetGameZip?id={gid}&lng=tr&cfview=0&isSubGames=true&GroupEvents=true&allEventsGroupSubGames=true&countevents=250&gr={gr}&partner={ref}&marketType=1&isNewBuilder=true"
-            resp = http_get_json(url, timeout=7.0) or {}
+            resp = http_get_json(url, headers={"Referer": f"{base}/tr/line/{sp_path}/{gid}", "X-Requested-With": "XMLHttpRequest"}, timeout=7.0) or {}
             val = resp.get("Value") if isinstance(resp, dict) else None
             if not isinstance(val, dict):
                 return []
