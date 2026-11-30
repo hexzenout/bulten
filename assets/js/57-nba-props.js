@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1325";
+  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1326";
   const LIVE_API_URL = "/api/nba-props";
 
   const BOOK_TABS = [
@@ -15,7 +15,9 @@
     ["Stake", "Stake"],
     ["Gamdom", "Gamdom"],
     ["Holiganbet", "Holiganbet"],
-    ["Turkbet", "Turkbet"]
+    ["Betsmove", "Betsmove"],
+    ["Turkbet", "Turkbet"],
+    ["Betsat", "Betsat"]
   ];
 
   const GROUP_TABS = [
@@ -258,7 +260,7 @@
 
   function renderHtml() {
     if (!propsData) {
-      return `<div class="si-empty-box"><i class="fa-solid fa-spinner fa-spin"></i> İddaa, 1xBet, Stake, Gamdom, Holiganbet & Turkbet oyuncu bahisleri taranıyor...</div>`;
+      return `<div class="si-empty-box"><i class="fa-solid fa-spinner fa-spin"></i> İddaa, 1xBet, Stake, Gamdom, Holiganbet, Betsmove, Turkbet & Betsat oyuncu bahisleri taranıyor...</div>`;
     }
 
     const matches = propsData.matches || [];
@@ -371,7 +373,7 @@
         <div class="np-v1312-hero">
           <div>
             <span class="np-v1312-kicker"><i class="fa-solid fa-radar"></i> ÇOKLU BÜRO OYUNCU BAHİSLERİ & CANLI FIRSAT UYARI RADARI</span>
-            <h2>İddaa, 1xBet, Stake, Gamdom, Holiganbet & Turkbet — Nerede Açık & En Yüksek Oran Analizi</h2>
+            <h2>İddaa, 1xBet, Stake, Gamdom, Holiganbet, Betsmove, Turkbet & Betsat — Nerede Açık & En Yüksek Oran Analizi</h2>
             <p>Tüm bürolardaki açık maçlar ve oyuncu marketleri taranır; gerçek son 5-10 maç istatistikleriyle birleşip hangi sitede hangi oranın açık olduğu anlık gösterilir.</p>
           </div>
           <button type="button" class="si-v1309-refresh-btn" data-np-refresh="1">

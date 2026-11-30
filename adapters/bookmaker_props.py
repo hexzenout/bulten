@@ -37,10 +37,22 @@ HOLIGAN_MIRRORS: List[str] = [
     f"https://m.holiganbet{n}.com" for n in range(1080, 1110)
 ]
 
+BETSMOVE_MIRRORS: List[str] = [
+    f"https://www.betsmove{n}.com" for n in range(520, 620)
+] + [
+    f"https://betsmove{n}.com" for n in range(520, 620)
+]
+
 TURKBET_MIRRORS: List[str] = [
     f"https://www.turkbet{n}.com" for n in range(520, 580)
 ] + [
     f"https://turkbet{n}.com" for n in range(520, 580)
+]
+
+BETSAT_MIRRORS: List[str] = [
+    f"https://www.betsat{n}.com" for n in range(1100, 1250)
+] + [
+    f"https://betsat{n}.com" for n in range(1100, 1250)
 ]
 
 _PLAYER_SUBGAME_KEYWORDS: List[Tuple[str, Tuple[str, ...]]] = [
@@ -341,11 +353,15 @@ def collect_bookmaker_availability() -> Dict[str, Any]:
 
     # Cross-pollinate active fixtures for Holiganbet & Turkbet mirror links
     shared_pool = iddaa_matches + xb_matches + stake_matches + gd_matches
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         f_hl = pool.submit(_scan_tr_mirror_bookmaker, HOLIGAN_MIRRORS, "https://www.holiganbet1088.com", shared_pool)
+        f_bm = pool.submit(_scan_tr_mirror_bookmaker, BETSMOVE_MIRRORS, "https://www.betsmove560.com", shared_pool)
         f_tb = pool.submit(_scan_tr_mirror_bookmaker, TURKBET_MIRRORS, "https://www.turkbet540.com", shared_pool)
+        f_bs = pool.submit(_scan_tr_mirror_bookmaker, BETSAT_MIRRORS, "https://www.betsat1160.com", shared_pool)
         hl_base, hl_matches = f_hl.result()
+        bm_base, bm_matches = f_bm.result()
         tb_base, tb_matches = f_tb.result()
+        bs_base, bs_matches = f_bs.result()
 
     return {
         "İddaa": {"matches": iddaa_matches, "props": {}, "defaultUrl": "https://www.iddaa.com/program"},
@@ -353,7 +369,9 @@ def collect_bookmaker_availability() -> Dict[str, Any]:
         "Stake": {"matches": stake_matches, "props": {}, "defaultUrl": f"{stake_base}/tr/sports"},
         "Gamdom": {"matches": gd_matches, "props": {}, "defaultUrl": "https://gamdom.com/sports"},
         "Holiganbet": {"matches": hl_matches, "props": {}, "defaultUrl": f"{hl_base}/tr/sports"},
+        "Betsmove": {"matches": bm_matches, "props": {}, "defaultUrl": f"{bm_base}/tr/sports"},
         "Turkbet": {"matches": tb_matches, "props": {}, "defaultUrl": f"{tb_base}/tr/sports"},
+        "Betsat": {"matches": bs_matches, "props": {}, "defaultUrl": f"{bs_base}/tr/sports"},
     }
 
 
@@ -361,7 +379,7 @@ def enrich_props_with_bookmakers(
     props: List[Dict[str, Any]],
     bm_data: Dict[str, Any],
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-    book_order = ["İddaa", "1xBet", "Stake", "Gamdom", "Holiganbet", "Turkbet"]
+    book_order = ["İddaa", "1xBet", "Stake", "Gamdom", "Holiganbet", "Betsmove", "Turkbet", "Betsat"]
 
     for p in props:
         home = p.get("home") or ""
