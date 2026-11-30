@@ -239,7 +239,7 @@
 
                   <div class="np-v1312-foot">
                     <span>${p.recHitStr ? esc(p.recHitStr) : `Son 10 Üst: ${p.hit10Over}/${p.gamesCount} · Alt: ${p.hit10Under}/${p.gamesCount}`}</span>
-                    <a class="np-v1312-stake-link" href="https://t2m.io/stakeguncel" target="_blank" rel="noopener noreferrer">Stake'te Aç ↗</a>
+                    <a class="np-v1312-stake-link" href="https://stake3117.com/tr/sports/basketball/usa/nba" target="_blank" rel="noopener noreferrer">Stake'te Aç ↗</a>
                   </div>
                 </article>`;
             }).join("")}
