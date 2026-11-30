@@ -27,7 +27,7 @@ from adapters.xbet import XBetAdapter
 
 ODDS_SNAPSHOT_PATH = REPO_ROOT / "assets" / "data" / "odds-snapshot.json"
 
-HOLIGAN_MIRRORS: List[str] = ["https://www.holiganbet7758.com"] + [f"https://www.holiganbet{n}.com" for n in range(7755, 7770)]
+HOLIGAN_MIRRORS: List[str] = ["http://dub.run/holiguncel", "https://www.holiganbet7758.com"]
 BETSMOVE_MIRRORS: List[str] = [f"https://www.betsmove{n}.com" for n in range(520, 625)]
 TURKBET_MIRRORS: List[str] = [f"https://www.turkbet{n}.com" for n in range(520, 585)]
 BETSAT_MIRRORS: List[str] = [f"https://www.betsat{n}.com" for n in range(1100, 1255)]
@@ -321,6 +321,64 @@ def _project_matches(known_matches: List[Dict[str, Any]], url_builder) -> List[D
     return out
 
 
+
+def _scan_tempobet_from_telegram() -> str:
+    """
+    Scrapes https://t.me/s/Tempobet_Turk, checks recent text + images via macOS Vision OCR
+    to extract the current domain (e.g. www.3014tempobet.com).
+    """
+    fallback = "https://www.3014tempobet.com"
+    try:
+        html = _fetch_html("https://t.me/s/Tempobet_Turk", timeout=8.0)
+        if not html:
+            return fallback
+        # First check if text itself mentions NNNNtempobet.com
+        txt_hits = re.findall(r"(?:https?://)?(?:www\.)?(\d{3,5}tempobet\.com)", html, re.I)
+        if txt_hits:
+            return f"https://www.{txt_hits[-1].lower()}"
+
+        # Extract recent Telegram post image URLs (cdn-telegram / telesco.pe)
+        img_urls = re.findall(r"background-image:url\('(https://[^']+)'\)", html)
+        if not img_urls:
+            img_urls = re.findall(r'<img[^>]+src="(https://[^"]+)"', html)
+        recent_imgs = [u for u in img_urls if "emoji" not in u and "avatar" not in u][-4:]
+        if not recent_imgs:
+            return fallback
+
+        # Download & OCR via macOS built-in Vision framework (Swift one-liner)
+        swift_ocr = """
+import Foundation
+import Vision
+import AppKit
+
+let args = CommandLine.arguments
+if args.count > 1, let img = NSImage(contentsOfFile: args[1]),
+   let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+   let cg = rep.cgImage {
+    let req = VNRecognizeTextRequest()
+    req.recognitionLevel = .accurate
+    let handler = VNImageRequestHandler(cgImage: cg, options: [:])
+    try? handler.perform([req])
+    let lines = (req.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+    print(lines.joined(separator: " "))
+}
+"""
+        swift_path = "/tmp/bulten_ocr.swift"
+        with open(swift_path, "w", encoding="utf-8") as sf:
+            sf.write(swift_ocr)
+
+        for idx, iurl in enumerate(reversed(recent_imgs)):
+            img_path = f"/tmp/tempobet_tg_{idx}.jpg"
+            subprocess.run(["curl", "-sL", "--max-time", "6", "-o", img_path, iurl], timeout=8)
+            out = subprocess.check_output(["swift", swift_path, img_path], timeout=12).decode("utf-8", "ignore")
+            m = re.search(r"(\d{3,5})\s*tempobet", out, re.I)
+            if m:
+                return f"https://www.{m.group(1)}tempobet.com"
+    except Exception:
+        pass
+    return fallback
+
+
 def collect_bookmaker_availability() -> Dict[str, Any]:
     with ThreadPoolExecutor(max_workers=4) as pool:
         f_id = pool.submit(_scan_iddaa_matches)
@@ -337,21 +395,24 @@ def collect_bookmaker_availability() -> Dict[str, Any]:
     global_crypto_pool = stake_matches + gd_matches + xb_matches
     tr_pool = iddaa_matches + xb_matches + stake_matches + gd_matches
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        f_hl = pool.submit(_discover_mirror, HOLIGAN_MIRRORS, "https://dub.is/betsmovetelegram")
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        f_hl = pool.submit(_discover_mirror, HOLIGAN_MIRRORS, "http://dub.run/holiguncel")
         f_bm = pool.submit(_discover_mirror, BETSMOVE_MIRRORS, "https://www.betsmove560.com")
         f_tb = pool.submit(_discover_mirror, TURKBET_MIRRORS, "https://www.turkbet540.com")
         f_bs = pool.submit(_discover_mirror, BETSAT_MIRRORS, "https://www.betsat1160.com")
+        f_tp = pool.submit(_scan_tempobet_from_telegram)
         hl_base, _ = f_hl.result()
         bm_base, _ = f_bm.result()
         tb_base, _ = f_tb.result()
         bs_base, _ = f_bs.result()
+        tp_base = f_tp.result()
 
-    hl_url = "https://dub.is/betsmovetelegram" if "dub.is" in hl_base else f"{hl_base}/sports"
+    hl_url = hl_base if ("dub.is" in hl_base or "dub.run" in hl_base) else f"{hl_base}/sports"
     hl_matches = _project_matches(tr_pool, lambda m: hl_url)
     bm_matches = _project_matches(tr_pool, lambda m: f"{bm_base}/tr/sports")
     tb_matches = _project_matches(tr_pool, lambda m: f"{tb_base}/tr/sports")
     bs_matches = _project_matches(tr_pool, lambda m: f"{bs_base}/tr/sports")
+    tp_matches = _project_matches(tr_pool, lambda m: tp_base)
 
     # Crypto sportsbooks (MetaWin, Rainbet, Shuffle) & BetB2B siblings (Melbet)
     mw_matches = _project_matches(
@@ -383,6 +444,7 @@ def collect_bookmaker_availability() -> Dict[str, Any]:
         "MetaWin / Rainbet": {"matches": mw_matches, "props": {}, "defaultUrl": "https://metawin.com/sports"},
         "Holigan / Betsmove": {"matches": hl_matches, "props": {}, "defaultUrl": hl_url},
         "Turkbet / Betsat": {"matches": tb_matches, "props": {}, "defaultUrl": f"{tb_base}/tr/sports"},
+        "Tempobet": {"matches": tp_matches, "props": {}, "defaultUrl": tp_base},
     }
 
 
@@ -398,6 +460,7 @@ def enrich_props_with_bookmakers(
         "MetaWin / Rainbet",
         "Holigan / Betsmove",
         "Turkbet / Betsat",
+        "Tempobet",
     ]
 
     for p in props:
