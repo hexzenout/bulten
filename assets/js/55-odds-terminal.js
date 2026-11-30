@@ -5737,7 +5737,12 @@
     </section>`;
   }
 
-  function formatTrKickoffLine(isoStr, sport) {
+  function formatTrKickoffLine(isoStr, sport, isLive, score, minute) {
+    const settleRule = sport === "basketball" ? "Uzatmalar dahil maç bitiminde sonuçlanır" : "90 dk normal süre sonunda sonuçlanır";
+    if (isLive) {
+      const liveBits = ["CANLI OYNANIYOR", minute, score].filter(Boolean).join(" · ");
+      return `${liveBits} · ${settleRule}`;
+    }
     if (!isoStr) return "";
     const d = new Date(isoStr);
     if (!Number.isFinite(d.getTime())) return "";
@@ -5745,7 +5750,6 @@
     const dStr = d.toLocaleDateString("tr-TR");
     const hm = d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
     const dayPrefix = dStr === todayStr ? "Bugün" : d.toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit" });
-    const settleRule = sport === "basketball" ? "Uzatmalar dahil maç bitiminde sonuçlanır" : "90 dk normal süre sonunda sonuçlanır";
     return `Başlangıç: ${dayPrefix} ${hm} · ${settleRule}`;
   }
 
@@ -5758,7 +5762,17 @@
   }
 
   function renderLiveHotDeck() {
-    const sports = allSportsPool().filter(r => Number(r.evPct || 0) >= 2.5 || Number(r.lineGap || 0) >= 1.5 || Number(r.dropPct || 0) >= 6).slice(0, 8);
+    const rawSports = allSportsPool().filter(r => Number(r.evPct || 0) >= 2.5 || Number(r.lineGap || 0) >= 1.5 || Number(r.dropPct || 0) >= 6);
+    const seenHotMatches = new Map();
+    const sports = [];
+    for (const r of rawSports) {
+      const mk = r.matchId || r.match;
+      const cnt = seenHotMatches.get(mk) || 0;
+      if (cnt >= 2) continue;
+      seenHotMatches.set(mk, cnt + 1);
+      sports.push(r);
+      if (sports.length >= 8) break;
+    }
     const poly = (state.livePolymarket?.markets || []).filter(m => !isPolymarketContractExpired(m) && Number(m.edgePct || 0) >= 4 && Number(m.hoursLeft ?? 99) <= 48 && Number(m.current || 0) >= 1.15).slice(0, 6);
     if (!sports.length && !poly.length) return "";
     const siteBtnsHtml = renderQuickPlaySites();
@@ -5777,7 +5791,7 @@
           const engine = r.sport === "basketball" ? "basketball" : "football";
           const engineLabel = engine === "basketball" ? "Basketbol" : "Futbol";
           const pick = `${r.marketLabel || "Pazar"}: ${r.outcome}${r.line != null ? " (" + r.line + ")" : ""}`;
-          const timeLine = formatTrKickoffLine(r.kickoff, r.sport);
+          const timeLine = formatTrKickoffLine(r.kickoff, r.sport, r.isLive, r.score, r.minute);
           return `<article class="v546-hot-card sport">
             <div class="v546-hot-top">
               <span class="tag">${escapeHtml(engineLabel)} · ${escapeHtml(r.signalType || r.league || "")}</span>

@@ -10,7 +10,7 @@ import json
 import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from adapters.base import (
@@ -83,8 +83,10 @@ def _parse_gamdom_kickoff(raw_dt: Any) -> str:
     if not s:
         return datetime.now(timezone.utc).isoformat()
     try:
-        dt = datetime.strptime(s[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
-        return dt.isoformat()
+        # Gamdom OneBitTech server timestamps are in UTC-03:00 (husoHorarioServidor: "-03:00")
+        srv_tz = timezone(timedelta(hours=-3))
+        dt = datetime.strptime(s[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=srv_tz)
+        return dt.astimezone(timezone.utc).isoformat()
     except Exception:
         return datetime.now(timezone.utc).isoformat()
 

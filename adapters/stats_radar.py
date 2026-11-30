@@ -268,6 +268,9 @@ class StatsRadarEnricher:
 
         enriched_count = 0
         for r in records:
+            if r.get("isLive"):
+                # Never compare pre-match 10-game averages against live in-play lines
+                continue
             sp = str(r.get("sport") or "")
             if sp not in ("football", "basketball"):
                 continue
