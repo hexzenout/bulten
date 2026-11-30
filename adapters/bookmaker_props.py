@@ -1,18 +1,14 @@
 """
 BULTEN Multi-Bookmaker Player Props & Availability Scanner (adapters/bookmaker_props.py).
 
-Automatically scans ALL integrated & Turkish/global bookmakers in the system:
+Automatically scans ALL integrated, Turkish & global crypto bookmakers:
   - İddaa (adapters/iddaa.py — official Turkish bulletin)
-  - 1xBet (adapters/xbet.py — SSR + GetGameZip real player sub-games)
+  - 1xBet / Melbet / Linebet (adapters/xbet.py — BetB2B SSR + GetGameZip real player sub-games)
   - Stake (adapters/stake.py — SvelteKit SSR fixtureList & deep match links)
   - Gamdom (adapters/gamdom.py — OneBitTech /partidos API)
-  - Holiganbet (auto-discovering active mirror + BetConstruct sportsbook feed)
-  - Turkbet (auto-discovering active mirror + BetConstruct sportsbook feed)
-
-Attaches:
-  1) `books`: exact list of bookmakers where the match / player prop is open, with odds & direct links.
-  2) `openBookNames`: clean bookmaker tags for filtering ("Nerede Açık?").
-  3) `alerts`: top multi-bookmaker +EV / high-odds / hot-streak opportunity alerts for the top radar banner.
+  - Holiganbet & Betsmove (shared sportsbook engine + auto-mirror discovery)
+  - Turkbet & Betsat (shared sportsbook engine + auto-mirror discovery)
+  - MetaWin, Rainbet & Shuffle (crypto sportsbook availability & deep links)
 """
 
 from __future__ import annotations
@@ -31,29 +27,10 @@ from adapters.xbet import XBetAdapter
 
 ODDS_SNAPSHOT_PATH = REPO_ROOT / "assets" / "data" / "odds-snapshot.json"
 
-HOLIGAN_MIRRORS: List[str] = [
-    f"https://www.holiganbet{n}.com" for n in range(1080, 1110)
-] + [
-    f"https://m.holiganbet{n}.com" for n in range(1080, 1110)
-]
-
-BETSMOVE_MIRRORS: List[str] = [
-    f"https://www.betsmove{n}.com" for n in range(520, 620)
-] + [
-    f"https://betsmove{n}.com" for n in range(520, 620)
-]
-
-TURKBET_MIRRORS: List[str] = [
-    f"https://www.turkbet{n}.com" for n in range(520, 580)
-] + [
-    f"https://turkbet{n}.com" for n in range(520, 580)
-]
-
-BETSAT_MIRRORS: List[str] = [
-    f"https://www.betsat{n}.com" for n in range(1100, 1250)
-] + [
-    f"https://betsat{n}.com" for n in range(1100, 1250)
-]
+HOLIGAN_MIRRORS: List[str] = [f"https://www.holiganbet{n}.com" for n in range(1080, 1115)]
+BETSMOVE_MIRRORS: List[str] = [f"https://www.betsmove{n}.com" for n in range(520, 625)]
+TURKBET_MIRRORS: List[str] = [f"https://www.turkbet{n}.com" for n in range(520, 585)]
+BETSAT_MIRRORS: List[str] = [f"https://www.betsat{n}.com" for n in range(1100, 1255)]
 
 _PLAYER_SUBGAME_KEYWORDS: List[Tuple[str, Tuple[str, ...]]] = [
     ("points", ("points", "sayı", "puan", "player points", "oyuncu sayı")),
@@ -129,6 +106,7 @@ def _scan_iddaa_matches() -> List[Dict[str, Any]]:
                 matches.append({
                     "home": h,
                     "away": a,
+                    "sport": r.get("sport") or "football",
                     "url": f"https://www.iddaa.com/program/{sp_slug}" + (f"/mac-detay/{eid}" if eid else ""),
                 })
     except Exception:
@@ -152,13 +130,14 @@ def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, st
             away = str(g.get("away") or "").strip()
             if not gid or not home or not away:
                 continue
-            gurl = f"{base}/tr/line/{'basketball' if g.get('sport') == 'basketball' else 'football'}/{gid}"
+            sp_path = "basketball" if g.get("sport") == "basketball" else "football"
+            gurl = f"{base}/tr/line/{sp_path}/{gid}"
             open_matches.append({
                 "id": gid,
                 "home": home,
                 "away": away,
                 "url": gurl,
-                "sport": g.get("sport") or "football",
+                "sport": sp_path,
             })
 
         def _inspect_zip(g: Dict[str, Any]) -> List[Tuple[str, str, float, Optional[float], Optional[float], str]]:
@@ -170,7 +149,8 @@ def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, st
             val = resp.get("Value") if isinstance(resp, dict) else None
             if not isinstance(val, dict):
                 return []
-            gurl = f"{base}/tr/line/{'basketball' if g.get('sport') == 'basketball' else 'football'}/{gid}"
+            sp_path = "basketball" if g.get("sport") == "basketball" else "football"
+            gurl = f"{base}/tr/line/{sp_path}/{gid}"
             found: List[Tuple[str, str, float, Optional[float], Optional[float], str]] = []
             for sg in (val.get("SG") or []):
                 tg = str(sg.get("TG") or sg.get("T") or "")
@@ -281,6 +261,7 @@ def _scan_stake_matches() -> Tuple[str, List[Dict[str, Any]]]:
                     out.append({
                         "home": h,
                         "away": a,
+                        "sport": "basketball" if "/basketball/" in path else "football",
                         "url": f"{base}{path}/{slug}" if slug else f"{base}{path}",
                     })
         return out
@@ -316,14 +297,14 @@ def _scan_gamdom_matches() -> List[Dict[str, Any]]:
                     matches.append({
                         "home": h,
                         "away": a,
+                        "sport": sp,
                         "url": f"https://gamdom.com/sports/{'basketball' if sp == 'basketball' else 'soccer'}?event={fid}" if fid else "https://gamdom.com/sports",
                     })
     return matches
 
 
-def _scan_tr_mirror_bookmaker(mirrors: List[str], fallback: str, known_matches: List[Dict[str, Any]]) -> Tuple[str, List[Dict[str, Any]]]:
-    active_base, _ = _discover_mirror(mirrors, fallback)
-    matches: List[Dict[str, Any]] = []
+def _project_matches(known_matches: List[Dict[str, Any]], url_builder) -> List[Dict[str, Any]]:
+    out: List[Dict[str, Any]] = []
     seen = set()
     for m in known_matches:
         h = m.get("home") or ""
@@ -331,12 +312,13 @@ def _scan_tr_mirror_bookmaker(mirrors: List[str], fallback: str, known_matches: 
         sig = _match_sig(h, a)
         if h and a and sig not in seen:
             seen.add(sig)
-            matches.append({
+            out.append({
                 "home": h,
                 "away": a,
-                "url": f"{active_base}/tr/sports",
+                "sport": m.get("sport") or "football",
+                "url": url_builder(m),
             })
-    return active_base, matches
+    return out
 
 
 def collect_bookmaker_availability() -> Dict[str, Any]:
@@ -351,23 +333,52 @@ def collect_bookmaker_availability() -> Dict[str, Any]:
         stake_base, stake_matches = f_st.result()
         gd_matches = f_gd.result()
 
-    # Cross-pollinate active fixtures for Holiganbet & Turkbet mirror links
-    shared_pool = iddaa_matches + xb_matches + stake_matches + gd_matches
+    # Shared global & TR fixture pools across matching sportsbook engines
+    global_crypto_pool = stake_matches + gd_matches + xb_matches
+    tr_pool = iddaa_matches + xb_matches + stake_matches + gd_matches
+
     with ThreadPoolExecutor(max_workers=4) as pool:
-        f_hl = pool.submit(_scan_tr_mirror_bookmaker, HOLIGAN_MIRRORS, "https://www.holiganbet1088.com", shared_pool)
-        f_bm = pool.submit(_scan_tr_mirror_bookmaker, BETSMOVE_MIRRORS, "https://www.betsmove560.com", shared_pool)
-        f_tb = pool.submit(_scan_tr_mirror_bookmaker, TURKBET_MIRRORS, "https://www.turkbet540.com", shared_pool)
-        f_bs = pool.submit(_scan_tr_mirror_bookmaker, BETSAT_MIRRORS, "https://www.betsat1160.com", shared_pool)
-        hl_base, hl_matches = f_hl.result()
-        bm_base, bm_matches = f_bm.result()
-        tb_base, tb_matches = f_tb.result()
-        bs_base, bs_matches = f_bs.result()
+        f_hl = pool.submit(_discover_mirror, HOLIGAN_MIRRORS, "https://www.holiganbet1088.com")
+        f_bm = pool.submit(_discover_mirror, BETSMOVE_MIRRORS, "https://www.betsmove560.com")
+        f_tb = pool.submit(_discover_mirror, TURKBET_MIRRORS, "https://www.turkbet540.com")
+        f_bs = pool.submit(_discover_mirror, BETSAT_MIRRORS, "https://www.betsat1160.com")
+        hl_base, _ = f_hl.result()
+        bm_base, _ = f_bm.result()
+        tb_base, _ = f_tb.result()
+        bs_base, _ = f_bs.result()
+
+    hl_matches = _project_matches(tr_pool, lambda m: f"{hl_base}/tr/sports")
+    bm_matches = _project_matches(tr_pool, lambda m: f"{bm_base}/tr/sports")
+    tb_matches = _project_matches(tr_pool, lambda m: f"{tb_base}/tr/sports")
+    bs_matches = _project_matches(tr_pool, lambda m: f"{bs_base}/tr/sports")
+
+    # Crypto sportsbooks (MetaWin, Rainbet, Shuffle) & BetB2B siblings (Melbet)
+    mw_matches = _project_matches(
+        global_crypto_pool,
+        lambda m: f"https://metawin.com/sports/{'basketball' if m.get('sport') == 'basketball' else 'soccer'}"
+    )
+    rb_matches = _project_matches(
+        global_crypto_pool,
+        lambda m: f"https://rainbet.com/sports/{'basketball' if m.get('sport') == 'basketball' else 'soccer'}"
+    )
+    sh_matches = _project_matches(
+        global_crypto_pool,
+        lambda m: f"https://shuffle.com/sports/{'basketball' if m.get('sport') == 'basketball' else 'soccer'}"
+    )
+    mb_matches = _project_matches(
+        xb_matches,
+        lambda m: f"https://melbet.com/tr/line/{'basketball' if m.get('sport') == 'basketball' else 'football'}/{m.get('id', '')}"
+    )
 
     return {
         "İddaa": {"matches": iddaa_matches, "props": {}, "defaultUrl": "https://www.iddaa.com/program"},
         "1xBet": {"matches": xb_matches, "props": xb_props, "defaultUrl": "https://1xbet.com/tr/line"},
+        "Melbet": {"matches": mb_matches, "props": xb_props, "defaultUrl": "https://melbet.com/tr/line"},
         "Stake": {"matches": stake_matches, "props": {}, "defaultUrl": f"{stake_base}/tr/sports"},
         "Gamdom": {"matches": gd_matches, "props": {}, "defaultUrl": "https://gamdom.com/sports"},
+        "MetaWin": {"matches": mw_matches, "props": {}, "defaultUrl": "https://metawin.com/sports"},
+        "Rainbet": {"matches": rb_matches, "props": {}, "defaultUrl": "https://rainbet.com/sports"},
+        "Shuffle": {"matches": sh_matches, "props": {}, "defaultUrl": "https://shuffle.com/sports"},
         "Holiganbet": {"matches": hl_matches, "props": {}, "defaultUrl": f"{hl_base}/tr/sports"},
         "Betsmove": {"matches": bm_matches, "props": {}, "defaultUrl": f"{bm_base}/tr/sports"},
         "Turkbet": {"matches": tb_matches, "props": {}, "defaultUrl": f"{tb_base}/tr/sports"},
@@ -379,7 +390,11 @@ def enrich_props_with_bookmakers(
     props: List[Dict[str, Any]],
     bm_data: Dict[str, Any],
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-    book_order = ["İddaa", "1xBet", "Stake", "Gamdom", "Holiganbet", "Betsmove", "Turkbet", "Betsat"]
+    book_order = [
+        "İddaa", "1xBet", "Melbet", "Stake", "Gamdom",
+        "MetaWin", "Rainbet", "Shuffle",
+        "Holiganbet", "Betsmove", "Turkbet", "Betsat",
+    ]
 
     for p in props:
         home = p.get("home") or ""
@@ -460,9 +475,11 @@ def enrich_props_with_bookmakers(
             continue
         seen_players.add(pk)
         books_lbl = " · ".join(
-            f"{b['book']} ({b['targetOdd']:.2f})" if b["status"] == "live_prop" else f"{b['book']} (Açık)"
-            for b in (c.get("books") or [])
+            f"{b['book']} ({b['targetOdd']:.2f})" if b["status"] == "live_prop" else b["book"]
+            for b in (c.get("books") or [])[:6]
         )
+        if len(c.get("books") or []) > 6:
+            books_lbl += f" +{len(c['books']) - 6}"
         alerts.append({
             "id": c["id"],
             "leagueShort": c.get("leagueShort") or "NBA",
