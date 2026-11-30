@@ -115,7 +115,15 @@ def _enrich_cross_book_edges(records: List[Dict[str, Any]], prev_snapshot_path: 
                 r["current"] = dec
                 r["odds"] = dec
         fix = _norm_fixture(r)
-        mid = str(r.get("matchedMarketId") or r.get("marketId") or r.get("market") or "")
+        mid_raw = str(r.get("matchedMarketId") or r.get("marketId") or r.get("market") or "").strip().lower()
+        mlab = str(r.get("marketLabel") or r.get("sourceMarketName") or "").strip().lower()
+        if not mid_raw or mid_raw == "none" or not mlab or mlab == "none":
+            continue
+        scope = "1h" if any(k in f"{mid_raw} {mlab}" for k in ("1h", "first_half", "ilk_yari", "ilk yarı", "1. yarı")) else (
+                "2h" if any(k in f"{mid_raw} {mlab}" for k in ("2h", "second_half", "ikinci_yari", "2. yarı")) else (
+                "home" if any(k in f"{mid_raw} {mlab}" for k in ("home", "ev_sahibi", "ev sahibi")) else (
+                "away" if any(k in f"{mid_raw} {mlab}" for k in ("away", "deplasman")) else "ft")))
+        mid = f"{mid_raw}|{scope}"
         out = str(r.get("outcome") or r.get("selection") or "").strip().lower()
         line = r.get("line")
         exact_groups.setdefault((fix, mid, line, out), []).append(r)
@@ -144,7 +152,7 @@ def _enrich_cross_book_edges(records: List[Dict[str, Any]], prev_snapshot_path: 
             ref = pin_vals[0] if (pin_vals and r.get("bookmaker") != "pinnacle") else (sum(others) / len(others))
             if ref > 1.0:
                 edge = ((cur / ref) - 1.0) * 100.0
-                if edge > float(r.get("evPct") or 0):
+                if 0 < edge <= 80.0 and edge > float(r.get("evPct") or 0):
                     r["evPct"] = round(edge, 2)
                 r["referenceOdd"] = round(ref, 3)
 
@@ -155,7 +163,7 @@ def _enrich_cross_book_edges(records: List[Dict[str, Any]], prev_snapshot_path: 
         lines = [float(x["line"]) for x in grp]
         min_l, max_l = min(lines), max(lines)
         gap = round(max_l - min_l, 2)
-        if gap >= 1.0:
+        if 1.0 <= gap <= 4.5:
             for r in grp:
                 cur_l = float(r["line"])
                 if cur_l in (min_l, max_l) and gap > float(r.get("lineGap") or 0):
