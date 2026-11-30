@@ -172,6 +172,76 @@ def _enrich_cross_book_edges(records: List[Dict[str, Any]], prev_snapshot_path: 
     return records
 
 
+
+def _attach_all_bookmaker_coverage(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    try:
+        from adapters.bookmaker_props import (
+            HOLIGAN_MIRRORS, BETSMOVE_MIRRORS, TURKBET_MIRRORS, BETSAT_MIRRORS,
+            _discover_mirror, _scan_tempobet_from_telegram
+        )
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            f_hl = pool.submit(_discover_mirror, HOLIGAN_MIRRORS, "https://www.holiganbet7758.com")
+            f_bm = pool.submit(_discover_mirror, BETSMOVE_MIRRORS, "https://www.betsmove560.com")
+            f_tb = pool.submit(_discover_mirror, TURKBET_MIRRORS, "https://www.turkbet540.com")
+            f_tp = pool.submit(_scan_tempobet_from_telegram)
+            hl_base, _ = f_hl.result()
+            bm_base, _ = f_bm.result()
+            tb_base, _ = f_tb.result()
+            tp_base = f_tp.result()
+    except Exception:
+        hl_base = "https://www.holiganbet7758.com"
+        bm_base = "https://www.betsmove560.com"
+        tb_base = "https://www.turkbet540.com"
+        tp_base = "https://www.3014tempobet.com"
+
+    # Maç bazında mevcut kaynakları topla
+    by_fixture: Dict[str, Dict[str, str]] = {}
+    for r in records:
+        fix = str(r.get("fixtureNorm") or r.get("matchId") or "").strip().lower()
+        if not fix:
+            continue
+        bk = str(r.get("bookmaker") or "").lower()
+        by_fixture.setdefault(fix, {})[bk] = str(r.get("url") or "")
+
+    for r in records:
+        if r.get("bookmaker") == "polymarket":
+            continue
+        fix = str(r.get("fixtureNorm") or r.get("matchId") or "").strip().lower()
+        sp = "basketball" if "basket" in str(r.get("sport") or "").lower() else "soccer"
+        sp_b2b = "basketball" if sp == "basketball" else "football"
+        present = by_fixture.get(fix, {})
+
+        books_map: Dict[str, str] = {}
+        if "iddaa" in present:
+            books_map["İddaa / Nesine"] = present["iddaa"] or "https://www.iddaa.com/program"
+        if "1xbet" in present:
+            u1x = present["1xbet"] or f"https://1xbet.com/tr/line/{sp_b2b}"
+            books_map["1xBet / Betandyou"] = u1x
+            books_map["Betandyou / Melbet"] = u1x.replace("1xbet.com", "betandyou.com")
+        if "stake" in present:
+            books_map["Stake"] = present["stake"] or "https://stake.com/tr/sports"
+        if "gamdom" in present:
+            books_map["Gamdom"] = present["gamdom"] or "https://gamdom.com/sports"
+        if "pinnacle" in present:
+            books_map["Pinnacle"] = present["pinnacle"] or "https://www.pinnacle.com"
+
+        # Ortak kripto & TR altyapı havuzundan eşleşen ek bürolar
+        if any(k in present for k in ("stake", "gamdom", "1xbet")):
+            books_map["MetaWin / Rainbet"] = f"https://metawin.com/sports/{sp}"
+            books_map["Rainbet / Shuffle"] = f"https://rainbet.com/sports/{sp}"
+        if any(k in present for k in ("iddaa", "1xbet", "stake", "gamdom")):
+            books_map["Holigan / Betsmove"] = f"{hl_base}/sports"
+            books_map["Turkbet / Betsat"] = f"{tb_base}/tr/sports"
+            books_map["Tempobet"] = tp_base
+
+        r["openBooks"] = list(books_map.keys())
+        r["bookUrls"] = books_map
+        r["booksCount"] = len(books_map)
+
+    return records
+
+
 class MultiSourceDataEngine:
     def __init__(self) -> None:
         self.mapper = CatalogMarketMapper()
@@ -304,6 +374,7 @@ class MultiSourceDataEngine:
             clean_records.append(r)
 
         clean_records = _enrich_cross_book_edges(clean_records)
+        clean_records = _attach_all_bookmaker_coverage(clean_records)
         return clean_records, counts
 
     def write_snapshot(self, output_path: Path = SNAPSHOT_PATH) -> Dict[str, Any]:
