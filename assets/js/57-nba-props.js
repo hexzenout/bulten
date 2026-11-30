@@ -5,14 +5,15 @@
 (function () {
   "use strict";
 
-  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1327";
+  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1328";
   const LIVE_API_URL = "/api/nba-props";
 
   const BOOK_TABS = [
-    ["all", "🏢 Tüm Bürolar (12)"],
+    ["all", "🏢 Tüm Bürolar (13)"],
     ["İddaa", "🇹🇷 İddaa"],
     ["1xBet", "1xBet"],
     ["Melbet", "Melbet"],
+    ["Betandyou", "Betandyou"],
     ["Stake", "Stake"],
     ["Gamdom", "Gamdom"],
     ["MetaWin", "MetaWin"],
@@ -264,7 +265,7 @@
 
   function renderHtml() {
     if (!propsData) {
-      return `<div class="si-empty-box"><i class="fa-solid fa-spinner fa-spin"></i> İddaa, 1xBet, Melbet, Stake, Gamdom, MetaWin, Rainbet, Shuffle, Holiganbet, Betsmove, Turkbet & Betsat oyuncu bahisleri taranıyor...</div>`;
+      return `<div class="si-empty-box"><i class="fa-solid fa-spinner fa-spin"></i> İddaa, 1xBet, Melbet, Betandyou, Stake, Gamdom, MetaWin, Rainbet, Shuffle, Holiganbet, Betsmove, Turkbet & Betsat oyuncu bahisleri taranıyor...</div>`;
     }
 
     const matches = propsData.matches || [];
@@ -377,7 +378,7 @@
         <div class="np-v1312-hero">
           <div>
             <span class="np-v1312-kicker"><i class="fa-solid fa-radar"></i> ÇOKLU BÜRO OYUNCU BAHİSLERİ & CANLI FIRSAT UYARI RADARI</span>
-            <h2>İddaa, 1xBet, Melbet, Stake, Gamdom, MetaWin, Rainbet, Shuffle, Holiganbet, Betsmove, Turkbet & Betsat — Nerede Açık & En Yüksek Oran Analizi</h2>
+            <h2>İddaa, 1xBet, Melbet, Betandyou, Stake, Gamdom, MetaWin, Rainbet, Shuffle, Holiganbet, Betsmove, Turkbet & Betsat — Nerede Açık & En Yüksek Oran Analizi</h2>
             <p>Tüm bürolardaki açık maçlar ve oyuncu marketleri taranır; gerçek son 5-10 maç istatistikleriyle birleşip hangi sitede hangi oranın açık olduğu anlık gösterilir.</p>
           </div>
           <button type="button" class="si-v1309-refresh-btn" data-np-refresh="1">

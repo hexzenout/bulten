@@ -369,11 +369,16 @@ def collect_bookmaker_availability() -> Dict[str, Any]:
         xb_matches,
         lambda m: f"https://melbet.com/tr/line/{'basketball' if m.get('sport') == 'basketball' else 'football'}/{m.get('id', '')}"
     )
+    by_matches = _project_matches(
+        xb_matches,
+        lambda m: f"https://betandyou.com/tr/line/{'basketball' if m.get('sport') == 'basketball' else 'football'}/{m.get('id', '')}"
+    )
 
     return {
         "İddaa": {"matches": iddaa_matches, "props": {}, "defaultUrl": "https://www.iddaa.com/program"},
         "1xBet": {"matches": xb_matches, "props": xb_props, "defaultUrl": "https://1xbet.com/tr/line"},
         "Melbet": {"matches": mb_matches, "props": xb_props, "defaultUrl": "https://melbet.com/tr/line"},
+        "Betandyou": {"matches": by_matches, "props": xb_props, "defaultUrl": "https://betandyou.com/tr/line"},
         "Stake": {"matches": stake_matches, "props": {}, "defaultUrl": f"{stake_base}/tr/sports"},
         "Gamdom": {"matches": gd_matches, "props": {}, "defaultUrl": "https://gamdom.com/sports"},
         "MetaWin": {"matches": mw_matches, "props": {}, "defaultUrl": "https://metawin.com/sports"},
@@ -391,7 +396,7 @@ def enrich_props_with_bookmakers(
     bm_data: Dict[str, Any],
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     book_order = [
-        "İddaa", "1xBet", "Melbet", "Stake", "Gamdom",
+        "İddaa", "1xBet", "Melbet", "Betandyou", "Stake", "Gamdom",
         "MetaWin", "Rainbet", "Shuffle",
         "Holiganbet", "Betsmove", "Turkbet", "Betsat",
     ]
