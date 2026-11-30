@@ -1,4 +1,3 @@
-const U23_YOUTH_FILTER = /\b(u23|u21|u19|u18|u17|u16|sub-?23|sub-?21|sub-?19)\b/i;
 // ===============================
 // V48 ROLLING MAIN MODULE
 // Bahis Rolling + Kombine Kupon Maçları / Kripto Rolling + Aktif Kripto İşlemleri
