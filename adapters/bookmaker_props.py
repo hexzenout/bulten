@@ -27,7 +27,7 @@ from adapters.xbet import XBetAdapter
 
 ODDS_SNAPSHOT_PATH = REPO_ROOT / "assets" / "data" / "odds-snapshot.json"
 
-HOLIGAN_MIRRORS: List[str] = [f"https://www.holiganbet{n}.com" for n in range(1080, 1115)]
+HOLIGAN_MIRRORS: List[str] = ["https://www.holiganbet7758.com"] + [f"https://www.holiganbet{n}.com" for n in range(7755, 7770)]
 BETSMOVE_MIRRORS: List[str] = [f"https://www.betsmove{n}.com" for n in range(520, 625)]
 TURKBET_MIRRORS: List[str] = [f"https://www.turkbet{n}.com" for n in range(520, 585)]
 BETSAT_MIRRORS: List[str] = [f"https://www.betsat{n}.com" for n in range(1100, 1255)]
@@ -107,7 +107,7 @@ def _scan_iddaa_matches() -> List[Dict[str, Any]]:
                     "home": h,
                     "away": a,
                     "sport": r.get("sport") or "football",
-                    "url": f"https://www.iddaa.com/program/{sp_slug}" + (f"/mac-detay/{eid}" if eid else ""),
+                    "url": f"https://www.iddaa.com/program/{sp_slug}",
                 })
     except Exception:
         pass
@@ -131,7 +131,7 @@ def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, st
             if not gid or not home or not away:
                 continue
             sp_path = "basketball" if g.get("sport") == "basketball" else "football"
-            gurl = f"{base}/tr/line/{sp_path}/{gid}"
+            gurl = f"https://betandyou.com/tr/line/{sp_path}"
             open_matches.append({
                 "id": gid,
                 "home": home,
@@ -150,7 +150,7 @@ def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, st
             if not isinstance(val, dict):
                 return []
             sp_path = "basketball" if g.get("sport") == "basketball" else "football"
-            gurl = f"{base}/tr/line/{sp_path}/{gid}"
+            gurl = f"https://betandyou.com/tr/line/{sp_path}"
             found: List[Tuple[str, str, float, Optional[float], Optional[float], str]] = []
             for sg in (val.get("SG") or []):
                 tg = str(sg.get("TG") or sg.get("T") or "")
@@ -298,7 +298,7 @@ def _scan_gamdom_matches() -> List[Dict[str, Any]]:
                         "home": h,
                         "away": a,
                         "sport": sp,
-                        "url": f"https://gamdom.com/sports/{'basketball' if sp == 'basketball' else 'soccer'}?event={fid}" if fid else "https://gamdom.com/sports",
+                        "url": f"https://gamdom80018.com/sports/{'basketball' if sp == 'basketball' else 'soccer'}",
                     })
     return matches
 
@@ -338,7 +338,7 @@ def collect_bookmaker_availability() -> Dict[str, Any]:
     tr_pool = iddaa_matches + xb_matches + stake_matches + gd_matches
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        f_hl = pool.submit(_discover_mirror, HOLIGAN_MIRRORS, "https://www.holiganbet1088.com")
+        f_hl = pool.submit(_discover_mirror, HOLIGAN_MIRRORS, "https://dub.is/betsmovetelegram")
         f_bm = pool.submit(_discover_mirror, BETSMOVE_MIRRORS, "https://www.betsmove560.com")
         f_tb = pool.submit(_discover_mirror, TURKBET_MIRRORS, "https://www.turkbet540.com")
         f_bs = pool.submit(_discover_mirror, BETSAT_MIRRORS, "https://www.betsat1160.com")
@@ -347,7 +347,8 @@ def collect_bookmaker_availability() -> Dict[str, Any]:
         tb_base, _ = f_tb.result()
         bs_base, _ = f_bs.result()
 
-    hl_matches = _project_matches(tr_pool, lambda m: f"{hl_base}/tr/sports")
+    hl_url = "https://dub.is/betsmovetelegram" if "dub.is" in hl_base else f"{hl_base}/sports"
+    hl_matches = _project_matches(tr_pool, lambda m: hl_url)
     bm_matches = _project_matches(tr_pool, lambda m: f"{bm_base}/tr/sports")
     tb_matches = _project_matches(tr_pool, lambda m: f"{tb_base}/tr/sports")
     bs_matches = _project_matches(tr_pool, lambda m: f"{bs_base}/tr/sports")
@@ -376,11 +377,11 @@ def collect_bookmaker_availability() -> Dict[str, Any]:
 
     return {
         "İddaa": {"matches": iddaa_matches, "props": {}, "defaultUrl": "https://www.iddaa.com/program"},
-        "1xBet / Betandyou": {"matches": xb_matches, "props": xb_props, "defaultUrl": "https://1xbet.com/tr/line"},
+        "1xBet / Betandyou": {"matches": xb_matches, "props": xb_props, "defaultUrl": "https://betandyou.com/tr/line"},
         "Stake": {"matches": stake_matches, "props": {}, "defaultUrl": f"{stake_base}/tr/sports"},
-        "Gamdom": {"matches": gd_matches, "props": {}, "defaultUrl": "https://gamdom.com/sports"},
+        "Gamdom": {"matches": gd_matches, "props": {}, "defaultUrl": "https://gamdom80018.com/sports"},
         "MetaWin / Rainbet": {"matches": mw_matches, "props": {}, "defaultUrl": "https://metawin.com/sports"},
-        "Holigan / Betsmove": {"matches": hl_matches, "props": {}, "defaultUrl": f"{hl_base}/tr/sports"},
+        "Holigan / Betsmove": {"matches": hl_matches, "props": {}, "defaultUrl": hl_url},
         "Turkbet / Betsat": {"matches": tb_matches, "props": {}, "defaultUrl": f"{tb_base}/tr/sports"},
     }
 
