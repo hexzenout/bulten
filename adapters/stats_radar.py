@@ -275,7 +275,7 @@ class StatsRadarEnricher:
                 odd_val = float(r.get("current") or 0)
             except Exception:
                 odd_val = 0.0
-            if odd_val < 1.45:
+            if odd_val < 1.25:
                 continue
             home_p = self._find_profile(sp, str(r.get("home") or ""))
             away_p = self._find_profile(sp, str(r.get("away") or ""))
