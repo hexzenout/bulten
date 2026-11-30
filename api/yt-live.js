@@ -68,9 +68,15 @@ async function fetchText(url, timeoutMs = 5500) {
 }
 
 function extractBalancedJson(html, marker) {
-  const idx = html.indexOf(marker);
+  const markers = Array.isArray(marker) ? marker : [marker];
+  let idx = -1;
+  let usedLen = 0;
+  for (const m of markers) {
+    const pos = html.indexOf(m);
+    if (pos !== -1) { idx = pos; usedLen = m.length; break; }
+  }
   if (idx === -1) return null;
-  let i = idx + marker.length;
+  let i = idx + usedLen;
   while (i < html.length && html[i] !== "{") i++;
   if (i >= html.length) return null;
   let depth = 0, inStr = false, esc = false;
@@ -153,7 +159,8 @@ function parseLockupViewModel(lvm) {
   const isLive = raw.includes("THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE") || raw.includes('"imageName":"LIVE"');
   if (!isLive) return null;
   const titleObj = lvm?.metadata?.lockupMetadataViewModel?.title;
-  const title = (typeof titleObj === "string" ? titleObj : titleObj?.content) || "";
+  const accMatch = raw.match(/"accessibilityText":"([^"]{10,180})"/);
+  const title = (typeof titleObj === "string" ? titleObj : titleObj?.content) || (accMatch ? accMatch[1].split(" - ")[0] : "") || "";
   const browseId = findFirstKey(lvm, "browseId", 35) || "";
   const channelText =
     lvm?.metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel?.metadataRows?.[0]?.metadataParts?.[0]?.text?.content || "";
@@ -237,7 +244,7 @@ async function scanVerifiedLiveSearch(queryTerm, seen, out) {
   const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(queryTerm)}&sp=EgJAAQ%253D%253D`;
   const html = await fetchText(url, 8500);
   if (!html) return;
-  const data = extractBalancedJson(html, "var ytInitialData = ");
+  const data = extractBalancedJson(html, ["var ytInitialData = ", 'window["ytInitialData"] = ', "ytInitialData = "]);
   if (!data) return;
   collectLiveVideos(data, { handle: "", channelId: "", name: "", group: "match" }, out, seen, true);
 }
@@ -282,7 +289,7 @@ async function searchLiveQuery(query) {
   const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(clean + " canlı")}&sp=EgJAAQ%253D%253D`;
   const html = await fetchText(url, 5500);
   if (!html) return [];
-  const data = extractBalancedJson(html, "var ytInitialData = ");
+  const data = extractBalancedJson(html, ["var ytInitialData = ", 'window["ytInitialData"] = ', "ytInitialData = "]);
   if (!data) return [];
   const out = [];
   collectLiveVideos(data, { handle: "", channelId: "", name: "YouTube", group: "match" }, out, new Set(), false);
