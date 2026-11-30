@@ -146,7 +146,7 @@ async function checkVideoIdIsLive(videoId) {
   const pr = extractYtPlayerResponse(watchHtml);
   const ps = pr?.playabilityStatus || {};
   const vd = pr?.videoDetails || {};
-  if (ps.status === "OK" && ps.playableInEmbed !== false && vd.isLive === true && !vd.isUpcoming) {
+  if (ps.status === "OK" && vd.isLive === true && !vd.isUpcoming) {
     return vd.title || "";
   }
   return null;
@@ -162,7 +162,7 @@ async function scanChannel(ch) {
     const pr = extractYtPlayerResponse(liveHtml);
     const ps = pr?.playabilityStatus || {};
     const vd = pr?.videoDetails || {};
-    if (ps.status === "OK" && ps.playableInEmbed !== false && vd.isLive === true && !vd.isUpcoming && vd.videoId) {
+    if (ps.status === "OK" && vd.isLive === true && !vd.isUpcoming && vd.videoId) {
       seen.add(vd.videoId);
       out.push(makeStreamEntry(vd.videoId, vd.title || ch.name, ch, ch.name));
       return out;
@@ -172,7 +172,7 @@ async function scanChannel(ch) {
   // Layer 2: Official YouTube RSS feed (never bot-blocked!) -> check top 2 recent entries
   const rssXml = await fetchText(`https://www.youtube.com/feeds/videos.xml?channel_id=${ch.channelId}`, 4500);
   if (rssXml) {
-    const entries = [...rssXml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].slice(0, 2);
+    const entries = [...rssXml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].slice(0, 5);
     for (const ent of entries) {
       const block = ent[1];
       const vidM = block.match(/<yt:videoId>([^<]+)<\/yt:videoId>/);
