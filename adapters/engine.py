@@ -183,7 +183,7 @@ class MultiSourceDataEngine:
             if not r.get("isLive") and exp_field and is_timestamp_expired(exp_field, grace_seconds=grace):
                 continue
             dedup_key = f"{r.get('bookmaker')}|{r.get('matchId')}|{r.get('marketId') or r.get('market')}|{r.get('line')}|{r.get('outcome')}"
-            if dedup_key in seen_keys:
+            if _is_youth_record(r) or dedup_key in seen_keys:
                 continue
             seen_keys.add(dedup_key)
             clean_records.append(r)

@@ -1,5 +1,5 @@
 {
-    "up": "20:52",
+    "up": "20:54",
     "mode": "fixture",
     "veriler": [
         {
@@ -709,20 +709,6 @@
         },
         {
             "t": "futbol",
-            "l": "PORTEKİZ - PRIMEIRA LIGA",
-            "f": "pt",
-            "m": "Benfica U23 - Famalicao U23",
-            "dt": "2026-11-30",
-            "tm": "18:30",
-            "vip": 68,
-            "tv": "Canal 11",
-            "nesine": 1,
-            "sc": "3 - 2",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "futbol",
             "l": "TÜRKİYE - SÜPER LİG",
             "f": "tr",
             "m": "Goztepe - Trabzonspor",
@@ -732,7 +718,7 @@
             "tv": "beIN Sports 2",
             "sc": "0 - 1",
             "st": "live",
-            "mn": "89'"
+            "mn": "90'"
         },
         {
             "t": "basketbol",
@@ -778,7 +764,7 @@
             "nesine": 1,
             "sc": "1 - 2",
             "st": "live",
-            "mn": "20'"
+            "mn": "22'"
         },
         {
             "t": "basketbol",
@@ -792,20 +778,6 @@
             "sc": "15 - 19",
             "st": "live",
             "mn": "2Ç"
-        },
-        {
-            "t": "futbol",
-            "l": "PORTEKİZ - PRIMEIRA LIGA",
-            "f": "pt",
-            "m": "Sporting U23 - Portimonense U23",
-            "dt": "2026-11-30",
-            "tm": "20:30",
-            "vip": 68,
-            "tv": "Canal 11",
-            "nesine": 1,
-            "sc": "3 - 2",
-            "st": "ft",
-            "mn": "MS"
         },
         {
             "t": "futbol",
@@ -1231,26 +1203,6 @@
             "vip": 80
         },
         {
-            "t": "futbol",
-            "l": "PORTEKİZ - PRIMEIRA LIGA",
-            "f": "pt",
-            "m": "Academico V. U23 - Santa Clara U23",
-            "dt": "2026-12-01",
-            "tm": "14:00",
-            "vip": 68,
-            "tv": "Canal 11"
-        },
-        {
-            "t": "futbol",
-            "l": "PORTEKİZ - PRIMEIRA LIGA",
-            "f": "pt",
-            "m": "Vizela U23 - Braga U23",
-            "dt": "2026-12-01",
-            "tm": "18:00",
-            "vip": 68,
-            "tv": "Canal 11"
-        },
-        {
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
@@ -1268,16 +1220,6 @@
             "dt": "2026-12-01",
             "tm": "20:00",
             "vip": 80
-        },
-        {
-            "t": "futbol",
-            "l": "PORTEKİZ - PRIMEIRA LIGA",
-            "f": "pt",
-            "m": "Penafiel U23 - Estoril Praia U23",
-            "dt": "2026-12-01",
-            "tm": "20:00",
-            "vip": 68,
-            "tv": "Canal 11"
         },
         {
             "t": "futbol",
@@ -2004,16 +1946,6 @@
             "dt": "2026-12-02",
             "tm": "17:00",
             "vip": 72
-        },
-        {
-            "t": "futbol",
-            "l": "PORTEKİZ - PRIMEIRA LIGA",
-            "f": "pt",
-            "m": "Estrela A. U23 - Rio Ave U23",
-            "dt": "2026-12-02",
-            "tm": "18:00",
-            "vip": 68,
-            "tv": "Canal 11"
         },
         {
             "t": "basketbol",
@@ -4170,8 +4102,8 @@
         "FİLİPİNLER - MPBL": 2
     },
     "logs": [
-        "[2026-11-30 20:52:20] V19 RADAR MOTOR BAŞLADI",
-        "[2026-11-30 20:52:20] ODDS_KEYS BULUNAMADI | Mevcut veriler + Iddaa/ESPN yedekleri çalıştırılıyor.",
-        "[2026-11-30 20:52:43] FLASHSCORE TV | TR: 100 | Yabancı: 553 | Skor: 273"
+        "[2026-11-30 20:54:24] V19 RADAR MOTOR BAŞLADI",
+        "[2026-11-30 20:54:24] ODDS_KEYS BULUNAMADI | Mevcut veriler + Iddaa/ESPN yedekleri çalıştırılıyor.",
+        "[2026-11-30 20:54:40] FLASHSCORE TV | TR: 100 | Yabancı: 553 | Skor: 273"
     ]
 }

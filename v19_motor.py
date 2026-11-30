@@ -1,4 +1,12 @@
 import re
+
+def _is_blocked_youth_football(item: dict) -> bool:
+    t_val = str(item.get("t") or "").lower()
+    if t_val in ("3", "basketball", "basketbol"):
+        return False
+    txt = f"{item.get('m') or ''} {item.get('l') or ''}"
+    return bool(re.search(r"\b(u23|u21|u19|u18|u17|u16|sub-?23|sub-?21|sub-?19|reserves?|b team)\b", txt, re.I))
+
 U23_YOUTH_RE = re.compile(r"\b(u23|u21|u19|u18|u17|u16|sub-?23|sub-?21|sub-?19|reserves?|b team)\b", re.I)
 from adapters.base import normalize_team_name
 import os
@@ -226,6 +234,7 @@ class V19Master:
         return True
 
     def save_json(self):
+        self.results = [r for r in self.results if not _is_blocked_youth_football(r)]
         self.sort_results()
 
         if len(self.results) == 0:
@@ -1257,7 +1266,7 @@ class V19Master:
         old_full = self.load_old_json()
         if old_full and isinstance(old_full.get("veriler"), list):
             for old_item in old_full.get("veriler", []):
-                if old_item.get("dt") == today_tr:
+                if old_item.get("dt") == today_tr and not _is_blocked_youth_football(old_item):
                     self.results.append(dict(old_item))
 
         for lig in LIGLER:
