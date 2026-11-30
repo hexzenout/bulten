@@ -29,6 +29,7 @@ from adapters.iddaa import IddaaAdapter
 from adapters.polymarket import PolymarketAdapter
 from adapters.stake import StakeAdapter
 from adapters.gamdom import GamdomAdapter
+from adapters.stats_radar import StatsRadarEnricher
 from adapters.xbet import XBetAdapter
 
 
@@ -80,6 +81,24 @@ class MultiSourceDataEngine:
                     rows = []
                 by_source[sid] = rows
                 counts[sid] = len(rows)
+
+        # Fallback: if a live bookmaker temporarily returned 0 due to rate-limit, preserve non-expired rows from existing snapshot
+        if SNAPSHOT_PATH.exists():
+            try:
+                prev = json.loads(SNAPSHOT_PATH.read_text(encoding="utf-8"))
+                prev_rows = prev.get("records") or []
+                for sid in ("stake", "gamdom", "1xbet", "iddaa"):
+                    if not by_source.get(sid):
+                        kept = [
+                            r for r in prev_rows
+                            if r.get("bookmaker") == sid
+                            and (r.get("isLive") or not is_timestamp_expired(r.get("kickoff"), grace_seconds=7200))
+                        ]
+                        if kept:
+                            by_source[sid] = kept
+                            counts[sid] = len(kept)
+            except Exception:
+                pass
 
         # Align matchId across 1xBet, İddaa, Stake, Gamdom & Pinnacle so multi-site comparisons & EV work seamlessly
         canonical_fixtures: List[Tuple[str, str, str]] = []  # (fixtureNorm, sport, canonicalMatchId)
@@ -138,6 +157,12 @@ class MultiSourceDataEngine:
         iddaa_priority = [r for r in iddaa_all if r["matchId"] in matched_ids]
         iddaa_other = [r for r in iddaa_all if r["matchId"] not in matched_ids][:500]
         prioritized_sports = by_source.get("1xbet", []) + by_source.get("stake", []) + by_source.get("gamdom", []) + by_source.get("pinnacle", []) + iddaa_priority + iddaa_other
+
+        # Statistical form, streak & deep-market line alerts (corners, cards, fouls, goals, quarters)
+        try:
+            StatsRadarEnricher().enrich_records(prioritized_sports)
+        except Exception:
+            pass
 
         # Filter out any expired records across all sources and deduplicate
         clean_records: List[Dict[str, Any]] = []

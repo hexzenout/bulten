@@ -6410,7 +6410,7 @@
         }).join("")}
       </div>
       ${matches.length ? `<div class="v546-match-grid">
-        ${matches.slice(0, 120).map(m => {
+        ${matches.slice(0, 300).map(m => {
           const dt = m.kickoff ? new Date(m.kickoff) : null;
           const timeStr = dt && Number.isFinite(dt.getTime())
             ? dt.toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
@@ -6418,10 +6418,11 @@
           const engine = m.sport === "basketball" ? "basketball" : "football";
           const icon = engine === "basketball" ? "fa-basketball" : "fa-futbol";
           const settleSub = engine === "basketball" ? "Uzatmalar dahil maç sonunda sonuçlanır" : "90 dk normal süre sonunda sonuçlanır";
-          // Show main odds + sample of deep markets (Korner, Kart, İlk 5 Dk, 1. Çeyrek)
-          const mainOdds = m.odds.filter(o => !/corner|korner|card|kart|1_15|ilk_5|ceyrek|faul|race|sayiya/.test(String(o.matchedMarketId || o.marketId || o.market || "")));
-          const deepOdds = m.odds.filter(o => /ilk_5_dakika|9_5_ou|3_5_kart|1_15_olur|ilk_ceyrek_sonucu|ilk_5_sayiya/.test(String(o.matchedMarketId || o.marketId || o.market || "")));
-          const displayOdds = hasMarketFilter ? m.odds.slice(0, 8) : [...mainOdds.slice(0, 5), ...deepOdds.slice(0, 3)].slice(0, 8);
+          // Prioritize statistical/streak alerts & deep sub-markets (Korner, Kart, Faul, İlk 5 Dk, 1. Çeyrek) over plain MS 1/X/2
+          const statOdds = m.odds.filter(o => o.statAlert || Number(o.evPct || 0) >= 3 || Number(o.lineGap || 0) >= 1.5);
+          const deepOdds = m.odds.filter(o => !statOdds.includes(o) && /corner|korner|card|kart|foul|faul|1_15|ilk_5|ceyrek|race|sayiya|karsilikli|total_/.test(String(o.matchedMarketId || o.marketId || o.market || "")));
+          const mainOdds = m.odds.filter(o => !statOdds.includes(o) && !deepOdds.includes(o));
+          const displayOdds = hasMarketFilter ? m.odds.slice(0, 8) : [...statOdds.slice(0, 4), ...deepOdds.slice(0, 4), ...mainOdds.slice(0, 3)].slice(0, 8);
           return `<article class="v546-match-card">
             <div class="v546-match-head">
               <span class="v546-match-league"><i class="fa-solid ${icon}"></i> ${escapeHtml(m.league)}</span>
