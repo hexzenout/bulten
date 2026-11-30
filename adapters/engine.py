@@ -64,6 +64,106 @@ def _is_youth_record(r: dict) -> bool:
     txt = f"{r.get('homeTeam') or r.get('home') or ''} {r.get('awayTeam') or r.get('away') or ''} {r.get('match') or ''} {r.get('league') or ''}"
     return bool(re.search(r'\b(u23|u21|u19|u18|u17|u16|sub-?23|sub-?21|sub-?19|reserves?|b team)\b', txt, re.I))
 
+
+def _enrich_cross_book_edges(records: List[Dict[str, Any]], prev_snapshot_path: Path = SNAPSHOT_PATH) -> List[Dict[str, Any]]:
+    prev_map: Dict[str, Dict[str, Any]] = {}
+    if prev_snapshot_path.exists():
+        try:
+            old_data = json.loads(prev_snapshot_path.read_text(encoding="utf-8"))
+            for pr in old_data.get("records", []):
+                pk = f"{pr.get('bookmaker')}|{pr.get('matchId')}|{pr.get('marketId') or pr.get('market')}|{pr.get('line')}|{pr.get('outcome')}"
+                prev_map[pk] = pr
+        except Exception:
+            pass
+
+    def _norm_fixture(r: Dict[str, Any]) -> str:
+        fn = str(r.get("fixtureNorm") or "").strip().lower()
+        if fn:
+            return fn
+        h = str(r.get("homeTeam") or r.get("home") or "").strip().lower()
+        a = str(r.get("awayTeam") or r.get("away") or "").strip().lower()
+        return f"{h}|{a}" if h and a else str(r.get("matchId") or "")
+
+    # 1. Geçmiş oran / düşüş (dropPct) takibi
+    for r in records:
+        pk = f"{r.get('bookmaker')}|{r.get('matchId')}|{r.get('marketId') or r.get('market')}|{r.get('line')}|{r.get('outcome')}"
+        cur = float(r.get("current") or r.get("odds") or 0)
+        prev = prev_map.get(pk)
+        if prev and cur > 1.0:
+            op = float(prev.get("opening") or prev.get("current") or cur)
+            hist = list(prev.get("history") or [op])
+            if not hist or abs(hist[-1] - cur) >= 0.01:
+                hist.append(round(cur, 3))
+            r["opening"] = round(op, 3)
+            r["history"] = hist[-12:]
+            if op > cur:
+                r["dropPct"] = round(((op - cur) / op) * 100.0, 2)
+
+    # 2. Aynı maç + aynı marketId + line + outcome için bürolar arası oran farkı (evPct)
+    exact_groups: Dict[Tuple[str, str, Any, str], List[Dict[str, Any]]] = {}
+    # 3. Aynı maç + aynı marketId ailesi için bürolar arası barem kayması (lineGap)
+    family_groups: Dict[Tuple[str, str, str], List[Dict[str, Any]]] = {}
+
+    for r in records:
+        if r.get("bookmaker") == "polymarket":
+            sp = str(r.get("sport") or "").lower()
+            if sp not in ("football", "basketball", "futbol", "basketbol"):
+                continue
+            yp = float(r.get("yesPrice") or 0)
+            if yp > 0.02 and not float(r.get("current") or r.get("odds") or 0):
+                dec = round(1.0 / yp, 3)
+                r["current"] = dec
+                r["odds"] = dec
+        fix = _norm_fixture(r)
+        mid = str(r.get("matchedMarketId") or r.get("marketId") or r.get("market") or "")
+        out = str(r.get("outcome") or r.get("selection") or "").strip().lower()
+        line = r.get("line")
+        exact_groups.setdefault((fix, mid, line, out), []).append(r)
+        if line is not None:
+            try:
+                float(line)
+                family_groups.setdefault((fix, mid, out), []).append(r)
+            except (TypeError, ValueError):
+                pass
+
+    for grp in exact_groups.values():
+        bks = {x.get("bookmaker") for x in grp}
+        if len(bks) < 2:
+            continue
+        odds_vals = [float(x.get("current") or x.get("odds") or 0) for x in grp if float(x.get("current") or x.get("odds") or 0) > 1.0]
+        if len(odds_vals) < 2:
+            continue
+        pin_vals = [float(x.get("current") or x.get("odds") or 0) for x in grp if x.get("bookmaker") == "pinnacle" and float(x.get("current") or x.get("odds") or 0) > 1.0]
+        for r in grp:
+            cur = float(r.get("current") or r.get("odds") or 0)
+            if cur <= 1.0:
+                continue
+            others = [float(x.get("current") or x.get("odds") or 0) for x in grp if x.get("bookmaker") != r.get("bookmaker") and float(x.get("current") or x.get("odds") or 0) > 1.0]
+            if not others:
+                continue
+            ref = pin_vals[0] if (pin_vals and r.get("bookmaker") != "pinnacle") else (sum(others) / len(others))
+            if ref > 1.0:
+                edge = ((cur / ref) - 1.0) * 100.0
+                if edge > float(r.get("evPct") or 0):
+                    r["evPct"] = round(edge, 2)
+                r["referenceOdd"] = round(ref, 3)
+
+    for grp in family_groups.values():
+        bks = {x.get("bookmaker") for x in grp}
+        if len(bks) < 2:
+            continue
+        lines = [float(x["line"]) for x in grp]
+        min_l, max_l = min(lines), max(lines)
+        gap = round(max_l - min_l, 2)
+        if gap >= 1.0:
+            for r in grp:
+                cur_l = float(r["line"])
+                if cur_l in (min_l, max_l) and gap > float(r.get("lineGap") or 0):
+                    r["lineGap"] = gap
+
+    return records
+
+
 class MultiSourceDataEngine:
     def __init__(self) -> None:
         self.mapper = CatalogMarketMapper()
@@ -195,6 +295,7 @@ class MultiSourceDataEngine:
             seen_keys.add(dedup_key)
             clean_records.append(r)
 
+        clean_records = _enrich_cross_book_edges(clean_records)
         return clean_records, counts
 
     def write_snapshot(self, output_path: Path = SNAPSHOT_PATH) -> Dict[str, Any]:
