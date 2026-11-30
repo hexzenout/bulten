@@ -182,7 +182,7 @@ async function scanChannel(ch) {
       if (!vid || seen.has(vid)) continue;
       // Only check videos published/started within the last 18 hours
       const pubTs = pubM ? Date.parse(pubM[1]) : 0;
-      if (pubTs && Date.now() - pubTs > 18 * 3600 * 1000) continue;
+      // Allow scheduled live streams regardless of publish date
       const liveTitle = await checkVideoIdIsLive(vid);
       if (liveTitle !== null) {
         seen.add(vid);
