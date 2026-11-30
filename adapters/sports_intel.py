@@ -42,6 +42,7 @@ ESPN_NEWS_FEEDS: List[Dict[str, str]] = [
     {"id": "espn_soccer_all", "name": "ESPN Global Futbol", "sport": "football", "region": "Uluslararası", "lang": "global", "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/all/news?limit=12"},
     {"id": "espn_soccer_tur", "name": "ESPN Süper Lig", "sport": "football", "region": "Türkiye", "lang": "global", "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/news?limit=8"},
     {"id": "espn_soccer_eng", "name": "ESPN Premier League", "sport": "football", "region": "Avrupa Büyük 5", "lang": "global", "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=8"},
+    {"id": "espn_soccer_eng2", "name": "ESPN Championship", "sport": "football", "region": "Avrupa Büyük 5", "lang": "global", "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.2/news?limit=6"},
     {"id": "espn_soccer_esp", "name": "ESPN La Liga", "sport": "football", "region": "Avrupa Büyük 5", "lang": "global", "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/news?limit=8"},
     {"id": "espn_soccer_ita", "name": "ESPN Serie A", "sport": "football", "region": "Avrupa Büyük 5", "lang": "global", "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/news?limit=8"},
     {"id": "espn_soccer_ger", "name": "ESPN Bundesliga", "sport": "football", "region": "Avrupa Büyük 5", "lang": "global", "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/ger.1/news?limit=8"},

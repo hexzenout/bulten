@@ -85,7 +85,7 @@ class PolymarketAdapter(BaseOddsAdapter):
 
             is_crypto = bool(re.search(r"\b(bitcoin|btc|ethereum|eth|solana|sol|xrp|doge|bnb)\b", full_low))
             is_nba = bool(re.search(r"\b(nba|euroleague|lakers|celtics|warriors|bucks|nuggets|knicks|suns|mavericks|clippers|heat|76ers|thunder|timberwolves|cavaliers|magic|pacers|rockets|spurs|grizzlies|kings|hawks|bulls|raptors|nets|hornets|pistons|wizards|blazers|jazz|pelicans)\b", full_low))
-            is_fb = bool(re.search(r"\b(premier league|champions league|europa league|la liga|serie a|bundesliga|ligue 1|super lig|fc |afc |real madrid|barcelona|arsenal|liverpool|manchester|chelsea|tottenham|newcastle|bayern|inter|milan|juventus|psg|galatasaray|fenerbahce|win on 202|end in a draw)\b", full_low))
+            is_fb = bool(re.search(r"\b(premier league|championship|eredivisie|primeira liga|liga portugal|champions league|europa league|la liga|serie a|bundesliga|ligue 1|super lig|fc |afc |real madrid|barcelona|arsenal|liverpool|manchester|chelsea|tottenham|newcastle|bayern|inter|milan|juventus|psg|galatasaray|fenerbahce|win on 202|end in a draw)\b", full_low))
             if not (is_crypto or is_nba or is_fb):
                 continue
 

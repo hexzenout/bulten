@@ -17,7 +17,20 @@
     "turkiye basketbol super ligi": "bsl",
     "super lig": "super-lig",
     "premier league": "premier-league",
-    "la liga": "la-liga"
+    "la liga": "la-liga",
+    "championship": "efl-championship",
+    "efl championship": "efl-championship",
+    "england championship": "efl-championship",
+    "ingiltere championship": "efl-championship",
+    "eredivisie": "eredivisie",
+    "holland eredivisie": "eredivisie",
+    "netherlands eredivisie": "eredivisie",
+    "hollanda eredivisie": "eredivisie",
+    "primeira liga": "primeira-liga",
+    "liga portugal": "primeira-liga",
+    "portugal primeira liga": "primeira-liga",
+    "portekiz primeira liga": "primeira-liga",
+    "portekiz ligi": "primeira-liga"
   },
   "footballCategories": [
     {
