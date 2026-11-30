@@ -1,3 +1,4 @@
+const _isYouthFootball = (h = '', a = '', l = '') => /\b(u23|u21|u19|u18|u17|u16|sub-?23|sub-?21|sub-?19)\b/i.test(`${h} ${a} ${l}`);
 // ===============================
 // V30 DAILY TRADE CORE
 // Günlük işlem tablosu, takip butonu ve V7 TP/SL/LIQ takip geliştirmeleri.

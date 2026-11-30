@@ -5,8 +5,8 @@ Runs XBetAdapter (main + deep sub-markets), IddaaAdapter, EspnReferenceAdapter,
 and PolymarketAdapter concurrently, aligns cross-source matchIds, computes real
 mathematical EV & barem gaps, strips expired contracts, and writes odds-snapshot.json.
 """
-
 from __future__ import annotations
+
 
 import json
 import sys

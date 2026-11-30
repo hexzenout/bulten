@@ -2,8 +2,8 @@
 Polymarket Short-Term Active Contract Adapter (adapters/polymarket.py).
 Automatically hides/filters out any closed, resolved, archived, or expired contracts.
 """
-
 from __future__ import annotations
+
 
 import json
 import re

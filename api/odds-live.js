@@ -1,3 +1,4 @@
+const _isYouthFootball = (h = '', a = '', l = '') => /\b(u23|u21|u19|u18|u17|u16|sub-?23|sub-?21|sub-?19)\b/i.test(`${h} ${a} ${l}`);
 // Modular Multi-Source Live Sports & Deep Sub-Market Engine API (/api/odds-live)
 // Aggregates:
 //   1) 1xBet V3 Live Main + Deep Sub-Markets (Corners, Cards, First 5 Mins, First 15 Mins, Halves, Quarters, Races, Fouls)

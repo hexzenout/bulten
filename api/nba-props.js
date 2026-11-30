@@ -1,3 +1,4 @@
+const _isYouthFootball = (h = '', a = '', l = '') => /\b(u23|u21|u19|u18|u17|u16|sub-?23|sub-?21|sub-?19)\b/i.test(`${h} ${a} ${l}`);
 // Live NBA Player Props, Last-5/10 Form & Alternate Ladder API (/api/nba-props)
 // Fetches DraftKings live NBA player props via ESPN Core API + real player game logs + star injury boosts.
 

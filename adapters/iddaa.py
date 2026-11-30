@@ -2,8 +2,8 @@
 İddaa Live Football & Basketball Adapter (adapters/iddaa.py).
 Maps local Turkish bulletin odds onto BULTEN's exact catalog market IDs.
 """
-
 from __future__ import annotations
+
 
 import re
 import time

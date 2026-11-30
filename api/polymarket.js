@@ -1,3 +1,4 @@
+const _isYouthFootball = (h = '', a = '', l = '') => /\b(u23|u21|u19|u18|u17|u16|sub-?23|sub-?21|sub-?19)\b/i.test(`${h} ${a} ${l}`);
 // Zero-key Real-Time Short-Term Polymarket Hunter API (V3)
 // Strict Domain Whitelist: ONLY Crypto (BTC/ETH/SOL/XRP/DOGE/BNB), Football & Basketball (NBA/EuroLeague)
 // Generates clean Turkish titles, exact TSİ schedules, and true cross-market mathematical edge (no fake 99 scores!)

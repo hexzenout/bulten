@@ -4,8 +4,8 @@ Fetches teams' last 8-10 completed matches (and boxscore stats: corners, cards, 
 shots, quarter/half scores) from ESPN public APIs, then cross-checks against live
 bookmaker lines (1xBet, Gamdom, Stake, Iddaa) to emit high-confidence alerts.
 """
-
 from __future__ import annotations
+
 
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional, Tuple

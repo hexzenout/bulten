@@ -3,8 +3,8 @@ Gamdom Live & Upcoming Sportsbook Adapter (adapters/gamdom.py).
 Fetches real-time soccer, basketball, tennis, and volleyball odds from Gamdom's
 OneBitTech sportsbook API (api.gamdom.onebittech.com).
 """
-
 from __future__ import annotations
+
 
 import json
 import re

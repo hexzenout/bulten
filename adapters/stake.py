@@ -2,8 +2,8 @@
 Stake Live & Upcoming SSR Hydration Adapter (adapters/stake.py).
 Extracts embedded SvelteKit GraphQL fixtureList payloads from Stake mirror HTML.
 """
-
 from __future__ import annotations
+
 
 import json
 import re

@@ -1,3 +1,5 @@
+from __future__ import annotations
+import re
 """
 BULTEN Multi-Bookmaker Player Props & Availability Scanner (adapters/bookmaker_props.py).
 
@@ -11,7 +13,6 @@ Automatically scans ALL integrated, Turkish & global crypto bookmakers:
   - MetaWin, Rainbet & Shuffle (crypto sportsbook availability & deep links)
 """
 
-from __future__ import annotations
 
 import json
 import re

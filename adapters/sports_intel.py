@@ -12,8 +12,8 @@ Aggregates verified live public JSON/RSS feeds across Football, Basketball, Tenn
 Auto-classifies alerts (injury / suspension / lineup / coach / news) and cross-matches
 against active BULTEN fixtures in odds-snapshot.json and v19_rapor.json.
 """
-
 from __future__ import annotations
+
 
 import html
 import json
@@ -830,3 +830,8 @@ if __name__ == "__main__":
         f"NBA Injuries: {snap['nbaInjuriesCount']} | Active Feeds: {snap['activeFeedsCount']} | "
         f"Matched Bulten Alerts: {snap['matchedAlertsCount']} | Sports: {snap['countsBySport']}"
     )
+
+
+def _is_youth_football_match(home: str = "", away: str = "", league: str = "") -> bool:
+    txt = f"{home} {away} {league}".lower()
+    return bool(re.search(r"\b(u23|u21|u19|u18|u17|u16|sub-?23|sub-?21|sub-?19)\b", txt))

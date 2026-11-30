@@ -3,8 +3,8 @@ Modular Multi-Source Odds & Prediction Market Engine — Base Adapter & Catalog 
 Loads assets/data/55-odds-terminal-catalog.json and generates the exact 646 deterministic
 market IDs used by assets/js/55-odds-terminal.js so all source adapters map 1-to-1.
 """
-
 from __future__ import annotations
+
 
 import gzip
 import json

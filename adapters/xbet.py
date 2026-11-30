@@ -5,8 +5,8 @@ Fetches live Football & Basketball fixtures and deep sub-markets (Corners, Cards
 First 5 Minutes, First 15 Minutes, Halves, Quarters, Fouls, Point Races) and maps
 every market 1-to-1 onto BULTEN's 55-odds-terminal-catalog.json IDs.
 """
-
 from __future__ import annotations
+
 
 import json
 import re
