@@ -184,8 +184,36 @@ export default async function handler(req, res) {
     return out;
   }
 
+  async function fetchNbaPlayerImpact() {
+    const url = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=false&page=1&limit=300&sort=general.avgMinutes:desc";
+    const data = await fetchSafe(url, 4800, true);
+    if (!data || !Array.isArray(data.athletes)) return new Map();
+    let minIdx = 1, ptsIdx = 0;
+    for (const cat of (data.categories || [])) {
+      const names = cat.names || [];
+      if (cat.name === "general" && names.includes("avgMinutes")) minIdx = names.indexOf("avgMinutes");
+      if (cat.name === "offensive" && names.includes("avgPoints")) ptsIdx = names.indexOf("avgPoints");
+    }
+    const map = new Map();
+    for (const row of data.athletes) {
+      const nm = normKey(row?.athlete?.displayName || "");
+      if (!nm) continue;
+      let mpg = 0, ppg = 0;
+      for (const cat of (row.categories || [])) {
+        const vals = cat.totals || cat.values || [];
+        if (cat.name === "general" && vals.length > minIdx) mpg = Number(vals[minIdx]) || 0;
+        if (cat.name === "offensive" && vals.length > ptsIdx) ppg = Number(vals[ptsIdx]) || 0;
+      }
+      map.set(nm, { mpg: Number(mpg.toFixed(1)), ppg: Number(ppg.toFixed(1)) });
+    }
+    return map;
+  }
+
   async function fetchNbaInjuries() {
-    const data = await fetchSafe("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries", 4800, true);
+    const [data, impactMap] = await Promise.all([
+      fetchSafe("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries", 4800, true),
+      fetchNbaPlayerImpact()
+    ]);
     if (!data || !Array.isArray(data.injuries)) return { structured: [], items: [] };
     const statusMap = {
       out: "OYNAMAYACAK (OUT)",
@@ -206,8 +234,13 @@ export default async function handler(req, res) {
         if (!player) continue;
         const comment = decodeHtml(inj?.shortComment || inj?.longComment || "").slice(0, 200);
         const href = (inj?.athlete?.links || []).find(l => l?.href)?.href || "https://www.espn.com/nba/injuries";
-        const sev = (stLow === "out" || stLow === "suspension") ? "high" : (stLow === "doubtful" ? "medium" : "watch");
+        const stats = impactMap.get(normKey(player)) || { mpg: 0, ppg: 0 };
+        const role = (stats.ppg >= 15 || stats.mpg >= 28) ? "star" : ((stats.ppg >= 9 || stats.mpg >= 20) ? "rotation" : "bench");
+        const roleTr = role === "star" ? "Yıldız / İlk 5" : (role === "rotation" ? "Ana Rotasyon" : "Yedek / Rotasyon Dışı");
+        const isKey = role === "star" || role === "rotation";
+        const sev = (isKey && (stLow === "out" || stLow === "suspension")) ? "high" : ((isKey && stLow === "doubtful") ? "medium" : "watch");
         const stTr = statusMap[stLow] || stRaw.toUpperCase();
+        const statTag = stats.mpg > 0 ? `${stats.ppg.toFixed(1)} sayı · ${stats.mpg.toFixed(1)} dk` : "";
         const pub = toIso(inj?.date);
         structured.push({
           team: teamName,
@@ -216,34 +249,44 @@ export default async function handler(req, res) {
           status: stRaw,
           statusTr: stTr,
           severity: sev,
+          role,
+          roleTr,
+          mpg: stats.mpg,
+          ppg: stats.ppg,
+          statTag,
           comment,
           date: pub,
           url: href
         });
-        if (stLow === "out" || stLow === "doubtful" || stLow === "suspension") {
+        if (isKey && (stLow === "out" || stLow === "doubtful" || stLow === "suspension")) {
+          const prio = (role === "star" && (stLow === "out" || stLow === "suspension")) ? 100 : (role === "star" ? 96 : 92);
           items.push({
             id: `nba_inj:${inj?.id || normKey(player + teamName)}`,
-            title: `[NBA ${stTr}] ${teamName} — ${player}`,
+            title: `[NBA ${stTr}] ${teamName} — ${player}${statTag ? ` (${statTag})` : ""}`,
             summary: comment,
             url: href,
             publishedAt: pub,
             sourceId: "espn_nba_inj",
-            sourceName: "ESPN Resmi NBA Sakatlık Raporu",
+            sourceName: `ESPN NBA · ${roleTr}`,
             sport: "basketball",
             region: "Amerika",
             lang: "global",
             category: stLow === "suspension" ? "suspension" : "injury",
             categoryLabel: stLow === "suspension" ? "Cezalı / Disiplin" : "Sakat / Eksik",
-            priority: stLow === "out" || stLow === "suspension" ? 100 : 94,
+            priority: prio,
             team: teamName,
             player,
+            role,
+            mpg: stats.mpg,
+            ppg: stats.ppg,
             injuryStatus: stTr
           });
         }
       }
     }
-    const rank = { high: 0, medium: 1, watch: 2 };
-    structured.sort((a, b) => (rank[a.severity] - rank[b.severity]) || a.team.localeCompare(b.team));
+    const rRank = { star: 0, rotation: 1, bench: 2 };
+    const sRank = { high: 0, medium: 1, watch: 2 };
+    structured.sort((a, b) => (rRank[a.role] - rRank[b.role]) || (sRank[a.severity] - sRank[b.severity]) || (b.ppg - a.ppg));
     return { structured, items };
   }
 
@@ -332,14 +375,14 @@ export default async function handler(req, res) {
 
     const teamAlerts = {};
     for (const inj of nbaRes.structured) {
-      if (inj.severity !== "high" && inj.severity !== "medium") continue;
+      if ((inj.role !== "star" && inj.role !== "rotation") || (inj.severity !== "high" && inj.severity !== "medium")) continue;
       const key = `basketball:${inj.teamNorm}`;
       if (!teamAlerts[key]) teamAlerts[key] = [];
       if (teamAlerts[key].length < 3) {
         teamAlerts[key].push({
           category: "injury",
           categoryLabel: inj.statusTr,
-          title: `${inj.player} (${inj.statusTr})`,
+          title: `${inj.player} (${inj.roleTr}${inj.statTag ? " · " + inj.statTag : ""})`,
           summary: inj.comment,
           sourceName: "ESPN NBA Sakatlık",
           url: inj.url,

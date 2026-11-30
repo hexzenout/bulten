@@ -327,9 +327,64 @@ def _fetch_rss_feed(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
     return items
 
 
+def _fetch_nba_player_impact() -> Dict[str, Dict[str, float]]:
+    """Single-call fetch of top 300 NBA players' real current-season MPG & PPG."""
+    url = (
+        "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/"
+        "statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=false"
+        "&page=1&limit=300&sort=general.avgMinutes:desc"
+    )
+    data = http_get_json(url, timeout=6.5)
+    if not isinstance(data, dict):
+        return {}
+
+    # Resolve exact indices of avgMinutes and avgPoints from top-level categories metadata
+    min_idx, pts_idx = 1, 0
+    for cat in (data.get("categories") or []):
+        cname = str(cat.get("name") or "")
+        names = cat.get("names") or []
+        if cname == "general" and "avgMinutes" in names:
+            min_idx = names.index("avgMinutes")
+        elif cname == "offensive" and "avgPoints" in names:
+            pts_idx = names.index("avgPoints")
+
+    impact: Dict[str, Dict[str, float]] = {}
+    for row in (data.get("athletes") or []):
+        ath = row.get("athlete") or {}
+        name = normalize_text(ath.get("displayName") or "")
+        if not name:
+            continue
+        mpg, ppg = 0.0, 0.0
+        for cat in (row.get("categories") or []):
+            cname = str(cat.get("name") or "")
+            vals = cat.get("totals") or cat.get("values") or []
+            if cname == "general" and len(vals) > min_idx:
+                try:
+                    mpg = float(vals[min_idx])
+                except Exception:
+                    pass
+            elif cname == "offensive" and len(vals) > pts_idx:
+                try:
+                    ppg = float(vals[pts_idx])
+                except Exception:
+                    pass
+        impact[name] = {"mpg": round(mpg, 1), "ppg": round(ppg, 1)}
+    return impact
+
+
 def _fetch_nba_injuries() -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-    """Returns (structured_nba_injuries, intel_feed_items)."""
-    data = http_get_json("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries", timeout=6.5)
+    """Returns (structured_nba_injuries, high_impact_intel_feed_items)."""
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        inj_fut = pool.submit(
+            http_get_json,
+            "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries",
+            None,
+            6.5,
+        )
+        imp_fut = pool.submit(_fetch_nba_player_impact)
+        data = inj_fut.result()
+        impact_map = imp_fut.result() or {}
+
     if not isinstance(data, dict):
         return [], []
     status_tr_map = {
@@ -359,8 +414,26 @@ def _fetch_nba_injuries() -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
                     href = str(lk["href"])
                     break
             pub = _parse_iso(inj.get("date") or "")
-            sev = "high" if st_low in ("out", "suspension") else ("medium" if st_low == "doubtful" else "watch")
+            stats = impact_map.get(normalize_text(player)) or {"mpg": 0.0, "ppg": 0.0}
+            mpg = float(stats["mpg"])
+            ppg = float(stats["ppg"])
+
+            # Classify real match impact so bench-end / G-League players NEVER spam alarms
+            if ppg >= 15.0 or mpg >= 28.0:
+                role = "star"
+                role_tr = "Yıldız / İlk 5"
+            elif ppg >= 9.0 or mpg >= 20.0:
+                role = "rotation"
+                role_tr = "Ana Rotasyon"
+            else:
+                role = "bench"
+                role_tr = "Yedek / Rotasyon Dışı"
+
+            sev = "high" if (st_low in ("out", "suspension") and role in ("star", "rotation")) else (
+                "medium" if (st_low == "doubtful" and role in ("star", "rotation")) else "watch"
+            )
             st_tr = status_tr_map.get(st_low, status_raw.upper())
+            stat_tag = f"{ppg:.1f} sayı · {mpg:.1f} dk" if mpg > 0 else ""
             rec = {
                 "team": team_name,
                 "teamNorm": normalize_team_name(team_name),
@@ -368,35 +441,46 @@ def _fetch_nba_injuries() -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
                 "status": status_raw,
                 "statusTr": st_tr,
                 "severity": sev,
+                "role": role,
+                "roleTr": role_tr,
+                "mpg": mpg,
+                "ppg": ppg,
+                "statTag": stat_tag,
                 "comment": short_c[:200],
                 "date": pub,
                 "url": href or "https://www.espn.com/nba/injuries",
             }
             structured.append(rec)
 
-            # Promote high-impact Out / Doubtful entries into live feed items
-            if st_low in ("out", "doubtful", "suspension"):
+            # ONLY promote Star & Main Rotation players (MPG >= 20 or PPG >= 9) to live alarms!
+            if role in ("star", "rotation") and st_low in ("out", "doubtful", "suspension"):
+                prio = 100 if (role == "star" and st_low in ("out", "suspension")) else (96 if role == "star" else 92)
+                title_suffix = f" ({stat_tag})" if stat_tag else ""
                 feed_items.append({
                     "id": f"nba_inj:{inj.get('id') or abs(hash(player + team_name)) % 1000000}",
-                    "title": f"[NBA {st_tr}] {team_name} — {player}",
+                    "title": f"[NBA {st_tr}] {team_name} — {player}{title_suffix}",
                     "summary": short_c[:220],
                     "url": rec["url"],
                     "publishedAt": pub,
                     "sourceId": "espn_nba_inj",
-                    "sourceName": "ESPN Resmi NBA Sakatlık Raporu",
+                    "sourceName": f"ESPN NBA · {role_tr}",
                     "sport": "basketball",
                     "region": "Amerika",
                     "lang": "global",
                     "category": "suspension" if st_low == "suspension" else "injury",
                     "categoryLabel": "Cezalı / Disiplin" if st_low == "suspension" else "Sakat / Eksik",
-                    "priority": 100 if st_low in ("out", "suspension") else 94,
+                    "priority": prio,
                     "team": team_name,
                     "player": player,
+                    "role": role,
+                    "mpg": mpg,
+                    "ppg": ppg,
                     "injuryStatus": st_tr,
                 })
-    # Sort structured: high severity first, then newest
+    # Sort structured: stars first, then main rotation, then bench; within tier by PPG desc
+    role_rank = {"star": 0, "rotation": 1, "bench": 2}
     sev_rank = {"high": 0, "medium": 1, "watch": 2}
-    structured.sort(key=lambda x: (sev_rank.get(x["severity"], 3), x["team"], x["player"]))
+    structured.sort(key=lambda x: (role_rank.get(x["role"], 3), sev_rank.get(x["severity"], 3), -x["ppg"], -x["mpg"]))
     return structured, feed_items
 
 
@@ -503,15 +587,16 @@ def _match_items_to_fixtures(
         if len(arr) < 3:
             arr.append(alert)
 
-    # 1. Exact match for structured NBA injuries
+    # 1. Exact match for structured NBA injuries — ONLY Star & Main Rotation players!
     for inj in nba_injuries:
-        if inj["severity"] not in ("high", "medium"):
+        if inj.get("role") not in ("star", "rotation") or inj["severity"] not in ("high", "medium"):
             continue
         tnorm = inj["teamNorm"]
+        tag = f" · {inj['statTag']}" if inj.get("statTag") else ""
         push_team_alert("basketball", tnorm, {
             "category": "injury",
             "categoryLabel": inj["statusTr"],
-            "title": f"{inj['player']} ({inj['statusTr']})",
+            "title": f"{inj['player']} ({inj['roleTr']}{tag})",
             "summary": inj["comment"],
             "sourceName": "ESPN NBA Sakatlık",
             "url": inj["url"],

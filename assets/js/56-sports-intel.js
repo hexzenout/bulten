@@ -10,8 +10,8 @@
 (function () {
   "use strict";
 
-  const DIRECTORY_URL = "assets/data/sports-intel-directory.json?v=v1309";
-  const SNAPSHOT_URL = "assets/data/sports-intel-snapshot.json?v=v1309";
+  const DIRECTORY_URL = "assets/data/sports-intel-directory.json?v=v1310";
+  const SNAPSHOT_URL = "assets/data/sports-intel-snapshot.json?v=v1310";
   const LIVE_API_URL = "/api/sports-intel";
 
   const SPORT_LABELS = {
@@ -49,6 +49,7 @@
     lang: "all",        // "all" | "tr" | "global"
     category: "all",    // "all" | "injury" | "suspension" | "lineup" | "coach" | "news"
     matchedOnly: false,
+    showBenchNba: false,
     search: "",
     loading: false,
     liveUpgraded: false,
@@ -477,23 +478,35 @@
   function renderNbaInjuriesView() {
     const list = feedData?.nbaInjuries || [];
     const q = normText(uiState.search);
+    const keyCount = list.filter(inj => inj.role === "star" || inj.role === "rotation").length;
+    const benchCount = Math.max(0, list.length - keyCount);
     const filtered = list.filter(inj => {
+      if (!uiState.showBenchNba && inj.role && inj.role !== "star" && inj.role !== "rotation") return false;
       if (!q) return true;
-      return normText(`${inj.team} ${inj.player} ${inj.statusTr} ${inj.comment}`).includes(q);
+      return normText(`${inj.team} ${inj.player} ${inj.statusTr} ${inj.roleTr || ""} ${inj.comment}`).includes(q);
     });
+    const toggleBar = `
+      <div class="si-v1309-filter-row" style="margin-bottom:4px;">
+        <button type="button" class="si-v1309-pill ${!uiState.showBenchNba ? "active" : ""}" data-si-nba-bench="0">⭐ Sadece İlk 5 & Ana Rotasyon (${keyCount})</button>
+        <button type="button" class="si-v1309-pill ${uiState.showBenchNba ? "active" : ""}" data-si-nba-bench="1">Tüm Kadro — Yedekler Dahil (${list.length}${benchCount ? " · +" + benchCount + " yedek" : ""})</button>
+      </div>`;
     if (!filtered.length) {
-      return `<div class="si-empty-box">NBA sakatlık verisi bulunamadı veya aramanızla eşleşen oyuncu yok.</div>`;
+      return `${toggleBar}<div class="si-empty-box">Seçili filtrelere uygun önemli NBA sakatlık kaydı bulunamadı.</div>`;
     }
     return `
+      ${toggleBar}
       <div class="si-v1309-nba-grid">
         ${filtered.map(inj => `
           <div class="si-v1309-nba-card ${inj.severity === "high" ? "high" : ""}">
             <div class="si-v1309-nba-row">
               <div>
                 <div class="si-v1309-nba-player">${esc(inj.player)}</div>
-                <div class="si-v1309-nba-team">${esc(inj.team)}</div>
+                <div class="si-v1309-nba-team">${esc(inj.team)}${inj.statTag ? ` · <span style="color:#fcd34d;">${esc(inj.statTag)}</span>` : ""}</div>
               </div>
-              <span class="si-v1309-badge ${inj.severity === "high" ? "injury" : (inj.severity === "medium" ? "suspension" : "coach")}">${esc(inj.statusTr)}</span>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+                <span class="si-v1309-badge ${inj.severity === "high" ? "injury" : (inj.severity === "medium" ? "suspension" : "coach")}">${esc(inj.statusTr)}</span>
+                ${inj.roleTr ? `<span class="si-v1309-badge ${inj.role === "star" ? "active-m" : (inj.role === "rotation" ? "sport" : "news")}">${esc(inj.roleTr)}</span>` : ""}
+              </div>
             </div>
             ${inj.comment ? `<div class="si-v1309-nba-comment">${esc(inj.comment)}</div>` : ""}
             <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#64748b;margin-top:auto;padding-top:4px;">
@@ -514,7 +527,7 @@
     const totalReps = dirStats.totalReporters || 149;
     const totalItems = feedData?.totalItems || 0;
     const activeFeeds = feedData?.activeFeedsCount || 0;
-    const nbaCount = feedData?.nbaInjuriesCount || 0;
+    const nbaCount = (feedData?.nbaInjuries || []).filter(inj => !inj.role || inj.role === "star" || inj.role === "rotation").length;
     const injAlertsCount = (feedData?.countsByCategory?.injury || 0) + (feedData?.countsByCategory?.suspension || 0);
     const activeMatchCounts = countActiveMatchesByEntry(oddsMatches);
 
@@ -644,6 +657,13 @@
     if (e.target.closest("[data-si-matched]")) {
       e.preventDefault();
       uiState.matchedOnly = !uiState.matchedOnly;
+      rerenderFn();
+      return true;
+    }
+    const nbaBench = e.target.closest("[data-si-nba-bench]");
+    if (nbaBench) {
+      e.preventDefault();
+      uiState.showBenchNba = nbaBench.dataset.siNbaBench === "1";
       rerenderFn();
       return true;
     }
