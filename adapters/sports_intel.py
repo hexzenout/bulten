@@ -97,7 +97,7 @@ RSS_FEEDS: List[Dict[str, str]] = [
     {"id": "rmc_fr", "name": "RMC Sport (Fransa)", "sport": "football", "region": "Avrupa Büyük 5", "lang": "global", "url": "https://rmcsport.bfmtv.com/rss/football/", "limit": 8},
     {"id": "bbc_champ", "name": "BBC Championship (İngiltere)", "sport": "football", "region": "Avrupa Büyük 5", "lang": "global", "url": "https://feeds.bbci.co.uk/sport/football/championship/rss.xml", "limit": 7},
     {"id": "nu_nl", "name": "NU.nl Eredivisie (Hollanda)", "sport": "football", "region": "Batı & Kuzey Avrupa", "lang": "global", "url": "https://www.nu.nl/rss/Voetbal", "limit": 7},
-    {"id": "record_pt", "name": "Record Liga Portugal (Portekiz)", "sport": "football", "region": "Batı & Kuzey Avrupa", "lang": "global", "url": "https://www.record.pt/rss", "limit": 7},
+    {"id": "zerozero_pt", "name": "ZeroZero Liga Portugal (Portekiz)", "sport": "football", "region": "Batı & Kuzey Avrupa", "lang": "global", "url": "https://www.zerozero.pt/rss/noticias.php", "limit": 7},
     {"id": "bbc_scotland", "name": "BBC Scotland (İskoçya)", "sport": "football", "region": "Batı & Kuzey Avrupa", "lang": "global", "url": "https://feeds.bbci.co.uk/sport/scotland/rss.xml", "limit": 6},
     {"id": "sporza_be", "name": "Sporza (Belçika)", "sport": "football", "region": "Batı & Kuzey Avrupa", "lang": "global", "url": "https://sporza.be/nl/categorie/voetbal.rss.xml", "limit": 6},
     {"id": "tv2_no", "name": "TV 2 Sport (Norveç)", "sport": "football", "region": "Batı & Kuzey Avrupa", "lang": "global", "url": "https://www.tv2.no/rss/sport", "limit": 6},
