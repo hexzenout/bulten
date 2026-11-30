@@ -152,7 +152,7 @@ def _enrich_cross_book_edges(records: List[Dict[str, Any]], prev_snapshot_path: 
             ref = pin_vals[0] if (pin_vals and r.get("bookmaker") != "pinnacle") else (sum(others) / len(others))
             if ref > 1.0:
                 edge = ((cur / ref) - 1.0) * 100.0
-                if 0 < edge <= 80.0 and edge > float(r.get("evPct") or 0):
+                if 0 < edge <= 65.0 and edge > float(r.get("evPct") or 0):
                     r["evPct"] = round(edge, 2)
                 r["referenceOdd"] = round(ref, 3)
 
@@ -326,7 +326,7 @@ class MultiSourceDataEngine:
                 r["referenceProb"] = fp
                 r["referenceOdd"] = ref["current"]
                 ev_pct = round((fp * float(r["current"]) - 1.0) * 100.0, 1)
-                if ev_pct > 0:
+                if 0 < ev_pct <= 65.0:
                     r["evPct"] = ev_pct
                     if ev_pct >= 2.5 and not r.get("info"):
                         r["signalType"] = "Fiyat Hatası"

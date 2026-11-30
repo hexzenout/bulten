@@ -137,7 +137,7 @@ class IddaaAdapter(BaseOddsAdapter):
                             for idx, lbl in enumerate(["1", "X", "2"]):
                                 o = outcomes[idx]
                                 self._emit(rows, base_meta, "football.result.full_time_1x2", "Maç Sonucu", None, lbl, o.get("odd"), o.get("w"))
-                        elif mt in (2, 101) and sov in ("1.5", "2.5", "3.5") and len(outcomes) >= 2:
+                        elif mt == 2 and sov in ("1.5", "2.5", "3.5") and len(outcomes) >= 2:
                             line_num = float(sov)
                             mid = f"football.goals.total_{sov.replace('.', '_')}_ou"
                             self._emit(rows, base_meta, mid, f"{sov} Gol Alt / Üst", line_num, "Alt", outcomes[0].get("odd"), outcomes[0].get("w"))
