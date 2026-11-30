@@ -14,16 +14,40 @@ from adapters.base import http_get_json, normalize_team_name
 
 STATS_LEAGUES: List[Tuple[str, str]] = [
     ("basketball", "basketball/nba"),
+    ("basketball", "basketball/wnba"),
     ("football", "soccer/eng.1"),
+    ("football", "soccer/eng.2"),
     ("football", "soccer/tur.1"),
     ("football", "soccer/esp.1"),
+    ("football", "soccer/esp.2"),
     ("football", "soccer/ita.1"),
+    ("football", "soccer/ita.2"),
     ("football", "soccer/ger.1"),
+    ("football", "soccer/ger.2"),
     ("football", "soccer/fra.1"),
+    ("football", "soccer/fra.2"),
     ("football", "soccer/ned.1"),
     ("football", "soccer/por.1"),
+    ("football", "soccer/bel.1"),
+    ("football", "soccer/sco.1"),
+    ("football", "soccer/gre.1"),
+    ("football", "soccer/aut.1"),
+    ("football", "soccer/sui.1"),
+    ("football", "soccer/den.1"),
+    ("football", "soccer/nor.1"),
+    ("football", "soccer/swe.1"),
+    ("football", "soccer/rus.1"),
+    ("football", "soccer/bra.1"),
+    ("football", "soccer/arg.1"),
+    ("football", "soccer/mex.1"),
+    ("football", "soccer/usa.1"),
+    ("football", "soccer/ksa.1"),
+    ("football", "soccer/jpn.1"),
+    ("football", "soccer/aus.1"),
     ("football", "soccer/uefa.champions"),
     ("football", "soccer/uefa.europa"),
+    ("football", "soccer/uefa.europa.conf"),
+    ("football", "soccer/conmebol.libertadores"),
 ]
 
 
@@ -89,7 +113,7 @@ class StatsRadarEnricher:
                     if tid and tname and (sp, path, tid) not in seen:
                         seen.add((sp, path, tid))
                         teams.append((sp, path, tid, tname))
-        return teams[:48]
+        return teams[:80]
 
     def _fetch_team_profile(self, item: Tuple[str, str, str, str]) -> Optional[Tuple[Tuple[str, str], Dict[str, Any]]]:
         sport, path, tid, tname = item

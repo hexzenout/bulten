@@ -5,6 +5,40 @@ Her paket/güncelleme sonrası bu dosya güncellenecek.
 
 ## Format
 
+### V1309 - 2026-11-30
+#### Değişenler
+- Global & Türk Spor İstihbarat Merkezi (`assets/js/56-sports-intel.js`, `assets/css/56-sports-intel.css`) izole modül olarak eklendi; Oran Terminali içinde `🌍 İstihbarat & Ligler` sekmesi ve menüde `#odds/intel` kısayolu ile route sızıntısı oluşturmadan bağlandı.
+- `assets/data/sports-intel-directory.json` ile Futbol (153 lig), Basketbol (32 lig), Tenis (10 tur) ve Voleybol (22 lig) olmak üzere toplam 217 lig/tur, 149 doğrulanmış Tier-1/Tier-2 muhabir ve araştırmacı, 106 resmi lig/federasyon ve 99 sakatlık/ilk 11 takip kaynağı ülke bazlı yapılandırıldı.
+- `adapters/sports_intel.py` ve canlı Vercel API `/api/sports-intel` ile 65 aktif global + Türkçe canlı haber/RSS/ESPN sakatlık akışı (NBA resmi sakatlık raporu dahil) otomatik sınıflandırma (`Sakat / Eksik`, `Cezalı / Disiplin`, `İlk 11 / Kadro`, `Hoca / Kriz / Transfer`) ve aktif bülten maç eşleştirmesiyle canlıya bağlandı.
+- Oran Terminali maç kartlarına canlı sakatlık/eksik uyarı şeridi ve tek tıkla açılan Lig & Maç İstihbarat penceresi eklendi; `adapters/stats_radar.py` 11 ligden 35 ESPN ligine genişletildi.
+
+#### Değişen Dosyalar
+- index.html
+- assets/js/55-odds-terminal.js
+- assets/js/90-ui-menu-fixes.js
+- adapters/engine.py
+- adapters/stats_radar.py
+- assets/data/odds-snapshot.json
+- docs/CHANGELOG.md
+- docs/FILE_MAP.md
+
+#### Yeni Dosyalar
+- assets/data/sports-intel-directory.json
+- assets/data/sports-intel-snapshot.json
+- assets/js/56-sports-intel.js
+- assets/css/56-sports-intel.css
+- adapters/sports_intel.py
+- api/sports-intel.js
+
+#### Değişmeyen Dosyalar
+- sw.js
+- assets/js/00-omega-core.js
+- assets/js/10-radar-core.js
+- assets/js/20-stream-core.js
+- assets/js/60-crypto-core.js
+- assets/js/70-rolling-core.js
+- assets/js/95-kasa-challenge.js
+
 ### V1297 - 2026-11-25
 #### Değişenler
 - `ROLLING` alt menüsüne üçüncü seçenek olarak `KASA CHALLENGE` (`#kasa-challenge`) eklendi; teknik olarak `#rolling/*` yapısından izole bağımsız route olarak bağlandı.

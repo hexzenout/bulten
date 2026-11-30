@@ -22,6 +22,7 @@
 - assets/js/40-live-center-core.js
 - assets/js/50-daily-trade-core.js
 - assets/js/55-odds-terminal.js
+- assets/js/56-sports-intel.js
 - assets/js/60-crypto-core.js
 - assets/js/70-rolling-core.js
 - assets/js/71-finance-ui.js
@@ -58,6 +59,7 @@
 - assets/css/55-odds-terminal-final-ui.css
 - assets/css/55-odds-terminal-live-gate.css
 - assets/css/55-odds-terminal.css
+- assets/css/56-sports-intel.css
 - assets/css/90-final-fixes.css
 - assets/css/95-kasa-challenge.css
 
@@ -66,6 +68,8 @@
 - assets/data/55-odds-terminal-runtime.json
 - assets/data/odds-sources.json
 - assets/data/odds-snapshot.json
+- assets/data/sports-intel-directory.json
+- assets/data/sports-intel-snapshot.json
 
 ## Workflow Dosyaları
 - .github/workflows/update-radar.yml

@@ -1,0 +1,5391 @@
+{
+  "version": "v1309-global-intel-directory",
+  "stats": {
+    "totalEntries": 59,
+    "totalLeagues": 217,
+    "leaguesBySport": {
+      "football": 153,
+      "basketball": 32,
+      "tennis": 10,
+      "volleyball": 22
+    },
+    "entriesBySport": {
+      "football": 45,
+      "basketball": 6,
+      "tennis": 3,
+      "volleyball": 5
+    },
+    "totalReporters": 149,
+    "totalOfficialSources": 106,
+    "totalInjuryTrackers": 99,
+    "totalMediaOutlets": 146
+  },
+  "globalTools": {
+    "football": [
+      {
+        "name": "Sportsgambler Sakat & Cezalı Merkezi",
+        "url": "https://www.sportsgambler.com/injuries/football/",
+        "note": "25+ ligde sakat, cezalı ve muhtemel 11 tabloları",
+        "lang": "en"
+      },
+      {
+        "name": "Transfermarkt Sakatlık & Ceza",
+        "url": "https://www.transfermarkt.com.tr/wettbewerbe/europa",
+        "note": "80+ ligde güncel sakat, kart cezalısı ve kadro değeri",
+        "lang": "tr"
+      },
+      {
+        "name": "Sofascore Canlı Kadro & Eksikler",
+        "url": "https://www.sofascore.com/tr/futbol",
+        "note": "Maçtan 45-60 dk önce resmi 11'ler ve eksikler",
+        "lang": "tr"
+      },
+      {
+        "name": "FotMob Kadro & Sakatlık Takibi",
+        "url": "https://www.fotmob.com/",
+        "note": "Global tüm liglerde anlık sakatlık ve kadro değişimleri",
+        "lang": "en"
+      },
+      {
+        "name": "WhoScored Takım Haberleri",
+        "url": "https://www.whoscored.com/Previews",
+        "note": "Avrupa ligleri maç önü eksik listesi ve muhtemel 11",
+        "lang": "en"
+      },
+      {
+        "name": "RotoWire Soccer Lineups & Injuries",
+        "url": "https://www.rotowire.com/soccer/lineups.php",
+        "note": "Out / GTD durumları ve onaylı ilk 11'ler",
+        "lang": "en"
+      }
+    ],
+    "basketball": [
+      {
+        "name": "NBA Resmi Sakatlık Raporu",
+        "url": "https://official.nba.com/nba-injury-report-2025-26-season/",
+        "note": "NBA'in saat başı güncellenen resmi sakatlık PDF'i",
+        "lang": "en"
+      },
+      {
+        "name": "ESPN NBA Injuries (Canlı)",
+        "url": "https://www.espn.com/nba/injuries",
+        "note": "Out / Questionable / Day-To-Day anlık oyuncu raporu",
+        "lang": "en"
+      },
+      {
+        "name": "RotoWire NBA Starting Lineups",
+        "url": "https://www.rotowire.com/basketball/nba-lineups.php",
+        "note": "Maç önü ilk 5'ler ve son dakika GTD kararları",
+        "lang": "en"
+      },
+      {
+        "name": "BasketNews EuroLeague Injury Report",
+        "url": "https://basketnews.com/news-195559-euroleague-injury-report.html",
+        "note": "EuroLeague takımlarının haftalık eksikleri",
+        "lang": "en"
+      },
+      {
+        "name": "Eurohoops Sakatlık & Kadro",
+        "url": "https://www.eurohoops.net/tr/",
+        "note": "Türkçe & global Avrupa basketbol istihbaratı",
+        "lang": "tr"
+      }
+    ],
+    "tennis": [
+      {
+        "name": "ATP Tour Official",
+        "url": "https://www.atptour.com/en/news",
+        "note": "Resmi çekilme, sakatlık ve turnuva duyuruları",
+        "lang": "en"
+      },
+      {
+        "name": "WTA Tour Official",
+        "url": "https://www.wtatour.com/news",
+        "note": "WTA resmi sakatlık, çekilme ve kura güncellemeleri",
+        "lang": "en"
+      },
+      {
+        "name": "Tennis Abstract (Jeff Sackmann)",
+        "url": "https://www.tennisabstract.com/",
+        "note": "Zemin bazlı servis/kırma ve form veri tabanı",
+        "lang": "en"
+      },
+      {
+        "name": "Tennis Explorer Injury & Retirement",
+        "url": "https://www.tennisexplorer.com/",
+        "note": "Oyuncu maç bırakma (RET) ve sakatlık geçmişi",
+        "lang": "en"
+      }
+    ],
+    "volleyball": [
+      {
+        "name": "Volleybox Kadro & Transfer",
+        "url": "https://volleybox.net/",
+        "note": "Dünya genelindeki tüm voleybol ligleri ve kadrolar",
+        "lang": "en"
+      },
+      {
+        "name": "WorldofVolley",
+        "url": "https://worldofvolley.com/",
+        "note": "Global voleybol transfer, sakatlık ve lig haberleri",
+        "lang": "en"
+      },
+      {
+        "name": "CEV Resmi Maç Merkezi",
+        "url": "https://www.cev.eu/",
+        "note": "Avrupa kupaları resmi kadrolar ve maç istatistikleri",
+        "lang": "en"
+      },
+      {
+        "name": "Volleyball World (FIVB)",
+        "url": "https://en.volleyballworld.com/",
+        "note": "VNL, Dünya Şampiyonası ve resmi milli takım duyuruları",
+        "lang": "en"
+      }
+    ]
+  },
+  "entries": [
+    {
+      "id": "fb-turkiye",
+      "sport": "football",
+      "region": "Türkiye",
+      "country": "Türkiye",
+      "flag": "🇹🇷",
+      "leagues": [
+        "Süper Lig",
+        "Trendyol 1. Lig",
+        "TFF 2. Lig",
+        "Ziraat Türkiye Kupası",
+        "Turkcell Kadın Süper Ligi"
+      ],
+      "matchKeywords": [
+        "super lig",
+        "süper lig",
+        "turkiye",
+        "türkiye",
+        "turkey",
+        "1. lig",
+        "trendyol",
+        "ziraat"
+      ],
+      "official": [
+        {
+          "name": "TFF Resmi Bilgi Bankası & PFDK",
+          "url": "https://www.tff.org/",
+          "note": "Resmi PFDK sevkleri, kart cezalıları ve hakem atamaları",
+          "lang": "tr"
+        },
+        {
+          "name": "TFF Disiplin Kararları (PFDK)",
+          "url": "https://www.tff.org/default.aspx?pageID=246",
+          "note": "Maç öncesi cezalı oyuncu ve teknik adam kararları",
+          "lang": "tr"
+        },
+        {
+          "name": "beIN SPORTS Türkiye",
+          "url": "https://beinsports.com.tr/",
+          "note": "Yayıncı kuruluş resmi maç önü kadro ve saha kenarı",
+          "lang": "tr"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Mackolik Sakat & Cezalılar",
+          "url": "https://www.mackolik.com/futbol/canli-sonuclar",
+          "note": "Süper Lig & 1. Lig maç kartlarında eksikler ve ilk 11",
+          "lang": "tr"
+        },
+        {
+          "name": "Transfermarkt Süper Lig Sakatlar",
+          "url": "https://www.transfermarkt.com.tr/super-lig/verletztespieler/wettbewerb/TR1",
+          "note": "Tüm kulüplerin güncel sakat ve dönüş tarihleri",
+          "lang": "tr"
+        },
+        {
+          "name": "Transfermarkt Süper Lig Cezalılar",
+          "url": "https://www.transfermarkt.com.tr/super-lig/sperren/wettbewerb/TR1",
+          "note": "Sarı kart sınırındakiler ve kırmızı kart cezalıları",
+          "lang": "tr"
+        },
+        {
+          "name": "Sportsgambler Süper Lig",
+          "url": "https://www.sportsgambler.com/injuries/football/turkey-super-lig/",
+          "note": "Maç önü eksik listesi ve muhtemel 11",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Yağız Sabuncuoğlu",
+          "handle": "@yagosabuncuoglu",
+          "outlet": "Sports Digitale",
+          "tier": "Tier-1",
+          "specialty": "Süper Lig 1 numara transfer, kadro ve kulüp istihbaratı",
+          "url": "https://x.com/yagosabuncuoglu"
+        },
+        {
+          "name": "Ertan Süzgün",
+          "handle": "@ertansuzgun",
+          "outlet": "HT Spor / Bağımsız",
+          "tier": "Tier-1",
+          "specialty": "4 Büyükler ve Süper Lig son dakika kadro & transfer",
+          "url": "https://x.com/ertansuzgun"
+        },
+        {
+          "name": "Sercan Hamzaoğlu",
+          "handle": "@sercanhamzaolu",
+          "outlet": "Haber Global",
+          "tier": "Tier-1",
+          "specialty": "Fenerbahçe tesis, sakatlık ve muhtemel 11 muhabiri",
+          "url": "https://x.com/sercanhamzaolu"
+        },
+        {
+          "name": "Burhan Can Terzi",
+          "handle": "@burhancanterzii",
+          "outlet": "Sportcell",
+          "tier": "Tier-1",
+          "specialty": "Galatasaray Florya/Kemerburgaz kadro & sakatlık",
+          "url": "https://x.com/burhancanterzii"
+        },
+        {
+          "name": "Ali Naci Küçük",
+          "handle": "@AliNaciKucuk",
+          "outlet": "Futbol Arena / Spor Gecesi",
+          "tier": "Tier-1",
+          "specialty": "Galatasaray yönetim, sağlık raporu ve ilk 11",
+          "url": "https://x.com/AliNaciKucuk"
+        },
+        {
+          "name": "Fırat Günayer",
+          "handle": "@firatgunayer",
+          "outlet": "Sports Digitale",
+          "tier": "Tier-1",
+          "specialty": "Beşiktaş Nevzat Demir tesisleri & kadro istihbaratı",
+          "url": "https://x.com/firatgunayer"
+        },
+        {
+          "name": "Yunus Emre Sel",
+          "handle": "@yunusemresel",
+          "outlet": "A Spor",
+          "tier": "Tier-1",
+          "specialty": "Trabzonspor kamp, sakatlık ve kadro muhabiri",
+          "url": "https://x.com/yunusemresel"
+        },
+        {
+          "name": "Salim Manav",
+          "handle": "@Salimmanav",
+          "outlet": "Ajansspor",
+          "tier": "Tier-1",
+          "specialty": "Anadolu kulüpleri, 1. Lig ve Süper Lig istihbaratı",
+          "url": "https://x.com/Salimmanav"
+        },
+        {
+          "name": "Reşat Can Özbudak",
+          "handle": "@resatcan_ozbdak",
+          "outlet": "Sports Digitale",
+          "tier": "Tier-2",
+          "specialty": "Süper Lig genç oyuncular ve son dakika kulis",
+          "url": "https://x.com/resatcan_ozbdak"
+        }
+      ],
+      "media": [
+        {
+          "name": "Sports Digitale",
+          "url": "https://x.com/SportsDigitale",
+          "note": "Türk sporunun en hızlı son dakika & kadro ağı",
+          "lang": "tr"
+        },
+        {
+          "name": "NTV Spor Futbol",
+          "url": "https://www.ntvspor.net/futbol",
+          "note": "Canlı RSS akışına bağlı güvenilir spor portalı",
+          "lang": "tr"
+        },
+        {
+          "name": "Anadolu Ajansı Spor",
+          "url": "https://www.aa.com.tr/tr/spor",
+          "note": "Resmi ajans teyitli sakatlık ve kulüp açıklamaları",
+          "lang": "tr"
+        },
+        {
+          "name": "Ajansspor",
+          "url": "https://ajansspor.com/futbol",
+          "note": "Süper Lig ve 1. Lig canlı akış",
+          "lang": "tr"
+        },
+        {
+          "name": "TRT Spor",
+          "url": "https://www.trtspor.com.tr/haber/futbol/",
+          "note": "TFF 1. Lig resmi yayıncısı ve milli takım haberleri",
+          "lang": "tr"
+        }
+      ],
+      "liveFeedIds": [
+        "ntvspor_fut",
+        "aa_spor",
+        "ajansspor",
+        "fotomac",
+        "espn_soccer_tur"
+      ]
+    },
+    {
+      "id": "fb-england",
+      "sport": "football",
+      "region": "Avrupa Büyük 5",
+      "country": "İngiltere",
+      "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
+      "leagues": [
+        "Premier League",
+        "EFL Championship",
+        "League One",
+        "League Two",
+        "FA Cup",
+        "EFL Cup",
+        "Premier League 2 U21",
+        "National League"
+      ],
+      "matchKeywords": [
+        "premier league",
+        "championship",
+        "league one",
+        "league two",
+        "fa cup",
+        "national league",
+        "u21 premier",
+        "england",
+        "ingiltere"
+      ],
+      "official": [
+        {
+          "name": "Premier League Official",
+          "url": "https://www.premierleague.com/news",
+          "note": "Resmi basın toplantıları ve cezalılar",
+          "lang": "en"
+        },
+        {
+          "name": "EFL Official (Championship/L1/L2)",
+          "url": "https://www.efl.com/",
+          "note": "Alt ligler resmi maç önü ve disiplin duyuruları",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Premier Injuries (Ben Dinnery)",
+          "url": "https://www.premierinjuries.com/injury-table.php",
+          "note": "Premier League'in altın standardı sakatlık ve dönüş tablosu",
+          "lang": "en"
+        },
+        {
+          "name": "Fantasy Football Scout Team News",
+          "url": "https://www.fantasyfootballscout.co.uk/team-news/",
+          "note": "Basın toplantısı özeti, sakatlar ve muhtemel 11",
+          "lang": "en"
+        },
+        {
+          "name": "Sportsgambler Premier League",
+          "url": "https://www.sportsgambler.com/injuries/football/england-premier-league/",
+          "note": "Premier League & Championship eksik listesi",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "David Ornstein",
+          "handle": "@David_Ornstein",
+          "outlet": "The Athletic",
+          "tier": "Tier-1",
+          "specialty": "Premier League'in en güvenilir 1 numara kaynağı",
+          "url": "https://x.com/David_Ornstein"
+        },
+        {
+          "name": "Ben Dinnery",
+          "handle": "@BenDinnery",
+          "outlet": "Premier Injuries",
+          "tier": "Tier-1",
+          "specialty": "Sakatlık uzmanı — oyuncu dönüş süresi ve fitness istihbaratı",
+          "url": "https://x.com/BenDinnery"
+        },
+        {
+          "name": "Paul Joyce",
+          "handle": "@_pauljoyce",
+          "outlet": "The Times",
+          "tier": "Tier-1",
+          "specialty": "Liverpool, Everton ve Kuzey İngiltere kulüpleri",
+          "url": "https://x.com/_pauljoyce"
+        },
+        {
+          "name": "Simon Stone",
+          "handle": "@sistoney67",
+          "outlet": "BBC Sport",
+          "tier": "Tier-1",
+          "specialty": "Manchester United, Man City ve resmi kulüp açıklamaları",
+          "url": "https://x.com/sistoney67"
+        },
+        {
+          "name": "John Percy",
+          "handle": "@JPercyTelegraph",
+          "outlet": "The Telegraph",
+          "tier": "Tier-1",
+          "specialty": "Midlands kulüpleri ve EFL Championship uzmanı",
+          "url": "https://x.com/JPercyTelegraph"
+        },
+        {
+          "name": "Laurie Whitwell",
+          "handle": "@lauriewhitwell",
+          "outlet": "The Athletic",
+          "tier": "Tier-1",
+          "specialty": "Manchester United kadro ve tesis muhabiri",
+          "url": "https://x.com/lauriewhitwell"
+        },
+        {
+          "name": "Sam Lee",
+          "handle": "@SamLee",
+          "outlet": "The Athletic",
+          "tier": "Tier-1",
+          "specialty": "Manchester City kadro ve taktik muhabiri",
+          "url": "https://x.com/SamLee"
+        },
+        {
+          "name": "Alasdair Gold",
+          "handle": "@AlasdairGold",
+          "outlet": "Football.london",
+          "tier": "Tier-1",
+          "specialty": "Tottenham sakatlık ve maç önü basın toplantıları",
+          "url": "https://x.com/AlasdairGold"
+        }
+      ],
+      "media": [
+        {
+          "name": "BBC Sport Football",
+          "url": "https://www.bbc.com/sport/football",
+          "note": "Canlı akışa bağlı — en güvenilir resmi maç önü takım haberleri",
+          "lang": "en"
+        },
+        {
+          "name": "Sky Sports Football",
+          "url": "https://www.skysports.com/football",
+          "note": "Anlık sakatlık, basın toplantısı ve EFL coverage",
+          "lang": "en"
+        },
+        {
+          "name": "The Guardian Football",
+          "url": "https://www.theguardian.com/football",
+          "note": "Derinlemesine maç önü analizleri ve takım haberleri",
+          "lang": "en"
+        }
+      ],
+      "liveFeedIds": [
+        "bbc_football",
+        "skysports_fb",
+        "guardian_fb",
+        "espn_soccer_eng"
+      ]
+    },
+    {
+      "id": "fb-spain",
+      "sport": "football",
+      "region": "Avrupa Büyük 5",
+      "country": "İspanya",
+      "flag": "🇪🇸",
+      "leagues": [
+        "La Liga",
+        "La Liga 2 (Hypermotion)",
+        "Copa del Rey",
+        "Primera Federación"
+      ],
+      "matchKeywords": [
+        "la liga",
+        "laliga",
+        "ispanya",
+        "spain",
+        "hypermotion",
+        "copa del rey"
+      ],
+      "official": [
+        {
+          "name": "LaLiga Official",
+          "url": "https://www.laliga.com/en-GB",
+          "note": "Resmi fikstür, kayıtlı kadrolar ve maç saatleri",
+          "lang": "en"
+        },
+        {
+          "name": "RFEF Disiplin & Hakemler",
+          "url": "https://rfef.es/",
+          "note": "Resmi kart cezalıları ve disiplin kurulu kararları",
+          "lang": "es"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "FútbolFantasy (La Liga 1 & 2)",
+          "url": "https://www.futbolfantasy.com/",
+          "note": "İspanya'nın 1 numara sakatlık, cezalı ve antrenman/ilk 11 sitesi",
+          "lang": "es"
+        },
+        {
+          "name": "Jornada Perfecta",
+          "url": "https://www.jornadaperfecta.com/",
+          "note": "Günlük kulüp antrenman raporları ve muhtemel 11",
+          "lang": "es"
+        },
+        {
+          "name": "Sportsgambler La Liga",
+          "url": "https://www.sportsgambler.com/injuries/football/spain-la-liga/",
+          "note": "Maç önü eksik ve cezalı özeti",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Matteo Moretto",
+          "handle": "@MatteMoretto",
+          "outlet": "Bağımsız / Relevo",
+          "tier": "Tier-1",
+          "specialty": "İspanya transfer ve kulüp kararları 1 numara",
+          "url": "https://x.com/MatteMoretto"
+        },
+        {
+          "name": "Arancha Rodríguez",
+          "handle": "@AranchaMOBILE",
+          "outlet": "Cadena COPE",
+          "tier": "Tier-1",
+          "specialty": "Real Madrid resmi kadro, sakatlık ve ilk 11",
+          "url": "https://x.com/AranchaMOBILE"
+        },
+        {
+          "name": "Pol Ballús",
+          "handle": "@polballus",
+          "outlet": "The Athletic",
+          "tier": "Tier-1",
+          "specialty": "FC Barcelona taktik, sağlık ve kulüp istihbaratı",
+          "url": "https://x.com/polballus"
+        },
+        {
+          "name": "Helena Condis",
+          "handle": "@HelenaCondis",
+          "outlet": "Cadena COPE",
+          "tier": "Tier-1",
+          "specialty": "Barcelona günlük antrenman ve sakatlık raporları",
+          "url": "https://x.com/HelenaCondis"
+        },
+        {
+          "name": "Rubén Uría",
+          "handle": "@rubenuria",
+          "outlet": "Club Uría",
+          "tier": "Tier-1",
+          "specialty": "Atlético Madrid iç kulis ve kadro haberleri",
+          "url": "https://x.com/rubenuria"
+        }
+      ],
+      "media": [
+        {
+          "name": "Marca La Liga",
+          "url": "https://www.marca.com/futbol/primera-division.html",
+          "note": "Canlı akışa bağlı — İspanya'nın en hızlı günlük futbol akışı",
+          "lang": "es"
+        },
+        {
+          "name": "Cadena COPE Deportes",
+          "url": "https://www.cope.es/deportes/futbol",
+          "note": "Kulüp yönetimleriyle doğrudan bağlantılı radyo ağı",
+          "lang": "es"
+        },
+        {
+          "name": "Cadena SER",
+          "url": "https://cadenaser.com/deportes/",
+          "note": "El Larguero — maç önü kadro ve hakem analizleri",
+          "lang": "es"
+        }
+      ],
+      "liveFeedIds": [
+        "marca_es",
+        "espn_soccer_esp"
+      ]
+    },
+    {
+      "id": "fb-italy",
+      "sport": "football",
+      "region": "Avrupa Büyük 5",
+      "country": "İtalya",
+      "flag": "🇮🇹",
+      "leagues": [
+        "Serie A",
+        "Serie B",
+        "Serie C",
+        "Coppa Italia"
+      ],
+      "matchKeywords": [
+        "serie a",
+        "serie b",
+        "serie c",
+        "italya",
+        "italy",
+        "coppa italia"
+      ],
+      "official": [
+        {
+          "name": "Lega Serie A Official (Giudice Sportivo)",
+          "url": "https://www.legaseriea.it/",
+          "note": "Resmi disiplin cezaları (squalificati) ve fikstür",
+          "lang": "it"
+        },
+        {
+          "name": "Lega B Official",
+          "url": "https://www.legab.it/",
+          "note": "Serie B resmi kararları ve kadrolar",
+          "lang": "it"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "SOS Fanta (Probabili Formazioni)",
+          "url": "https://www.sosfanta.com/",
+          "note": "Canlı akışa bağlı — Serie A sakat, cezalı, antrenman ve %'li ilk 11",
+          "lang": "it"
+        },
+        {
+          "name": "Fantacalcio.it Sakatlıklar",
+          "url": "https://www.fantacalcio.it/indisponibili-serie-a",
+          "note": "Kulüp kulüp sakatlık listesi ve dönüş haftaları",
+          "lang": "it"
+        },
+        {
+          "name": "Sky Sport Italia Probabili Formazioni",
+          "url": "https://sport.sky.it/calcio/serie-a/probabili-formazioni",
+          "note": "Maç önü en isabetli İtalyan muhtemel 11'leri",
+          "lang": "it"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Gianluca Di Marzio",
+          "handle": "@DiMarzio",
+          "outlet": "Sky Sport Italia",
+          "tier": "Tier-1",
+          "specialty": "İtalya'nın tüm ligleri (Serie A/B/C) ve Avrupa ağı",
+          "url": "https://x.com/DiMarzio"
+        },
+        {
+          "name": "Fabrizio Romano",
+          "handle": "@FabrizioRomano",
+          "outlet": "Global / Here We Go",
+          "tier": "Tier-1",
+          "specialty": "Dünya futbolu ve İtalya kesinleşen haberler",
+          "url": "https://x.com/FabrizioRomano"
+        },
+        {
+          "name": "Romeo Agresti",
+          "handle": "@romeoagresti",
+          "outlet": "IlBianconero",
+          "tier": "Tier-1",
+          "specialty": "Juventus sakatlık, antrenman ve kadro 1 numara",
+          "url": "https://x.com/romeoagresti"
+        },
+        {
+          "name": "Alfredo Pedullà",
+          "handle": "@AlfredoPedulla",
+          "outlet": "Sportitalia",
+          "tier": "Tier-1",
+          "specialty": "Serie A teknik direktör değişimleri ve kulüp haberleri",
+          "url": "https://x.com/AlfredoPedulla"
+        },
+        {
+          "name": "Matteo Barzaghi",
+          "handle": "@MatteoBarzaghi",
+          "outlet": "Sky Sport Italia",
+          "tier": "Tier-1",
+          "specialty": "Inter Milan Appiano Gentile antrenman & kadro muhabiri",
+          "url": "https://x.com/MatteoBarzaghi"
+        },
+        {
+          "name": "Antonio Vitiello",
+          "handle": "@AntoVitiello",
+          "outlet": "MilanNews",
+          "tier": "Tier-1",
+          "specialty": "AC Milan Milanello sakatlık ve muhtemel 11",
+          "url": "https://x.com/AntoVitiello"
+        }
+      ],
+      "media": [
+        {
+          "name": "La Gazzetta dello Sport",
+          "url": "https://www.gazzetta.it/Calcio/",
+          "note": "Canlı akışa bağlı — İtalya'nın ana spor gazetesi",
+          "lang": "it"
+        },
+        {
+          "name": "SOS Fanta",
+          "url": "https://www.sosfanta.com/",
+          "note": "Canlı akışa bağlı — günlük antrenman ve sakatlık akışı",
+          "lang": "it"
+        },
+        {
+          "name": "TuttoMercatoWeb",
+          "url": "https://www.tuttomercatoweb.com/",
+          "note": "Serie A, Serie B ve Serie C anlık kulüp haberleri",
+          "lang": "it"
+        }
+      ],
+      "liveFeedIds": [
+        "sosfanta_it",
+        "gazzetta_it",
+        "espn_soccer_ita"
+      ]
+    },
+    {
+      "id": "fb-germany",
+      "sport": "football",
+      "region": "Avrupa Büyük 5",
+      "country": "Almanya",
+      "flag": "🇩🇪",
+      "leagues": [
+        "Bundesliga",
+        "2. Bundesliga",
+        "3. Liga",
+        "DFB-Pokal"
+      ],
+      "matchKeywords": [
+        "bundesliga",
+        "2. bundesliga",
+        "3. liga",
+        "almanya",
+        "germany",
+        "dfb"
+      ],
+      "official": [
+        {
+          "name": "Bundesliga Official",
+          "url": "https://www.bundesliga.com/en/bundesliga",
+          "note": "Resmi maç önü istatistikler ve sakatlık özetleri",
+          "lang": "en"
+        },
+        {
+          "name": "DFB (3. Liga & Pokal)",
+          "url": "https://www.dfb.de/",
+          "note": "Resmi disiplin cezaları ve alt lig duyuruları",
+          "lang": "de"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "LigaInsider (Bundesliga 1 Numara)",
+          "url": "https://www.ligainsider.de/",
+          "note": "Antrenmana katılmayan oyuncular, sakatlık ve %90+ isabetli ilk 11",
+          "lang": "de"
+        },
+        {
+          "name": "Kicker Aufstellungen",
+          "url": "https://www.kicker.de/bundesliga/spieltag",
+          "note": "Bundesliga & 2. Bundesliga resmi muhtemel kadrolar",
+          "lang": "de"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Florian Plettenberg",
+          "handle": "@Plettigoal",
+          "outlet": "Sky Sport DE",
+          "tier": "Tier-1",
+          "specialty": "Bundesliga ve Alman kulüpleri 1 numara insider",
+          "url": "https://x.com/Plettigoal"
+        },
+        {
+          "name": "Patrick Berger",
+          "handle": "@berger_pj",
+          "outlet": "Sky Sport DE",
+          "tier": "Tier-1",
+          "specialty": "Borussia Dortmund ve Ruhr kulüpleri",
+          "url": "https://x.com/berger_pj"
+        },
+        {
+          "name": "Kerry Hau",
+          "handle": "@kerry_hau",
+          "outlet": "Sky Sport DE",
+          "tier": "Tier-1",
+          "specialty": "Bayern Münih tesis, sakatlık ve kadro haberleri",
+          "url": "https://x.com/kerry_hau"
+        },
+        {
+          "name": "Christian Falk",
+          "handle": "@cfbayern",
+          "outlet": "Bild",
+          "tier": "Tier-2",
+          "specialty": "Bayern Münih ve Almanya Milli Takımı kulisi",
+          "url": "https://x.com/cfbayern"
+        }
+      ],
+      "media": [
+        {
+          "name": "Kicker.de",
+          "url": "https://www.kicker.de/fussball/startseite",
+          "note": "Canlı akışa bağlı — Almanya'nın en güvenilir kurumsal spor yayını",
+          "lang": "de"
+        },
+        {
+          "name": "Ruhr Nachrichten",
+          "url": "https://www.ruhrnachrichten.de/bvb/",
+          "note": "Borussia Dortmund yerel 1 numara kaynak",
+          "lang": "de"
+        },
+        {
+          "name": "Sky Sport Germany",
+          "url": "https://sport.sky.de/fussball",
+          "note": "Bundesliga & 2. Bundesliga canlı muhabir ağı",
+          "lang": "de"
+        }
+      ],
+      "liveFeedIds": [
+        "kicker_de",
+        "espn_soccer_ger"
+      ]
+    },
+    {
+      "id": "fb-france",
+      "sport": "football",
+      "region": "Avrupa Büyük 5",
+      "country": "Fransa",
+      "flag": "🇫🇷",
+      "leagues": [
+        "Ligue 1",
+        "Ligue 2",
+        "Championnat National",
+        "Coupe de France"
+      ],
+      "matchKeywords": [
+        "ligue 1",
+        "ligue 2",
+        "fransa",
+        "france",
+        "coupe de france"
+      ],
+      "official": [
+        {
+          "name": "Ligue 1 McDonald's Official",
+          "url": "https://ligue1.com/",
+          "note": "Resmi maç kadroları ve LFP disiplin cezaları",
+          "lang": "en"
+        },
+        {
+          "name": "LFP Commission de Discipline",
+          "url": "https://www.lfp.fr/",
+          "note": "Haftalık resmi kart/maç cezası listesi",
+          "lang": "fr"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Sportsgambler Ligue 1",
+          "url": "https://www.sportsgambler.com/injuries/football/france-ligue-1/",
+          "note": "Ligue 1 sakatlık, cezalı ve muhtemel 11",
+          "lang": "en"
+        },
+        {
+          "name": "L'Équipe Compositions",
+          "url": "https://www.lequipe.fr/Football/Ligue-1/",
+          "note": "Maç sabahı en isabetli Fransız muhtemel 11'leri",
+          "lang": "fr"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Fabrice Hawkins",
+          "handle": "@FabriceHawkins",
+          "outlet": "RMC Sport",
+          "tier": "Tier-1",
+          "specialty": "Fransa 1 numara — PSG, Ligue 1 ve milli takım",
+          "url": "https://x.com/FabriceHawkins"
+        },
+        {
+          "name": "Loïc Tanzi",
+          "handle": "@Tanziloic",
+          "outlet": "L'Équipe",
+          "tier": "Tier-1",
+          "specialty": "Ligue 1 kulüp kadroları ve transfer doğruluğu",
+          "url": "https://x.com/Tanziloic"
+        },
+        {
+          "name": "Santi Aouna",
+          "handle": "@Santi_J_FM",
+          "outlet": "Foot Mercato",
+          "tier": "Tier-2",
+          "specialty": "Fransa, Kuzey Afrika ve Avrupa bağlantılı istihbarat",
+          "url": "https://x.com/Santi_J_FM"
+        },
+        {
+          "name": "Benjamin Quarez",
+          "handle": "@B_Quarez",
+          "outlet": "Le Parisien",
+          "tier": "Tier-1",
+          "specialty": "PSG günlük sakatlık ve kadro muhabiri",
+          "url": "https://x.com/B_Quarez"
+        }
+      ],
+      "media": [
+        {
+          "name": "RMC Sport Football",
+          "url": "https://rmcsport.bfmtv.com/football/",
+          "note": "Canlı akışa bağlı — en hızlı Fransız futbol haber merkezi",
+          "lang": "fr"
+        },
+        {
+          "name": "L'Équipe",
+          "url": "https://www.lequipe.fr/Football/",
+          "note": "Fransa'nın ana kurumsal spor gazetesi",
+          "lang": "fr"
+        },
+        {
+          "name": "Get French Football News",
+          "url": "https://www.getfootballnewsfrance.com/",
+          "note": "İngilizce Ligue 1 & Ligue 2 sakatlık ve kadro özetleri",
+          "lang": "en"
+        }
+      ],
+      "liveFeedIds": [
+        "rmc_fr",
+        "espn_soccer_fra"
+      ]
+    },
+    {
+      "id": "fb-netherlands",
+      "sport": "football",
+      "region": "Batı & Kuzey Avrupa",
+      "country": "Hollanda",
+      "flag": "🇳🇱",
+      "leagues": [
+        "Eredivisie",
+        "Keuken Kampioen Divisie (Eerste Divisie)",
+        "KNVB Beker"
+      ],
+      "matchKeywords": [
+        "eredivisie",
+        "eerste divisie",
+        "hollanda",
+        "netherlands",
+        "knvb"
+      ],
+      "official": [
+        {
+          "name": "Eredivisie Official",
+          "url": "https://eredivisie.eu/",
+          "note": "Resmi maç önü ve KNVB disiplin kararları",
+          "lang": "en"
+        },
+        {
+          "name": "Keuken Kampioen Divisie",
+          "url": "https://keukenkampioendivisie.nl/",
+          "note": "2. Lig resmi kadro ve fikstür portalı",
+          "lang": "nl"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Sportsgambler Eredivisie",
+          "url": "https://www.sportsgambler.com/injuries/football/netherlands-eredivisie/",
+          "note": "Eredivisie sakat & cezalı listesi",
+          "lang": "en"
+        },
+        {
+          "name": "Transfermarkt Eredivisie Sakatlar",
+          "url": "https://www.transfermarkt.com.tr/eredivisie/verletztespieler/wettbewerb/NL1",
+          "note": "Güncel sakat oyuncular",
+          "lang": "tr"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Mike Verweij",
+          "handle": "@MikeVerweij",
+          "outlet": "De Telegraaf",
+          "tier": "Tier-1",
+          "specialty": "Ajax ve Hollanda futbolu 1 numara",
+          "url": "https://x.com/MikeVerweij"
+        },
+        {
+          "name": "Rik Elfrink",
+          "handle": "@RikElfrink",
+          "outlet": "Eindhovens Dagblad",
+          "tier": "Tier-1",
+          "specialty": "PSV Eindhoven sakatlık, antrenman ve kadro",
+          "url": "https://x.com/RikElfrink"
+        },
+        {
+          "name": "Martijn Krabbendam",
+          "handle": "@Mkrabbendam",
+          "outlet": "Voetbal International",
+          "tier": "Tier-1",
+          "specialty": "Feyenoord kulüp içi ve kadro muhabiri",
+          "url": "https://x.com/Mkrabbendam"
+        }
+      ],
+      "media": [
+        {
+          "name": "Voetbal International (VI.nl)",
+          "url": "https://www.vi.nl/",
+          "note": "Hollanda'nın en saygın taktik ve takım haberi kaynağı",
+          "lang": "nl"
+        },
+        {
+          "name": "NOS Voetbal",
+          "url": "https://nos.nl/sport/voetbal",
+          "note": "Hollanda devlet yayıncısı resmi haberleri",
+          "lang": "nl"
+        }
+      ],
+      "liveFeedIds": [
+        "espn_ned1"
+      ]
+    },
+    {
+      "id": "fb-portugal",
+      "sport": "football",
+      "region": "Batı & Kuzey Avrupa",
+      "country": "Portekiz",
+      "flag": "🇵🇹",
+      "leagues": [
+        "Liga Portugal Betclic (Primeira Liga)",
+        "Liga Portugal 2",
+        "Liga Revelação U23"
+      ],
+      "matchKeywords": [
+        "liga portugal",
+        "primeira liga",
+        "portekiz",
+        "portugal",
+        "u23 liga"
+      ],
+      "official": [
+        {
+          "name": "Liga Portugal Official",
+          "url": "https://www.ligaportugal.pt/",
+          "note": "1. ve 2. Lig resmi maç raporları ve cezalılar",
+          "lang": "pt"
+        },
+        {
+          "name": "FPF (U23 & Kupalar)",
+          "url": "https://www.fpf.pt/",
+          "note": "Portekiz Federasyonu resmi disiplin bülteni",
+          "lang": "pt"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Sportsgambler Primeira Liga",
+          "url": "https://www.sportsgambler.com/injuries/football/portugal-primeira-liga/",
+          "note": "Portekiz sakat ve cezalı listesi",
+          "lang": "en"
+        },
+        {
+          "name": "ZeroZero.pt",
+          "url": "https://www.zerozero.pt/",
+          "note": "Portekiz tüm ligler ve U23 derin kadro veritabanı",
+          "lang": "pt"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Pedro Sepúlveda",
+          "handle": "@pedromsepulveda",
+          "outlet": "Bağımsız",
+          "tier": "Tier-1",
+          "specialty": "Portekiz 3 Büyükler (Benfica, Sporting, Porto) son dakika",
+          "url": "https://x.com/pedromsepulveda"
+        },
+        {
+          "name": "Bruno Andrade",
+          "handle": "@brunoandrd",
+          "outlet": "UOL / CNN Portugal",
+          "tier": "Tier-1",
+          "specialty": "Portekiz ve Brezilya bağlantılı kulüp istihbaratı",
+          "url": "https://x.com/brunoandrd"
+        }
+      ],
+      "media": [
+        {
+          "name": "A Bola",
+          "url": "https://www.abola.pt/",
+          "note": "Benfica ve Portekiz ligleri günlük sağlık bültenleri",
+          "lang": "pt"
+        },
+        {
+          "name": "Record.pt",
+          "url": "https://www.record.pt/",
+          "note": "Sporting CP ve Liga Portugal günlük haberleri",
+          "lang": "pt"
+        },
+        {
+          "name": "O Jogo",
+          "url": "https://www.ojogo.pt/",
+          "note": "FC Porto ve Kuzey Portekiz 1 numara kaynağı",
+          "lang": "pt"
+        }
+      ],
+      "liveFeedIds": [
+        "espn_por1"
+      ]
+    },
+    {
+      "id": "fb-belgium",
+      "sport": "football",
+      "region": "Batı & Kuzey Avrupa",
+      "country": "Belçika",
+      "flag": "🇧🇪",
+      "leagues": [
+        "Jupiler Pro League",
+        "Challenger Pro League",
+        "U21 Pro League"
+      ],
+      "matchKeywords": [
+        "pro league",
+        "jupiler",
+        "belcika",
+        "belçika",
+        "belgium",
+        "u21 pro"
+      ],
+      "official": [
+        {
+          "name": "Pro League Official",
+          "url": "https://www.proleague.be/",
+          "note": "Resmi maç merkezleri ve cezalı listesi",
+          "lang": "nl"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Sportsgambler Pro League",
+          "url": "https://www.sportsgambler.com/injuries/football/belgium-first-division-a/",
+          "note": "Belçika sakat & cezalılar",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Sacha Tavolieri",
+          "handle": "@sachatavolieri",
+          "outlet": "Sky Sport CH / Bağımsız",
+          "tier": "Tier-1",
+          "specialty": "Belçika Pro League 1 numara insider",
+          "url": "https://x.com/sachatavolieri"
+        },
+        {
+          "name": "Kristof Terreur",
+          "handle": "@HLNinEngeland",
+          "outlet": "HLN",
+          "tier": "Tier-1",
+          "specialty": "Belçikalı oyuncular ve kulüp iç kulisi",
+          "url": "https://x.com/HLNinEngeland"
+        }
+      ],
+      "media": [
+        {
+          "name": "Sporza Voetbal",
+          "url": "https://sporza.be/nl/categorie/voetbal/",
+          "note": "Canlı akışa bağlı — Belçika kamu yayıncısı resmi spor ağı",
+          "lang": "nl"
+        },
+        {
+          "name": "HLN Voetbal",
+          "url": "https://www.hln.be/sport/voetbal/",
+          "note": "Belçika kulüpleri günlük antrenman ve sakatlıklar",
+          "lang": "nl"
+        }
+      ],
+      "liveFeedIds": [
+        "sporza_be",
+        "espn_bel1"
+      ]
+    },
+    {
+      "id": "fb-scotland",
+      "sport": "football",
+      "region": "Batı & Kuzey Avrupa",
+      "country": "İskoçya",
+      "flag": "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+      "leagues": [
+        "Scottish Premiership",
+        "Scottish Championship",
+        "Scottish Cup"
+      ],
+      "matchKeywords": [
+        "scottish",
+        "iskocya",
+        "iskoçya",
+        "scotland",
+        "spfl",
+        "premiership"
+      ],
+      "official": [
+        {
+          "name": "SPFL Official",
+          "url": "https://spfl.co.uk/",
+          "note": "İskoçya tüm profesyonel ligler resmi portalı",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Sportsgambler Scottish Premiership",
+          "url": "https://www.sportsgambler.com/injuries/football/scotland-premiership/",
+          "note": "Celtic, Rangers ve tüm kulüplerin sakat/cezalıları",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Chris McLaughlin",
+          "handle": "@BBCchrismclaug",
+          "outlet": "BBC Sport Scotland",
+          "tier": "Tier-1",
+          "specialty": "İskoçya Premiership resmi kulüp ve federasyon muhabiri",
+          "url": "https://x.com/BBCchrismclaug"
+        },
+        {
+          "name": "Stephen McGowan",
+          "handle": "@mcgowan_stephen",
+          "outlet": "Scottish Daily Mail",
+          "tier": "Tier-1",
+          "specialty": "Celtic & Rangers kulis ve kadro haberleri",
+          "url": "https://x.com/mcgowan_stephen"
+        }
+      ],
+      "media": [
+        {
+          "name": "BBC Sport Scotland",
+          "url": "https://www.bbc.com/sport/scotland",
+          "note": "Canlı akışa bağlı — en güvenilir İskoçya takım haberleri",
+          "lang": "en"
+        },
+        {
+          "name": "The Scotsman Football",
+          "url": "https://www.scotsman.com/sport/football",
+          "note": "Maç önü analiz ve sakatlık özetleri",
+          "lang": "en"
+        }
+      ],
+      "liveFeedIds": [
+        "bbc_scotland",
+        "espn_sco1"
+      ]
+    },
+    {
+      "id": "fb-austria",
+      "sport": "football",
+      "region": "Batı & Kuzey Avrupa",
+      "country": "Avusturya",
+      "flag": "🇦🇹",
+      "leagues": [
+        "Admiral Bundesliga",
+        "Admiral 2. Liga"
+      ],
+      "matchKeywords": [
+        "avusturya",
+        "austria",
+        "admiral",
+        "2. liga"
+      ],
+      "official": [
+        {
+          "name": "ÖFBL Bundesliga Official",
+          "url": "https://www.bundesliga.at/",
+          "note": "Resmi cezalılar (Sperren) ve maç istatistikleri",
+          "lang": "de"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Transfermarkt Avusturya Sakatlar",
+          "url": "https://www.transfermarkt.com.tr/bundesliga/verletztespieler/wettbewerb/A1",
+          "note": "Güncel sakat ve cezalı oyuncular",
+          "lang": "tr"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Alexander Huber",
+          "handle": "@AlexHuber81",
+          "outlet": "Kurier",
+          "tier": "Tier-1",
+          "specialty": "Rapid Wien ve Avusturya Bundesliga muhabiri",
+          "url": "https://x.com/AlexHuber81"
+        }
+      ],
+      "media": [
+        {
+          "name": "Laola1.at Fussball",
+          "url": "https://www.laola1.at/de/red/fussball/",
+          "note": "Avusturya 1. ve 2. Lig en hızlı spor portalı",
+          "lang": "de"
+        },
+        {
+          "name": "Sky Sport Austria",
+          "url": "https://www.skysportaustria.at/fussball/",
+          "note": "Yayıncı kuruluş resmi maç önü raporları",
+          "lang": "de"
+        }
+      ],
+      "liveFeedIds": [
+        "kicker_de"
+      ]
+    },
+    {
+      "id": "fb-switzerland",
+      "sport": "football",
+      "region": "Batı & Kuzey Avrupa",
+      "country": "İsviçre",
+      "flag": "🇨🇭",
+      "leagues": [
+        "Credit Suisse Super League",
+        "dieci Challenge League"
+      ],
+      "matchKeywords": [
+        "isvicre",
+        "isviçre",
+        "switzerland",
+        "swiss",
+        "challenge league"
+      ],
+      "official": [
+        {
+          "name": "Swiss Football League (SFL)",
+          "url": "https://sfl.ch/",
+          "note": "Resmi sakatlık ve kart cezası listesi (Suspensionen)",
+          "lang": "de"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "SFL Resmi Cezalılar",
+          "url": "https://sfl.ch/de/super-league",
+          "note": "İsviçre ligi resmi ceza duyuruları",
+          "lang": "de"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Andreas Böni",
+          "handle": "@AndreasBoeni",
+          "outlet": "blue Sport",
+          "tier": "Tier-1",
+          "specialty": "İsviçre Super League ve milli takım muhabiri",
+          "url": "https://x.com/AndreasBoeni"
+        }
+      ],
+      "media": [
+        {
+          "name": "SRF Sport Fussball",
+          "url": "https://www.srf.ch/sport/fussball",
+          "note": "İsviçre devlet yayıncısı güvenilir spor masası",
+          "lang": "de"
+        },
+        {
+          "name": "Blick Fussball",
+          "url": "https://www.blick.ch/sport/fussball/",
+          "note": "Young Boys, Basel, Zürih hızlı kulüp haberleri",
+          "lang": "de"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-denmark",
+      "sport": "football",
+      "region": "Batı & Kuzey Avrupa",
+      "country": "Danimarka",
+      "flag": "🇩🇰",
+      "leagues": [
+        "3F Superliga",
+        "NordicBet Liga (1st Division)",
+        "2. Division"
+      ],
+      "matchKeywords": [
+        "danimarka",
+        "denmark",
+        "superliga",
+        "1st division",
+        "2. division"
+      ],
+      "official": [
+        {
+          "name": "3F Superliga Official",
+          "url": "https://superliga.dk/",
+          "note": "Resmi maç önü kadroları ve kart cezalıları",
+          "lang": "da"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Bold.dk Sakat & Kadro",
+          "url": "https://bold.dk/",
+          "note": "Danimarka tüm liglerinde anlık sakatlık ve 18 kişilik maç kadroları",
+          "lang": "da"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Farzam Abolhosseini",
+          "handle": "@F_Abolhosseini",
+          "outlet": "Tipsbladet",
+          "tier": "Tier-1",
+          "specialty": "Danimarka Superliga 1 numara son dakika muhabiri",
+          "url": "https://x.com/F_Abolhosseini"
+        }
+      ],
+      "media": [
+        {
+          "name": "Bold.dk",
+          "url": "https://bold.dk/",
+          "note": "Danimarka futbolunun altın standardı (1., 2., 3. lig)",
+          "lang": "da"
+        },
+        {
+          "name": "Tipsbladet",
+          "url": "https://www.tipsbladet.dk/",
+          "note": "Kopenhag, Midtjylland, Brøndby derin kulüp analizleri",
+          "lang": "da"
+        },
+        {
+          "name": "TV 2 Sport Fodbold",
+          "url": "https://sport.tv2.dk/fodbold",
+          "note": "Resmi yayıncı maç önü haberleri",
+          "lang": "da"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-norway",
+      "sport": "football",
+      "region": "Batı & Kuzey Avrupa",
+      "country": "Norveç",
+      "flag": "🇳🇴",
+      "leagues": [
+        "Eliteserien",
+        "OBOS-ligaen"
+      ],
+      "matchKeywords": [
+        "eliteserien",
+        "norvec",
+        "norveç",
+        "norway",
+        "obos"
+      ],
+      "official": [
+        {
+          "name": "Eliteserien Official",
+          "url": "https://www.eliteserien.no/",
+          "note": "Resmi maç kadroları ve NFF istatistikleri",
+          "lang": "no"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Sportsgambler Eliteserien",
+          "url": "https://www.sportsgambler.com/injuries/football/norway-eliteserien/",
+          "note": "Bodø/Glimt, Molde, Brann sakat/cezalı tablosu",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Arilas Ould-Saada",
+          "handle": "@arilasos",
+          "outlet": "TV 2 Sport",
+          "tier": "Tier-1",
+          "specialty": "Norveç Eliteserien 1 numara muhabiri",
+          "url": "https://x.com/arilasos"
+        },
+        {
+          "name": "Stian André de Wahl",
+          "handle": "@StianWahl",
+          "outlet": "Nettavisen",
+          "tier": "Tier-1",
+          "specialty": "Eliteserien kadro ve transfer istihbaratı",
+          "url": "https://x.com/StianWahl"
+        }
+      ],
+      "media": [
+        {
+          "name": "TV 2 Sporten Fotball",
+          "url": "https://www.tv2.no/sport/fotball/",
+          "note": "Canlı akışa bağlı — Norveç resmi yayıncısı",
+          "lang": "no"
+        },
+        {
+          "name": "VG Sport Fotball",
+          "url": "https://www.vg.no/sport/fotball",
+          "note": "Norveç'in en büyük spor masası",
+          "lang": "no"
+        }
+      ],
+      "liveFeedIds": [
+        "tv2_no"
+      ]
+    },
+    {
+      "id": "fb-sweden",
+      "sport": "football",
+      "region": "Batı & Kuzey Avrupa",
+      "country": "İsveç",
+      "flag": "🇸🇪",
+      "leagues": [
+        "Allsvenskan",
+        "Superettan"
+      ],
+      "matchKeywords": [
+        "allsvenskan",
+        "superettan",
+        "isvec",
+        "isveç",
+        "sweden"
+      ],
+      "official": [
+        {
+          "name": "Allsvenskan Official",
+          "url": "https://allsvenskan.se/",
+          "note": "Resmi maç önü ve kart cezaları",
+          "lang": "sv"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Sportsgambler Allsvenskan",
+          "url": "https://www.sportsgambler.com/injuries/football/sweden-allsvenskan/",
+          "note": "İsveç ligi sakat ve cezalı listesi",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Daniel Kristoffersson",
+          "handle": "@DKristoffersson",
+          "outlet": "Sportbladet / Aftonbladet",
+          "tier": "Tier-1",
+          "specialty": "İsveç Allsvenskan 1 numara insider",
+          "url": "https://x.com/DKristoffersson"
+        },
+        {
+          "name": "Anel Avdić",
+          "handle": "@AnelAvdic",
+          "outlet": "Expressen",
+          "tier": "Tier-1",
+          "specialty": "İsveç futbolu kadro & transfer istihbaratı",
+          "url": "https://x.com/AnelAvdic"
+        }
+      ],
+      "media": [
+        {
+          "name": "Aftonbladet Sportbladet",
+          "url": "https://www.aftonbladet.se/sportbladet/fotboll",
+          "note": "Canlı akışa bağlı — İsveç 1 numara futbol akışı",
+          "lang": "sv"
+        },
+        {
+          "name": "Fotbollskanalen",
+          "url": "https://www.fotbollskanalen.se/",
+          "note": "TV4 resmi futbol portalı",
+          "lang": "sv"
+        },
+        {
+          "name": "FotbollSthlm",
+          "url": "https://fotbollsthlm.se/",
+          "note": "AIK, Djurgården, Hammarby derin kulis",
+          "lang": "sv"
+        }
+      ],
+      "liveFeedIds": [
+        "aftonbladet_se"
+      ]
+    },
+    {
+      "id": "fb-finland-ireland-iceland",
+      "sport": "football",
+      "region": "Batı & Kuzey Avrupa",
+      "country": "Finlandiya, İrlanda & İzlanda",
+      "flag": "🇫🇮",
+      "leagues": [
+        "Veikkausliiga",
+        "League of Ireland Premier Division",
+        "Besta deild karla",
+        "NIFL Premiership",
+        "Cymru Premier"
+      ],
+      "matchKeywords": [
+        "veikkausliiga",
+        "finland",
+        "finlandiya",
+        "ireland",
+        "irlanda",
+        "iceland",
+        "izlanda",
+        "cymru",
+        "nifl",
+        "superpesis"
+      ],
+      "official": [
+        {
+          "name": "Veikkausliiga Official",
+          "url": "https://www.veikkausliiga.com/",
+          "note": "Finlandiya resmi lig sitesi",
+          "lang": "fi"
+        },
+        {
+          "name": "League of Ireland Official",
+          "url": "https://www.leagueofireland.ie/",
+          "note": "İrlanda resmi lig portalı",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Extratime.com (İrlanda)",
+          "url": "https://www.extratime.com/",
+          "note": "İrlanda liginin en eksiksiz kadro ve eksik arşivi",
+          "lang": "en"
+        },
+        {
+          "name": "Fotbolti.net (İzlanda)",
+          "url": "https://www.fotbolti.net/",
+          "note": "İzlanda ligleri tek merkez haber ve kadro sitesi",
+          "lang": "is"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Dan McDonnell",
+          "handle": "@McDonnellDan",
+          "outlet": "Irish Independent",
+          "tier": "Tier-1",
+          "specialty": "League of Ireland 1 numara gazeteci",
+          "url": "https://x.com/McDonnellDan"
+        }
+      ],
+      "media": [
+        {
+          "name": "Yle Urheilu",
+          "url": "https://yle.fi/urheilu/jalkapallo",
+          "note": "Finlandiya devlet yayıncısı resmi spor masası",
+          "lang": "fi"
+        },
+        {
+          "name": "The42.ie",
+          "url": "https://www.the42.ie/soccer/",
+          "note": "İrlanda'nın en kaliteli futbol analiz sitesi",
+          "lang": "en"
+        },
+        {
+          "name": "RTÉ Sport Soccer",
+          "url": "https://www.rte.ie/sport/soccer/",
+          "note": "İrlanda kamu yayıncısı",
+          "lang": "en"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-poland",
+      "sport": "football",
+      "region": "Orta & Doğu Avrupa",
+      "country": "Polonya",
+      "flag": "🇵🇱",
+      "leagues": [
+        "PKO BP Ekstraklasa",
+        "Betclic 1. Liga"
+      ],
+      "matchKeywords": [
+        "ekstraklasa",
+        "polonya",
+        "poland",
+        "1. liga"
+      ],
+      "official": [
+        {
+          "name": "Ekstraklasa Official",
+          "url": "https://www.ekstraklasa.org/",
+          "note": "Resmi disiplin cezaları ve maç merkezi",
+          "lang": "pl"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Transfermarkt Ekstraklasa Sakatlar",
+          "url": "https://www.transfermarkt.com.tr/pko-ekstraklasa/verletztespieler/wettbewerb/PL1",
+          "note": "Güncel sakat ve cezalı listesi",
+          "lang": "tr"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Tomasz Włodarczyk",
+          "handle": "@wlodar85",
+          "outlet": "Meczyki.pl",
+          "tier": "Tier-1",
+          "specialty": "Polonya futbolunun 1 numara istihbarat kaynağı",
+          "url": "https://x.com/wlodar85"
+        },
+        {
+          "name": "Sebastian Staszewski",
+          "handle": "@s_staszewski",
+          "outlet": "Bağımsız",
+          "tier": "Tier-1",
+          "specialty": "Ekstraklasa ve Polonya Milli Takımı muhabiri",
+          "url": "https://x.com/s_staszewski"
+        },
+        {
+          "name": "Mateusz Borek",
+          "handle": "@BorekMati",
+          "outlet": "Kanał Sportowy",
+          "tier": "Tier-2",
+          "specialty": "Üst düzey kulüp başkanları ve kadro kulisi",
+          "url": "https://x.com/BorekMati"
+        }
+      ],
+      "media": [
+        {
+          "name": "Weszło",
+          "url": "https://weszlo.com/",
+          "note": "Canlı akışa bağlı — Polonya'nın en keskin futbol sitesi",
+          "lang": "pl"
+        },
+        {
+          "name": "Meczyki.pl",
+          "url": "https://www.meczyki.pl/",
+          "note": "Ekstraklasa ve 1. Liga anlık haber ve kadro",
+          "lang": "pl"
+        },
+        {
+          "name": "Przegląd Sportowy",
+          "url": "https://przegladsportowy.onet.pl/pilka-nozna",
+          "note": "Polonya'nın köklü günlük spor gazetesi",
+          "lang": "pl"
+        }
+      ],
+      "liveFeedIds": [
+        "weszlo_pl"
+      ]
+    },
+    {
+      "id": "fb-czechia",
+      "sport": "football",
+      "region": "Orta & Doğu Avrupa",
+      "country": "Çekya",
+      "flag": "🇨🇿",
+      "leagues": [
+        "Chance Liga",
+        "Chance Národní Liga (FNL)"
+      ],
+      "matchKeywords": [
+        "cekya",
+        "çekya",
+        "czech",
+        "chance liga",
+        "fortuna liga"
+      ],
+      "official": [
+        {
+          "name": "Chance Liga Official",
+          "url": "https://www.chanceliga.cz/",
+          "note": "Resmi cezalılar (Tresty) ve maç raporları",
+          "lang": "cs"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "iSport.cz Fotbal",
+          "url": "https://isport.blesk.cz/fotbal",
+          "note": "Sparta, Slavia, Plzeň sakatlık ve muhtemel 11",
+          "lang": "cs"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Luděk Mádl",
+          "handle": "@LudekMadl",
+          "outlet": "Seznam Zprávy",
+          "tier": "Tier-1",
+          "specialty": "Çekya futbolunun en saygın araştırmacı gazetecisi",
+          "url": "https://x.com/LudekMadl"
+        },
+        {
+          "name": "Michal Kvasnica",
+          "handle": "@michalkvasnica",
+          "outlet": "Deník Sport",
+          "tier": "Tier-1",
+          "specialty": "Chance Liga saha içi ve transfer muhabiri",
+          "url": "https://x.com/michalkvasnica"
+        }
+      ],
+      "media": [
+        {
+          "name": "iSport.cz",
+          "url": "https://isport.blesk.cz/fotbal",
+          "note": "Canlı akışa bağlı — Çekya'nın 1 numara spor portalı",
+          "lang": "cs"
+        },
+        {
+          "name": "inFotbal.cz",
+          "url": "https://infotbal.cz/",
+          "note": "Çekya transfer ve kadro istihbarat sitesi",
+          "lang": "cs"
+        }
+      ],
+      "liveFeedIds": [
+        "isport_cz"
+      ]
+    },
+    {
+      "id": "fb-hungary",
+      "sport": "football",
+      "region": "Orta & Doğu Avrupa",
+      "country": "Macaristan",
+      "flag": "🇭🇺",
+      "leagues": [
+        "OTP Bank Liga (NB I)",
+        "Merkantil Bank Liga (NB II)"
+      ],
+      "matchKeywords": [
+        "macaristan",
+        "hungary",
+        "nb i",
+        "nb ii",
+        "otp bank"
+      ],
+      "official": [
+        {
+          "name": "MLSZ Adatbank",
+          "url": "https://adatbank.mlsz.hu/",
+          "note": "NB I & NB II resmi maç kadroları ve cezalılar",
+          "lang": "hu"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Transfermarkt NB I Sakatlar",
+          "url": "https://www.transfermarkt.com.tr/nemzeti-bajnoksag/verletztespieler/wettbewerb/UNG1",
+          "note": "Ferencváros ve NB I sakat listesi",
+          "lang": "tr"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Bence Bocsák",
+          "handle": "@BenBocsak",
+          "outlet": "Bağımsız",
+          "tier": "Tier-2",
+          "specialty": "Macar futbolu ve Avrupa'daki Macar oyuncular uzmanı",
+          "url": "https://x.com/BenBocsak"
+        }
+      ],
+      "media": [
+        {
+          "name": "Nemzeti Sport",
+          "url": "https://www.nemzetisport.hu/labdarugas",
+          "note": "Macaristan'ın resmi ve ana günlük spor gazetesi",
+          "lang": "hu"
+        },
+        {
+          "name": "Csakfoci.hu",
+          "url": "https://www.csakfoci.hu/",
+          "note": "NB I ve NB II kulüp ve kadro haberleri",
+          "lang": "hu"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-slovakia-slovenia",
+      "sport": "football",
+      "region": "Orta & Doğu Avrupa",
+      "country": "Slovakya & Slovenya",
+      "flag": "🇸🇰",
+      "leagues": [
+        "Niké Liga (Slovakya)",
+        "PrvaLiga Telemach (Slovenya)"
+      ],
+      "matchKeywords": [
+        "slovakya",
+        "slovakia",
+        "nike liga",
+        "slovenya",
+        "slovenia",
+        "prvaliga"
+      ],
+      "official": [
+        {
+          "name": "Niké Liga Official",
+          "url": "https://www.nikeliga.sk/",
+          "note": "Slovakya 1. Lig resmi portalı",
+          "lang": "sk"
+        },
+        {
+          "name": "PrvaLiga Telemach Official",
+          "url": "https://www.prvaliga.si/",
+          "note": "Slovenya 1. Lig resmi istatistik ve kadrolar",
+          "lang": "sl"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Nogomania (Slovenya & Bölge)",
+          "url": "https://www.nogomania.com/",
+          "note": "Slovenya ve Balkanlar derin kadro/scout analizi",
+          "lang": "sl"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Lorenzo Lepore",
+          "handle": "@lorenzooleporee",
+          "outlet": "Balkan & Orta Avrupa",
+          "tier": "Tier-2",
+          "specialty": "Slovenya, Hırvatistan ve Doğu Avrupa transfer/kadro",
+          "url": "https://x.com/lorenzooleporee"
+        }
+      ],
+      "media": [
+        {
+          "name": "Šport.sk",
+          "url": "https://sport.aktuality.sk/futbal/",
+          "note": "Slovakya'nın 1 numara güvenilir futbol portalı",
+          "lang": "sk"
+        },
+        {
+          "name": "EkipaSN",
+          "url": "https://ekipa.svet24.si/nogomet",
+          "note": "Slovenya'nın günlük spor gazetesi",
+          "lang": "sl"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-ukraine",
+      "sport": "football",
+      "region": "Orta & Doğu Avrupa",
+      "country": "Ukrayna",
+      "flag": "🇺🇦",
+      "leagues": [
+        "Ukrainian Premier League (UPL)",
+        "Persha Liha"
+      ],
+      "matchKeywords": [
+        "ukrayna",
+        "ukraine",
+        "premier liga",
+        "upl"
+      ],
+      "official": [
+        {
+          "name": "UPL Official",
+          "url": "https://upl.ua/",
+          "note": "Ukrayna Premier Ligi resmi maç merkezi ve cezalılar",
+          "lang": "uk"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Tribuna UA",
+          "url": "https://ua.tribuna.com/football/",
+          "note": "Dynamo Kyiv, Shakhtar ve UPL güncel kadro ve sakatlıklar",
+          "lang": "uk"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Ihor Tsyganyk",
+          "handle": "@tsyganyk",
+          "outlet": "Tsyganyk Live",
+          "tier": "Tier-1",
+          "specialty": "Ukrayna futbolu, Dynamo ve Shakhtar 1 numara kaynağı",
+          "url": "https://x.com/tsyganyk"
+        },
+        {
+          "name": "Andrew Todos",
+          "handle": "@ZoryaLondonsk",
+          "outlet": "Zorya Londonsk",
+          "tier": "Tier-1",
+          "specialty": "İngilizce Ukrayna Premier Ligi ve milli takım uzmanı",
+          "url": "https://x.com/ZoryaLondonsk"
+        }
+      ],
+      "media": [
+        {
+          "name": "Sport.ua",
+          "url": "https://sport.ua/football",
+          "note": "Ukrayna'nın en kapsamlı anlık futbol haber sitesi",
+          "lang": "uk"
+        },
+        {
+          "name": "Football.ua",
+          "url": "https://football.ua/",
+          "note": "Maç önü analizleri ve muhtemel 11'ler",
+          "lang": "uk"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-russia",
+      "sport": "football",
+      "region": "Orta & Doğu Avrupa",
+      "country": "Rusya",
+      "flag": "🇷🇺",
+      "leagues": [
+        "Mir Russian Premier League (RPL)",
+        "FNL First League (Ulusal Lig)"
+      ],
+      "matchKeywords": [
+        "rusya",
+        "russia",
+        "rpl",
+        "fnl",
+        "ulusal ligi"
+      ],
+      "official": [
+        {
+          "name": "Russian Premier League Official",
+          "url": "https://premierliga.ru/",
+          "note": "Resmi maç kadroları ve kart cezalıları",
+          "lang": "ru"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Transfermarkt RPL Sakatlar",
+          "url": "https://www.transfermarkt.com.tr/premier-liga/verletztespieler/wettbewerb/RU1",
+          "note": "RPL güncel sakatlık ve dönüş listesi",
+          "lang": "tr"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Ivan Karpov",
+          "handle": "@OnooQ",
+          "outlet": "Karp Inside",
+          "tier": "Tier-1",
+          "specialty": "Rusya Premier Ligi transfer ve kulüp içi 1 numara",
+          "url": "https://x.com/OnooQ"
+        },
+        {
+          "name": "Nobel Arustamyan",
+          "handle": "@ANobelito",
+          "outlet": "Bağımsız",
+          "tier": "Tier-1",
+          "specialty": "RPL kulüp yönetimleri ve Rus oyuncular",
+          "url": "https://x.com/ANobelito"
+        }
+      ],
+      "media": [
+        {
+          "name": "Championat.com",
+          "url": "https://www.championat.com/football/",
+          "note": "RPL ve FNL anlık sakatlık, kadro ve maç önü",
+          "lang": "ru"
+        },
+        {
+          "name": "Match TV",
+          "url": "https://matchtv.ru/football",
+          "note": "Resmi yayıncı saha içi haberleri",
+          "lang": "ru"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-greece",
+      "sport": "football",
+      "region": "Balkanlar & Akdeniz",
+      "country": "Yunanistan",
+      "flag": "🇬🇷",
+      "leagues": [
+        "Stoiximan Super League",
+        "Super League 2",
+        "Yunanistan Kupası"
+      ],
+      "matchKeywords": [
+        "yunanistan",
+        "greece",
+        "super league 2",
+        "stoiximan",
+        "slgr"
+      ],
+      "official": [
+        {
+          "name": "Super League Greece Official",
+          "url": "https://www.slgr.gr/en/",
+          "note": "Resmi cezalılar (Punishments) ve fikstür",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Sportsgambler Greece Super League",
+          "url": "https://www.sportsgambler.com/injuries/football/greece-super-league/",
+          "note": "Olympiakos, PAOK, AEK, Panathinaikos sakat/cezalı",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Giannis Chorianopoulos",
+          "handle": "@choria80",
+          "outlet": "Sportime",
+          "tier": "Tier-1",
+          "specialty": "Yunanistan Super League İngilizce/Yunanca 1 numara insider",
+          "url": "https://x.com/choria80"
+        },
+        {
+          "name": "Costas Petrotos",
+          "handle": "@petrotos",
+          "outlet": "Metrosport",
+          "tier": "Tier-1",
+          "specialty": "PAOK ve Kuzey Yunanistan beat muhabiri",
+          "url": "https://x.com/petrotos"
+        }
+      ],
+      "media": [
+        {
+          "name": "Gazzetta.gr",
+          "url": "https://www.gazzetta.gr/football",
+          "note": "Yunanistan'ın en büyük spor portalı",
+          "lang": "el"
+        },
+        {
+          "name": "SDNA.gr",
+          "url": "https://www.sdna.gr/podosfairo",
+          "note": "Süper Lig 1 & 2 son dakika ve hakem/kadro kulisi",
+          "lang": "el"
+        },
+        {
+          "name": "Sport24.gr",
+          "url": "https://www.sport24.gr/football/",
+          "note": "Günlük antrenman ve maç önü eksikleri",
+          "lang": "el"
+        }
+      ],
+      "liveFeedIds": [
+        "espn_gre1"
+      ]
+    },
+    {
+      "id": "fb-croatia",
+      "sport": "football",
+      "region": "Balkanlar & Akdeniz",
+      "country": "Hırvatistan",
+      "flag": "🇭🇷",
+      "leagues": [
+        "SuperSport HNL",
+        "Prva NL"
+      ],
+      "matchKeywords": [
+        "hirvatistan",
+        "hırvatistan",
+        "croatia",
+        "hnl"
+      ],
+      "official": [
+        {
+          "name": "SuperSport HNL Official",
+          "url": "https://hnl.hr/",
+          "note": "Resmi maç merkezi ve disiplin kararları",
+          "lang": "hr"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Germanijak.hr",
+          "url": "https://www.germanijak.hr/nogomet",
+          "note": "Dinamo Zagreb, Hajduk, Rijeka sakatlık & kadro 1 numara",
+          "lang": "hr"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Ižak Ante Sučić",
+          "handle": "@IASucic",
+          "outlet": "Germanijak",
+          "tier": "Tier-1",
+          "specialty": "HNL kadro ve transfer istihbaratı",
+          "url": "https://x.com/IASucic"
+        },
+        {
+          "name": "Tomislav Dasović",
+          "handle": "",
+          "outlet": "Večernji list",
+          "tier": "Tier-1",
+          "specialty": "Hırvatistan HNL ve milli takım duayen muhabiri",
+          "url": "https://www.vecernji.hr/sport/nogomet"
+        }
+      ],
+      "media": [
+        {
+          "name": "Germanijak.hr",
+          "url": "https://www.germanijak.hr/nogomet",
+          "note": "Hırvatistan'ın en güvenilir futbol haber sitesi",
+          "lang": "hr"
+        },
+        {
+          "name": "Sportske Novosti",
+          "url": "https://sportske.jutarnji.hr/sn/nogomet",
+          "note": "Tarihi günlük Hırvat spor gazetesi",
+          "lang": "hr"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-serbia",
+      "sport": "football",
+      "region": "Balkanlar & Akdeniz",
+      "country": "Sırbistan",
+      "flag": "🇷🇸",
+      "leagues": [
+        "Mozzart Bet SuperLiga",
+        "Prva Liga Srbije"
+      ],
+      "matchKeywords": [
+        "sirbistan",
+        "sırbistan",
+        "serbia",
+        "superliga"
+      ],
+      "official": [
+        {
+          "name": "SuperLiga Srbije Official",
+          "url": "https://www.superliga.rs/",
+          "note": "Resmi maç raporları ve kadrolar",
+          "lang": "sr"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Mozzart Sport Fudbal",
+          "url": "https://www.mozzartsport.com/fudbal",
+          "note": "Kızılyıldız, Partizan ve tüm ligin sakat/muhtemel 11'leri",
+          "lang": "sr"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Branko Spasojević",
+          "handle": "@BrankoSpas",
+          "outlet": "Sport Klub",
+          "tier": "Tier-1",
+          "specialty": "Sırbistan futbolu ve kulüp içi muhabiri",
+          "url": "https://x.com/BrankoSpas"
+        }
+      ],
+      "media": [
+        {
+          "name": "Mozzart Sport",
+          "url": "https://www.mozzartsport.com/fudbal",
+          "note": "Balkanlar'ın en güçlü spor istihbarat merkezi",
+          "lang": "sr"
+        },
+        {
+          "name": "Sport Klub",
+          "url": "https://sportklub.n1info.rs/fudbal/",
+          "note": "Sırbistan ve bölge futbolu resmi analizleri",
+          "lang": "sr"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-romania",
+      "sport": "football",
+      "region": "Balkanlar & Akdeniz",
+      "country": "Romanya",
+      "flag": "🇷🇴",
+      "leagues": [
+        "SuperLiga",
+        "Liga 2"
+      ],
+      "matchKeywords": [
+        "romanya",
+        "romania",
+        "liga 2",
+        "superliga"
+      ],
+      "official": [
+        {
+          "name": "LPF SuperLiga Official",
+          "url": "https://lpf.ro/",
+          "note": "Romanya 1. Lig resmi istatistik ve disiplin kararları",
+          "lang": "ro"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "GSP.ro Fotbal",
+          "url": "https://www.gsp.ro/fotbal/",
+          "note": "FCSB, CFR Cluj, Rapid sakat/cezalı ve muhtemel 11",
+          "lang": "ro"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Emanuel Roșu",
+          "handle": "@Emishor",
+          "outlet": "Bağımsız / The Guardian",
+          "tier": "Tier-1",
+          "specialty": "Romanya futbolunun 1 numara uluslararası muhabiri",
+          "url": "https://x.com/Emishor"
+        }
+      ],
+      "media": [
+        {
+          "name": "Gazeta Sporturilor (GSP.ro)",
+          "url": "https://www.gsp.ro/",
+          "note": "Canlı akışa bağlı — Romanya'nın en büyük spor gazetesi",
+          "lang": "ro"
+        },
+        {
+          "name": "Digi Sport",
+          "url": "https://www.digisport.ro/fotbal",
+          "note": "Resmi yayıncı Liga 1 & Liga 2 anlık haberleri",
+          "lang": "ro"
+        }
+      ],
+      "liveFeedIds": [
+        "gsp_ro"
+      ]
+    },
+    {
+      "id": "fb-bulgaria",
+      "sport": "football",
+      "region": "Balkanlar & Akdeniz",
+      "country": "Bulgaristan",
+      "flag": "🇧🇬",
+      "leagues": [
+        "efbet Parva Liga",
+        "Vtora Liga (2. Lig)"
+      ],
+      "matchKeywords": [
+        "bulgaristan",
+        "bulgaria",
+        "parva liga",
+        "vtora liga",
+        "efbet"
+      ],
+      "official": [
+        {
+          "name": "BFU Official",
+          "url": "https://bfunion.bg/",
+          "note": "Bulgaristan Futbol Birliği resmi disiplin ve fikstür",
+          "lang": "bg"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Dsport.bg",
+          "url": "https://dsport.bg/futbol",
+          "note": "Ludogorets, Levski, CSKA maç önü kadro ve eksikler",
+          "lang": "bg"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Metodi Shumanov",
+          "handle": "@shumanskoo",
+          "outlet": "Bağımsız / The Guardian",
+          "tier": "Tier-1",
+          "specialty": "Bulgaristan Parva Liga İngilizce uzman muhabiri",
+          "url": "https://x.com/shumanskoo"
+        }
+      ],
+      "media": [
+        {
+          "name": "Dsport.bg",
+          "url": "https://dsport.bg/",
+          "note": "Bulgaristan'ın en hızlı futbol haber merkezi",
+          "lang": "bg"
+        },
+        {
+          "name": "Gong.bg",
+          "url": "https://gong.bg/bg-football",
+          "note": "1. ve 2. Lig günlük takım haberleri",
+          "lang": "bg"
+        },
+        {
+          "name": "Sportal.bg",
+          "url": "https://sportal.bg/football",
+          "note": "Anlık kulüp bültenleri",
+          "lang": "bg"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-west-balkans",
+      "sport": "football",
+      "region": "Balkanlar & Akdeniz",
+      "country": "Bosna, Karadağ, Kosova, Arnavutluk & K. Makedonya",
+      "flag": "🇧🇦",
+      "leagues": [
+        "Premijer Liga BiH",
+        "Montenegro 1. CFL",
+        "Kosova Superliga",
+        "Kategoria Superiore",
+        "1. MFL"
+      ],
+      "matchKeywords": [
+        "bosna",
+        "bosnia",
+        "montenegro",
+        "karadag",
+        "1. cfl",
+        "kosova",
+        "kosovo",
+        "arnavutluk",
+        "albania",
+        "makedonya"
+      ],
+      "official": [
+        {
+          "name": "FSCG Karadağ (1. CFL)",
+          "url": "https://fscg.me/",
+          "note": "Karadağ 1. CFL resmi fikstür ve cezalılar",
+          "lang": "sr"
+        },
+        {
+          "name": "FFK Kosova Superliga",
+          "url": "https://www.ffk-kosova.com/",
+          "note": "Kosova Federasyonu resmi portalı",
+          "lang": "sq"
+        },
+        {
+          "name": "FSHF Arnavutluk",
+          "url": "https://fshf.org/",
+          "note": "Kategoria Superiore resmi bülteni",
+          "lang": "sq"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "SportSport.ba (Bosna)",
+          "url": "https://sportsport.ba/fudbal",
+          "note": "Bosna Premijer Liga kadro ve maç önü haberleri",
+          "lang": "bs"
+        },
+        {
+          "name": "CGsport.me (Karadağ)",
+          "url": "https://cgsport.me/",
+          "note": "Karadağ 1. CFL maç önü ve kadrolar",
+          "lang": "sr"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Arlind Sadiku",
+          "handle": "@arlindsadiku89",
+          "outlet": "Artmotion",
+          "tier": "Tier-1",
+          "specialty": "Kosova Superliga ve Arnavut futbolu 1 numara muhabiri",
+          "url": "https://x.com/arlindsadiku89"
+        }
+      ],
+      "media": [
+        {
+          "name": "SportSport.ba",
+          "url": "https://sportsport.ba/",
+          "note": "Bosna-Hersek 1 numara spor sitesi",
+          "lang": "bs"
+        },
+        {
+          "name": "Vijesti Sport (Karadağ)",
+          "url": "https://www.vijesti.me/sport/fudbal",
+          "note": "Karadağ'ın en güvenilir gazetesi",
+          "lang": "sr"
+        },
+        {
+          "name": "Telegrafi Sport (Kosova)",
+          "url": "https://telegrafi.com/sport/",
+          "note": "Kosova Superliga anlık haberleri",
+          "lang": "sq"
+        },
+        {
+          "name": "Panorama Sport (Arnavutluk)",
+          "url": "https://www.panorama.com.al/sport/",
+          "note": "Arnavutluk'un günlük spor gazetesi",
+          "lang": "sq"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-cyprus-israel",
+      "sport": "football",
+      "region": "Balkanlar & Akdeniz",
+      "country": "Kıbrıs & İsrail",
+      "flag": "🇨🇾",
+      "leagues": [
+        "Cyprus First Division",
+        "Israeli Premier League (Ligat Ha'Al)",
+        "Liga Leumit"
+      ],
+      "matchKeywords": [
+        "kibris",
+        "kıbrıs",
+        "cyprus",
+        "first division",
+        "israil",
+        "israel",
+        "ligat"
+      ],
+      "official": [
+        {
+          "name": "CFA Kıbrıs Resmi",
+          "url": "https://www.cfa.com.cy/",
+          "note": "Kıbrıs 1. Lig resmi maç ve ceza kararları",
+          "lang": "el"
+        },
+        {
+          "name": "IPFL İsrail Resmi",
+          "url": "https://www.football.co.il/",
+          "note": "Ligat Ha'Al resmi istatistik ve kadrolar",
+          "lang": "he"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Kerkida.net (Kıbrıs)",
+          "url": "https://www.kerkida.net/",
+          "note": "APOEL, Pafos, Omonia, Aris Limassol sakat/cezalılar",
+          "lang": "el"
+        },
+        {
+          "name": "Sport 5 (İsrail)",
+          "url": "https://www.sport5.co.il/",
+          "note": "Maccabi Tel Aviv, Maccabi Haifa, Beitar maç önü 11'leri",
+          "lang": "he"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Uri Levy",
+          "handle": "@Levyninho",
+          "outlet": "BabaGol",
+          "tier": "Tier-1",
+          "specialty": "İsrail ve Orta Doğu futbol analisti",
+          "url": "https://x.com/Levyninho"
+        }
+      ],
+      "media": [
+        {
+          "name": "Kerkida.net",
+          "url": "https://www.kerkida.net/",
+          "note": "Kıbrıs futbolunun 1 numara portalı",
+          "lang": "el"
+        },
+        {
+          "name": "Protathlima",
+          "url": "https://protathlima.cyprustimes.com/",
+          "note": "Kıbrıs kulüp haberleri ve sakatlık raporları",
+          "lang": "el"
+        },
+        {
+          "name": "One.co.il",
+          "url": "https://www.one.co.il/",
+          "note": "İsrail sporunun en hızlı son dakika sitesi",
+          "lang": "he"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-caucasus-kazakhstan",
+      "sport": "football",
+      "region": "Balkanlar & Akdeniz",
+      "country": "Gürcistan, Azerbaycan & Kazakistan",
+      "flag": "🇬🇪",
+      "leagues": [
+        "Erovnuli Liga (Gürcistan)",
+        "Azərbaycan Premyer Liqası",
+        "Kazakhstan Premier League"
+      ],
+      "matchKeywords": [
+        "erovnuli",
+        "gurcistan",
+        "gürcistan",
+        "georgia",
+        "azerbaycan",
+        "azerbaijan",
+        "kazakistan",
+        "kazakhstan"
+      ],
+      "official": [
+        {
+          "name": "Erovnuli Liga Official",
+          "url": "https://erovnuliliga.ge/en",
+          "note": "Gürcistan resmi kadrolar, kartlar ve maç merkezi",
+          "lang": "en"
+        },
+        {
+          "name": "PFL Azerbaycan",
+          "url": "https://pfl.az/",
+          "note": "Azerbaycan Premyer Liqa resmi protokolleri",
+          "lang": "az"
+        },
+        {
+          "name": "QFL Kazakistan",
+          "url": "https://qfl.kz/",
+          "note": "Kazakistan Premier Lig resmi istatistikleri",
+          "lang": "ru"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Azerisport.com",
+          "url": "https://www.azerisport.com/football/",
+          "note": "Karabağ, Neftçi, Sabah sakatlık ve kadro haberleri",
+          "lang": "ru"
+        },
+        {
+          "name": "Sports.kz",
+          "url": "https://www.sports.kz/football",
+          "note": "Canlı akışa bağlı — Kazakistan 1 numara spor portalı",
+          "lang": "ru"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Dima Shariqadze",
+          "handle": "@DimaShariqadze",
+          "outlet": "GeoTeam",
+          "tier": "Tier-1",
+          "specialty": "Gürcistan Erovnuli Liga ve Gürcü oyuncular 1 numara",
+          "url": "https://x.com/DimaShariqadze"
+        }
+      ],
+      "media": [
+        {
+          "name": "Lelo.ge",
+          "url": "https://lelo.ge/",
+          "note": "Gürcistan'ın en köklü günlük spor gazetesi",
+          "lang": "ka"
+        },
+        {
+          "name": "Qol.az",
+          "url": "https://qol.az/",
+          "note": "Azerbaycan futbol haberleri",
+          "lang": "az"
+        },
+        {
+          "name": "Sports.kz",
+          "url": "https://www.sports.kz/",
+          "note": "Canlı akışa bağlı — Kazakistan spor lideri",
+          "lang": "ru"
+        }
+      ],
+      "liveFeedIds": [
+        "sports_kz"
+      ]
+    },
+    {
+      "id": "fb-brazil",
+      "sport": "football",
+      "region": "Amerika",
+      "country": "Brezilya",
+      "flag": "🇧🇷",
+      "leagues": [
+        "Brasileirão Série A",
+        "Brasileirão Série B",
+        "Copa do Brasil",
+        "Campeonato Carioca / Paulista"
+      ],
+      "matchKeywords": [
+        "brasileiro",
+        "brasilero",
+        "brazil",
+        "brezilya",
+        "carioca",
+        "paulista",
+        "serie b"
+      ],
+      "official": [
+        {
+          "name": "CBF Official",
+          "url": "https://www.cbf.com.br/",
+          "note": "Resmi BID oyuncu kayıtları (oynama izni!) ve cezalılar",
+          "lang": "pt"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "ge.globo Prováveis Escalações",
+          "url": "https://ge.globo.com/futebol/brasileirao-serie-a/",
+          "note": "Canlı akışa bağlı — Brezilya'nın 1 numara muhtemel 11 ve sakatlık raporu",
+          "lang": "pt"
+        },
+        {
+          "name": "Sportsgambler Brazil Serie A",
+          "url": "https://www.sportsgambler.com/injuries/football/brazil-serie-a/",
+          "note": "Sakat ve kart cezalısı listesi",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Venê Casagrande",
+          "handle": "@venecasagrande",
+          "outlet": "SBT Sports Rio",
+          "tier": "Tier-1",
+          "specialty": "Flamengo, Rio kulüpleri ve Brasileirão 1 numara",
+          "url": "https://x.com/venecasagrande"
+        },
+        {
+          "name": "André Hernan",
+          "handle": "@andrehernan",
+          "outlet": "UOL Esporte",
+          "tier": "Tier-1",
+          "specialty": "São Paulo, Palmeiras ve ulusal kulüp istihbaratı",
+          "url": "https://x.com/andrehernan"
+        },
+        {
+          "name": "Paulo Vinícius Coelho (PVC)",
+          "handle": "@pvc",
+          "outlet": "UOL / Paramount+",
+          "tier": "Tier-1",
+          "specialty": "Brezilya'nın en saygın istatistik ve taktik gazetecisi",
+          "url": "https://x.com/pvc"
+        },
+        {
+          "name": "Tim Vickery",
+          "handle": "@Tim_Vickery",
+          "outlet": "BBC / ESPN",
+          "tier": "Tier-1",
+          "specialty": "Güney Amerika futbolunun İngilizce 1 numara otoritesi",
+          "url": "https://x.com/Tim_Vickery"
+        }
+      ],
+      "media": [
+        {
+          "name": "ge.globo Futebol",
+          "url": "https://ge.globo.com/futebol/",
+          "note": "Canlı akışa bağlı — Brezilya'nın ana spor platformu",
+          "lang": "pt"
+        },
+        {
+          "name": "UOL Esporte",
+          "url": "https://www.uol.com.br/esporte/futebol/",
+          "note": "Tüm eyalet ligleri ve Série A/B kulisleri",
+          "lang": "pt"
+        }
+      ],
+      "liveFeedIds": [
+        "ge_br",
+        "espn_bra1"
+      ]
+    },
+    {
+      "id": "fb-argentina",
+      "sport": "football",
+      "region": "Amerika",
+      "country": "Arjantin",
+      "flag": "🇦🇷",
+      "leagues": [
+        "Liga Profesional (Primera LPF)",
+        "Primera Nacional",
+        "Torneo Federal A",
+        "Copa Argentina"
+      ],
+      "matchKeywords": [
+        "arjantin",
+        "argentina",
+        "primera lpf",
+        "torneo federal",
+        "liga profesional"
+      ],
+      "official": [
+        {
+          "name": "LPF Official",
+          "url": "https://www.ligaprofesional.ar/",
+          "note": "Resmi fikstür, hakemler ve AFA disiplin kararları",
+          "lang": "es"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "TyC Sports",
+          "url": "https://www.tycsports.com/liga-profesional-de-futbol.html",
+          "note": "Boca, River ve tüm LPF kulüplerinin son antrenman ve ilk 11'leri",
+          "lang": "es"
+        },
+        {
+          "name": "Sportsgambler Argentina LPF",
+          "url": "https://www.sportsgambler.com/injuries/football/argentina-primera-division/",
+          "note": "Sakat & cezalı listesi",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Gastón Edul",
+          "handle": "@gastonedul",
+          "outlet": "TyC Sports",
+          "tier": "Tier-1",
+          "specialty": "Arjantin Milli Takımı ve LPF 1 numara ilk 11 muhabiri",
+          "url": "https://x.com/gastonedul"
+        },
+        {
+          "name": "César Luis Merlo",
+          "handle": "@CLMerlo",
+          "outlet": "StudioFútbol / AM",
+          "tier": "Tier-1",
+          "specialty": "Latin Amerika'nın tamamında 1 numara transfer/kadro insider",
+          "url": "https://x.com/CLMerlo"
+        },
+        {
+          "name": "Germán García Grova",
+          "handle": "@GerGarciaGrova",
+          "outlet": "TyC Sports / Radio La Red",
+          "tier": "Tier-1",
+          "specialty": "Arjantin kulüpleri ve Güney Amerika son dakika",
+          "url": "https://x.com/GerGarciaGrova"
+        }
+      ],
+      "media": [
+        {
+          "name": "Diario Olé",
+          "url": "https://www.ole.com.ar/",
+          "note": "Canlı akışa bağlı — Arjantin'in en büyük günlük spor gazetesi",
+          "lang": "es"
+        },
+        {
+          "name": "TyC Sports",
+          "url": "https://www.tycsports.com/",
+          "note": "Boca Juniors, River Plate, Racing ve Federal A haberleri",
+          "lang": "es"
+        }
+      ],
+      "liveFeedIds": [
+        "ole_ar",
+        "espn_arg1"
+      ]
+    },
+    {
+      "id": "fb-mexico",
+      "sport": "football",
+      "region": "Amerika",
+      "country": "Meksika",
+      "flag": "🇲🇽",
+      "leagues": [
+        "Liga MX (Apertura / Clausura)",
+        "Liga de Expansión MX",
+        "Liga MX Femenil"
+      ],
+      "matchKeywords": [
+        "liga mx",
+        "meksika",
+        "mexico",
+        "primera ligi, açılış",
+        "apertura"
+      ],
+      "official": [
+        {
+          "name": "Liga MX Official",
+          "url": "https://ligamx.net/",
+          "note": "Resmi disiplin cezaları ve maç kadroları",
+          "lang": "es"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Sportsgambler Liga MX",
+          "url": "https://www.sportsgambler.com/injuries/football/mexico-liga-mx/",
+          "note": "Liga MX sakatlık ve cezalı tablosu",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Gibrán Araige",
+          "handle": "@GibranAraige",
+          "outlet": "TUDN",
+          "tier": "Tier-1",
+          "specialty": "Meksika Milli Takımı ve Liga MX 1 numara muhabiri",
+          "url": "https://x.com/GibranAraige"
+        },
+        {
+          "name": "Rubén Rodríguez",
+          "handle": "@ruubenrod",
+          "outlet": "Fox Sports MX",
+          "tier": "Tier-1",
+          "specialty": "América, Cruz Azul ve Liga MX kulisleri",
+          "url": "https://x.com/ruubenrod"
+        },
+        {
+          "name": "David Faitelson",
+          "handle": "@DavidFaitelson_",
+          "outlet": "TUDN",
+          "tier": "Tier-2",
+          "specialty": "Meksika futbolu yönetim ve kulüp analizleri",
+          "url": "https://x.com/DavidFaitelson_"
+        }
+      ],
+      "media": [
+        {
+          "name": "Récord México",
+          "url": "https://www.record.com.mx/futbol-liga-mx",
+          "note": "Liga MX günlük kadro ve sakatlık akışı",
+          "lang": "es"
+        },
+        {
+          "name": "ESPN México",
+          "url": "https://www.espn.com.mx/futbol/liga/_/nombre/mex.1",
+          "note": "Canlı akışa bağlı — Liga MX maç önü raporları",
+          "lang": "es"
+        }
+      ],
+      "liveFeedIds": [
+        "espn_mex1"
+      ]
+    },
+    {
+      "id": "fb-usa-canada",
+      "sport": "football",
+      "region": "Amerika",
+      "country": "ABD & Kanada",
+      "flag": "🇺🇸",
+      "leagues": [
+        "MLS",
+        "USL Championship",
+        "NWSL",
+        "Canadian Premier League"
+      ],
+      "matchKeywords": [
+        "mls",
+        "usl",
+        "nwsl",
+        "abd",
+        "usa",
+        "canada",
+        "kanada"
+      ],
+      "official": [
+        {
+          "name": "MLS Official Player Availability Report",
+          "url": "https://www.mlssoccer.com/news/mlssoccer-com-injury-report",
+          "note": "MLS'in her maç öncesi resmi OUT / QUESTIONABLE listesi!",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "MLS Resmi Sakatlık & Ceza Raporu",
+          "url": "https://www.mlssoccer.com/news/mlssoccer-com-injury-report",
+          "note": "Lig tarafından zorunlu yayınlanan resmi eksik raporu",
+          "lang": "en"
+        },
+        {
+          "name": "RotoWire MLS Lineups",
+          "url": "https://www.rotowire.com/soccer/lineups.php?league=MLS",
+          "note": "Onaylı ilk 11 ve eksikler",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Tom Bogert",
+          "handle": "@tombogert",
+          "outlet": "GiveMeSport / CBS",
+          "tier": "Tier-1",
+          "specialty": "MLS'in tartışmasız 1 numara insider gazetecisi",
+          "url": "https://x.com/tombogert"
+        },
+        {
+          "name": "Paul Tenorio",
+          "handle": "@PaulTenorio",
+          "outlet": "The Athletic",
+          "tier": "Tier-1",
+          "specialty": "MLS kulüp stratejisi, kadro ve mali yapı",
+          "url": "https://x.com/PaulTenorio"
+        }
+      ],
+      "media": [
+        {
+          "name": "MLS Soccer",
+          "url": "https://www.mlssoccer.com/",
+          "note": "Resmi MLS haber ve kadro merkezi",
+          "lang": "en"
+        },
+        {
+          "name": "ESPN MLS",
+          "url": "https://www.espn.com/soccer/league/_/name/usa.1",
+          "note": "Canlı akışa bağlı — MLS haber ve maç önü",
+          "lang": "en"
+        }
+      ],
+      "liveFeedIds": [
+        "espn_usa1"
+      ]
+    },
+    {
+      "id": "fb-colombia-ecuador-chile",
+      "sport": "football",
+      "region": "Amerika",
+      "country": "Kolombiya, Ekvador & Şili",
+      "flag": "🇨🇴",
+      "leagues": [
+        "Liga BetPlay DIMAYOR (Kolombiya)",
+        "LigaPro Serie A (Ekvador)",
+        "Campeonato Primera División (Şili)"
+      ],
+      "matchKeywords": [
+        "dimayor",
+        "kolombiya",
+        "colombia",
+        "primera a",
+        "ekvador",
+        "ecuador",
+        "ligapro",
+        "sili",
+        "şili",
+        "chile"
+      ],
+      "official": [
+        {
+          "name": "DIMAYOR Official (Kolombiya)",
+          "url": "https://dimayor.com.co/",
+          "note": "Kolombiya 1. ve 2. Lig resmi disiplin kararları",
+          "lang": "es"
+        },
+        {
+          "name": "LigaPro Official (Ekvador)",
+          "url": "https://ligapro.ec/",
+          "note": "Ekvador resmi istatistik ve fikstür",
+          "lang": "es"
+        },
+        {
+          "name": "ANFP Şili",
+          "url": "https://www.campeonatochileno.cl/",
+          "note": "Şili Primera División resmi portalı",
+          "lang": "es"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Futbolred (Kolombiya)",
+          "url": "https://www.futbolred.com/futbol-colombiano/liga-betplay",
+          "note": "Liga DIMAYOR maç önü kadroları ve eksikler",
+          "lang": "es"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Pipe Sierra",
+          "handle": "@PSierraR",
+          "outlet": "Win Sports / Bağımsız",
+          "tier": "Tier-1",
+          "specialty": "Kolombiya futbolu ve Liga DIMAYOR 1 numara",
+          "url": "https://x.com/PSierraR"
+        },
+        {
+          "name": "José Carlos Crespo",
+          "handle": "@josecarloscresp",
+          "outlet": "DSports Ecuador",
+          "tier": "Tier-1",
+          "specialty": "Ekvador LigaPro ve kulüp istihbaratı",
+          "url": "https://x.com/josecarloscresp"
+        },
+        {
+          "name": "Stalin Cobeña",
+          "handle": "@StalinCobena",
+          "outlet": "Ekvador",
+          "tier": "Tier-1",
+          "specialty": "Independiente del Valle, LDU, Barcelona SC muhabiri",
+          "url": "https://x.com/StalinCobena"
+        }
+      ],
+      "media": [
+        {
+          "name": "Futbolred",
+          "url": "https://www.futbolred.com/",
+          "note": "Kolombiya futbolu ana portalı",
+          "lang": "es"
+        },
+        {
+          "name": "StudioFútbol (Ekvador)",
+          "url": "https://studiofutbol.com.ec/",
+          "note": "Ekvador LigaPro anlık haberleri",
+          "lang": "es"
+        },
+        {
+          "name": "TNT Sports Chile",
+          "url": "https://tntsports.cl/",
+          "note": "Şili ligi resmi yayıncısı",
+          "lang": "es"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-uruguay-peru-paraguay-carib",
+      "sport": "football",
+      "region": "Amerika",
+      "country": "Uruguay, Peru, Paraguay & Jamaika",
+      "flag": "🇺🇾",
+      "leagues": [
+        "Primera División (Uruguay)",
+        "Liga 1 (Peru)",
+        "División de Honor (Paraguay)",
+        "Jamaica Premier League",
+        "Primera División (Kosta Rika)"
+      ],
+      "matchKeywords": [
+        "uruguay",
+        "peru",
+        "paraguay",
+        "division de honor",
+        "jamaika",
+        "jamaica",
+        "kosta rika",
+        "costa rica"
+      ],
+      "official": [
+        {
+          "name": "AUF Uruguay",
+          "url": "https://www.auf.org.uy/",
+          "note": "Uruguay Primera División ve Kupa resmi sayfası",
+          "lang": "es"
+        },
+        {
+          "name": "APF Paraguay",
+          "url": "https://www.apf.org.py/",
+          "note": "División de Honor resmi portalı",
+          "lang": "es"
+        },
+        {
+          "name": "Jamaica Premier League",
+          "url": "https://jamaicapremierleague.com/",
+          "note": "Jamaika Premier Lig resmi kadrolar ve fikstür",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Ovación Digital (Uruguay)",
+          "url": "https://www.elpais.com.uy/ovacion/futbol",
+          "note": "Nacional, Peñarol ve Uruguay ligi muhtemel 11'leri",
+          "lang": "es"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Rodrigo Romano",
+          "handle": "@RodrigoRomano76",
+          "outlet": "DSports Uruguay",
+          "tier": "Tier-1",
+          "specialty": "Uruguay futbolu 1 numara yayıncı & muhabir",
+          "url": "https://x.com/RodrigoRomano76"
+        },
+        {
+          "name": "Gustavo Peralta",
+          "handle": "@Gustavo_p4",
+          "outlet": "Líbero / L1 MAX",
+          "tier": "Tier-1",
+          "specialty": "Peru Liga 1 kadro ve transfer muhabiri",
+          "url": "https://x.com/Gustavo_p4"
+        }
+      ],
+      "media": [
+        {
+          "name": "Ovación (Uruguay)",
+          "url": "https://www.elpais.com.uy/ovacion",
+          "note": "Uruguay'ın en güvenilir spor eki",
+          "lang": "es"
+        },
+        {
+          "name": "Líbero (Peru)",
+          "url": "https://libero.pe/futbol-peruano",
+          "note": "Peru Liga 1 günlük kadro ve sakatlıklar",
+          "lang": "es"
+        },
+        {
+          "name": "D10 Paraguay",
+          "url": "https://d10.ultimahora.com/",
+          "note": "Olimpia, Cerro Porteño ve Paraguay ligi",
+          "lang": "es"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-saudi",
+      "sport": "football",
+      "region": "Asya & Orta Doğu",
+      "country": "Suudi Arabistan",
+      "flag": "🇸🇦",
+      "leagues": [
+        "Roshn Saudi Pro League",
+        "Yelo First Division (1. Lig)",
+        "King's Cup"
+      ],
+      "matchKeywords": [
+        "saudi",
+        "suudi",
+        "arabistan",
+        "roshn",
+        "yelo"
+      ],
+      "official": [
+        {
+          "name": "Saudi Pro League Official",
+          "url": "https://www.spl.com.sa/en",
+          "note": "Resmi fikstür, yabancı kontenjanı ve maç raporları",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Sportsgambler Saudi Pro League",
+          "url": "https://www.sportsgambler.com/injuries/football/saudi-arabia-pro-league/",
+          "note": "Al-Hilal, Al-Nassr, Al-Ittihad, Al-Ahli sakat/cezalılar",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Ben Jacobs",
+          "handle": "@JacobsBen",
+          "outlet": "talkSPORT / GiveMeSport",
+          "tier": "Tier-1",
+          "specialty": "Saudi Pro League kulüp sahipliği, transfer ve yıldızlar",
+          "url": "https://x.com/JacobsBen"
+        },
+        {
+          "name": "Rudy Galetti",
+          "handle": "@RudyGaletti",
+          "outlet": "TEAMtalk",
+          "tier": "Tier-2",
+          "specialty": "Suudi kulüpleri teknik direktör ve kadro haberleri",
+          "url": "https://x.com/RudyGaletti"
+        },
+        {
+          "name": "Ali Al-Enezi",
+          "handle": "@Ali_alabdallh",
+          "outlet": "Arriyadiyah",
+          "tier": "Tier-1",
+          "specialty": "Al-Nassr ve Suudi ligi yerel 1 numara muhabir",
+          "url": "https://x.com/Ali_alabdallh"
+        }
+      ],
+      "media": [
+        {
+          "name": "Arriyadiyah",
+          "url": "https://arriyadiyah.com/",
+          "note": "Suudi Arabistan'ın 1 numara günlük spor gazetesi",
+          "lang": "ar"
+        },
+        {
+          "name": "ESPN Saudi Pro League",
+          "url": "https://www.espn.com/soccer/league/_/name/ksa.1",
+          "note": "Canlı akışa bağlı — İngilizce SPL haberleri",
+          "lang": "en"
+        }
+      ],
+      "liveFeedIds": [
+        "espn_ksa1"
+      ]
+    },
+    {
+      "id": "fb-japan",
+      "sport": "football",
+      "region": "Asya & Orta Doğu",
+      "country": "Japonya",
+      "flag": "🇯🇵",
+      "leagues": [
+        "Meiji Yasuda J1 League",
+        "J2 League",
+        "J3 League",
+        "Emperor's Cup"
+      ],
+      "matchKeywords": [
+        "j.ligi",
+        "j1",
+        "j2",
+        "j league",
+        "japonya",
+        "japan"
+      ],
+      "official": [
+        {
+          "name": "J.LEAGUE Official (EN)",
+          "url": "https://www.jleague.co/",
+          "note": "Resmi maç önü istatistikler, sakatlıklar ve cezalılar",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Sportsgambler J1 League",
+          "url": "https://www.sportsgambler.com/injuries/football/japan-j1-league/",
+          "note": "J1 League sakat ve cezalı tablosu",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Dan Orlowitz",
+          "handle": "@aishiterutokyo",
+          "outlet": "The Japan Times",
+          "tier": "Tier-1",
+          "specialty": "J.League ve Japonya futbolu İngilizce 1 numara",
+          "url": "https://x.com/aishiterutokyo"
+        },
+        {
+          "name": "Sean Carroll",
+          "handle": "@seankyaroru",
+          "outlet": "J-Talk Podcast",
+          "tier": "Tier-1",
+          "specialty": "J1/J2 taktik, kadro ve yerel saha muhabiri",
+          "url": "https://x.com/seankyaroru"
+        }
+      ],
+      "media": [
+        {
+          "name": "Gekisaka",
+          "url": "https://web.gekisaka.jp/",
+          "note": "Japonya'nın en hızlı J1/J2/J3 kadro ve sakatlık sitesi",
+          "lang": "ja"
+        },
+        {
+          "name": "ESPN J1 League",
+          "url": "https://www.espn.com/soccer/league/_/name/jpn.1",
+          "note": "Canlı akışa bağlı — J1 League haberleri",
+          "lang": "en"
+        }
+      ],
+      "liveFeedIds": [
+        "espn_jpn1"
+      ]
+    },
+    {
+      "id": "fb-south-korea",
+      "sport": "football",
+      "region": "Asya & Orta Doğu",
+      "country": "Güney Kore",
+      "flag": "🇰🇷",
+      "leagues": [
+        "K League 1",
+        "K League 2"
+      ],
+      "matchKeywords": [
+        "k-lig",
+        "k league",
+        "kore",
+        "korea"
+      ],
+      "official": [
+        {
+          "name": "K League Official",
+          "url": "https://www.kleague.com/",
+          "note": "Resmi maç kadroları ve kart cezalıları",
+          "lang": "ko"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "K League United",
+          "url": "https://www.kleagueunited.com/",
+          "note": "Canlı akışa bağlı — K League 1 & 2 İngilizce maç önü ve eksikler",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Paul Neat",
+          "handle": "@PaulNeat_",
+          "outlet": "K League United",
+          "tier": "Tier-1",
+          "specialty": "K League 1 & 2 İngilizce 1 numara analist",
+          "url": "https://x.com/PaulNeat_"
+        },
+        {
+          "name": "Steve Han",
+          "handle": "@realstevescores",
+          "outlet": "Kore Futbolu",
+          "tier": "Tier-1",
+          "specialty": "Kore milli takımı ve K League muhabiri",
+          "url": "https://x.com/realstevescores"
+        }
+      ],
+      "media": [
+        {
+          "name": "K League United",
+          "url": "https://www.kleagueunited.com/",
+          "note": "Canlı akışa bağlı — haftalık kadro ve sakatlık özetleri",
+          "lang": "en"
+        },
+        {
+          "name": "Naver Sports K-League",
+          "url": "https://sports.news.naver.com/kfootball/index",
+          "note": "Kore'nin ana spor haber akışı",
+          "lang": "ko"
+        }
+      ],
+      "liveFeedIds": [
+        "kleagueutd_kr"
+      ]
+    },
+    {
+      "id": "fb-iran-gulf",
+      "sport": "football",
+      "region": "Asya & Orta Doğu",
+      "country": "İran, Katar, BAE, Kuveyt & Bahreyn",
+      "flag": "🇮🇷",
+      "leagues": [
+        "Persian Gulf Pro League (İran)",
+        "Azadegan League (İran 2. Lig)",
+        "Qatar Stars League & 2nd Div",
+        "UAE Pro League",
+        "Kuwait Premier League",
+        "Bahrain 1st & 2nd League"
+      ],
+      "matchKeywords": [
+        "iran",
+        "azadegan",
+        "pro ligi",
+        "katar",
+        "qatar",
+        "kuveyt",
+        "kuwait",
+        "bahreyn",
+        "bahrain",
+        "uae",
+        "bae"
+      ],
+      "official": [
+        {
+          "name": "Qatar Stars League (QSL)",
+          "url": "https://www.qsl.qa/en",
+          "note": "Katar resmi fikstür ve takım haberleri",
+          "lang": "en"
+        },
+        {
+          "name": "UAE Pro League Official",
+          "url": "https://www.uaeproleague.ae/en",
+          "note": "BAE resmi maç önü ve istatistikleri",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Varzesh3 (İran)",
+          "url": "https://www.varzesh3.com/",
+          "note": "İran Pro Ligi & Azadegan Ligi en hızlı sakatlık/kadro sitesi",
+          "lang": "fa"
+        },
+        {
+          "name": "Kooora (Körfez & Arap Ligleri)",
+          "url": "https://www.kooora.com/",
+          "note": "Kuveyt, Bahreyn, Katar, BAE tam kadro ve fikstür",
+          "lang": "ar"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Wael Jabir",
+          "handle": "@waeljabir",
+          "outlet": "BabaGol / Orta Doğu",
+          "tier": "Tier-1",
+          "specialty": "Körfez ve Arap ligleri uzman muhabiri",
+          "url": "https://x.com/waeljabir"
+        }
+      ],
+      "media": [
+        {
+          "name": "Persian Football",
+          "url": "https://www.persianfootball.com/",
+          "note": "İran futbolunun en eski İngilizce haber kaynağı",
+          "lang": "en"
+        },
+        {
+          "name": "The National UAE Sport",
+          "url": "https://www.thenationalnews.com/sport/football/",
+          "note": "BAE ve Körfez futbolu İngilizce masası",
+          "lang": "en"
+        },
+        {
+          "name": "BabaGol",
+          "url": "https://www.babagol.net/",
+          "note": "Orta Doğu ve Afrika derin futbol gazeteciliği",
+          "lang": "en"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-india-thailand-china",
+      "sport": "football",
+      "region": "Asya & Orta Doğu",
+      "country": "Hindistan, Tayland & Çin",
+      "flag": "🇮🇳",
+      "leagues": [
+        "Indian Super League (ISL)",
+        "I-League",
+        "Thai League 1",
+        "Thai League 2",
+        "Chinese Super League (CSL)"
+      ],
+      "matchKeywords": [
+        "hindistan",
+        "indian",
+        "isl",
+        "tayland",
+        "thai",
+        "cin",
+        "çin",
+        "china",
+        "csl"
+      ],
+      "official": [
+        {
+          "name": "Indian Super League Official",
+          "url": "https://www.indiansuperleague.com/",
+          "note": "ISL resmi maç önü, sakatlık ve kadro merkezi",
+          "lang": "en"
+        },
+        {
+          "name": "Thai League Official",
+          "url": "https://thaileague.co.th/",
+          "note": "Thai League 1 & 2 resmi istatistikleri",
+          "lang": "th"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Khel Now Football (Hindistan)",
+          "url": "https://khelnow.com/football",
+          "note": "ISL & I-League maç önü eksikler ve muhtemel 11",
+          "lang": "en"
+        },
+        {
+          "name": "Ball Thai",
+          "url": "https://www.ballthai.com/",
+          "note": "Thai League 1 & 2 anlık kulüp haberleri",
+          "lang": "th"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Marcus Mergulhao",
+          "handle": "@MarcusMergulhao",
+          "outlet": "Times of India",
+          "tier": "Tier-1",
+          "specialty": "Hindistan ISL 1 numara son dakika ve transfer muhabiri",
+          "url": "https://x.com/MarcusMergulhao"
+        },
+        {
+          "name": "Gian Chansrichawla",
+          "handle": "@GianChansricha",
+          "outlet": "ESPN / Tayland",
+          "tier": "Tier-1",
+          "specialty": "Thai League 1 & 2 İngilizce uzman gazeteci",
+          "url": "https://x.com/GianChansricha"
+        }
+      ],
+      "media": [
+        {
+          "name": "IFTWC (Hindistan)",
+          "url": "https://iftwc.com/",
+          "note": "Bağımsız Hindistan futbol istihbarat platformu",
+          "lang": "en"
+        },
+        {
+          "name": "Main Stand (Tayland)",
+          "url": "https://mainstand.co.th/",
+          "note": "Tayland'ın en kaliteli spor analiz yayını",
+          "lang": "th"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-north-africa",
+      "sport": "football",
+      "region": "Afrika & Okyanusya",
+      "country": "Mısır, Fas, Cezayir & Tunus",
+      "flag": "🇪🇬",
+      "leagues": [
+        "Egyptian Premier League",
+        "Botola Pro (Fas)",
+        "Algerian Ligue 1",
+        "Tunisian Ligue 1 & Ligue 2"
+      ],
+      "matchKeywords": [
+        "misir",
+        "mısır",
+        "egypt",
+        "fas",
+        "morocco",
+        "botola",
+        "cezayir",
+        "algeria",
+        "tunus",
+        "tunisia"
+      ],
+      "official": [
+        {
+          "name": "Arryadia Fas Resmi Spor",
+          "url": "https://arryadia.snrt.ma/",
+          "note": "Botola Pro resmi yayıncı ve kadro duyuruları",
+          "lang": "fr"
+        },
+        {
+          "name": "FRMF Fas Federasyonu",
+          "url": "https://site.frmf.ma/",
+          "note": "Resmi disiplin ve fikstür bülteni",
+          "lang": "fr"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "FilGoal (Mısır)",
+          "url": "https://www.filgoal.com/",
+          "note": "Al Ahly, Zamalek ve Mısır ligi en hızlı kadro & sakatlık",
+          "lang": "ar"
+        },
+        {
+          "name": "KingFut (Mısır & Afrika)",
+          "url": "https://www.kingfut.com/",
+          "note": "Canlı akışa bağlı — İngilizce Mısır ve CAF haberleri",
+          "lang": "en"
+        },
+        {
+          "name": "DZfoot (Cezayir)",
+          "url": "https://www.dzfoot.com/",
+          "note": "Canlı akışa bağlı — Cezayir Ligue 1 resmi/yerel 1 numara",
+          "lang": "fr"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Maher Mezahi",
+          "handle": "@MezahiMaher",
+          "outlet": "BBC / Africa Five-a-side",
+          "tier": "Tier-1",
+          "specialty": "Cezayir ve Kuzey Afrika futbolu 1 numara muhabiri",
+          "url": "https://x.com/MezahiMaher"
+        },
+        {
+          "name": "Micky Jnr",
+          "handle": "@MickyJnr__",
+          "outlet": "CAF / Afrika Futbolu",
+          "tier": "Tier-1",
+          "specialty": "CAF Şampiyonlar Ligi ve Afrika kulüp istihbaratı",
+          "url": "https://x.com/MickyJnr__"
+        }
+      ],
+      "media": [
+        {
+          "name": "KingFut",
+          "url": "https://www.kingfut.com/",
+          "note": "Canlı akışa bağlı — Mısır futbolu İngilizce merkezi",
+          "lang": "en"
+        },
+        {
+          "name": "DZfoot",
+          "url": "https://www.dzfoot.com/",
+          "note": "Canlı akışa bağlı — Cezayir futbol otoritesi",
+          "lang": "fr"
+        },
+        {
+          "name": "Foot24 Tunisia",
+          "url": "https://www.foot24.tn/",
+          "note": "Tunus Ligue 1 & 2 günlük kulüp haberleri",
+          "lang": "fr"
+        }
+      ],
+      "liveFeedIds": [
+        "kingfut_eg",
+        "dzfoot_dz"
+      ]
+    },
+    {
+      "id": "fb-sub-saharan-africa",
+      "sport": "football",
+      "region": "Afrika & Okyanusya",
+      "country": "Güney Afrika, Nijerya, Kenya, Etiyopya & Kamerun",
+      "flag": "🇿🇦",
+      "leagues": [
+        "Betway Premiership (G. Afrika)",
+        "NPFL (Nijerya)",
+        "FKF Premier League (Kenya)",
+        "Ethiopian Premier League",
+        "Elite One (Kamerun)"
+      ],
+      "matchKeywords": [
+        "guney afrika",
+        "south africa",
+        "psl",
+        "nijerya",
+        "nigeria",
+        "kenya",
+        "etiyopya",
+        "ethiopia",
+        "kamerun",
+        "cameroon",
+        "elite one"
+      ],
+      "official": [
+        {
+          "name": "PSL South Africa Official",
+          "url": "https://www.psl.co.za/",
+          "note": "Güney Afrika resmi maç merkezi ve cezalılar",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "iDiski Times (G. Afrika)",
+          "url": "https://www.idiskitimes.co.za/",
+          "note": "Sundowns, Orlando Pirates, Kaizer Chiefs sakatlık & kadro",
+          "lang": "en"
+        },
+        {
+          "name": "FarPost Africa",
+          "url": "https://farpost.co.za/",
+          "note": "Güney & Doğu Afrika kulüp ve transfer istihbaratı",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Usher Komugisha",
+          "handle": "@UsherKomugisha",
+          "outlet": "Al Jazeera / CAF",
+          "tier": "Tier-1",
+          "specialty": "Ödüllü Pan-Afrika futbol muhabiri",
+          "url": "https://x.com/UsherKomugisha"
+        },
+        {
+          "name": "Lorenz Köhler",
+          "handle": "@Lorenz_KO",
+          "outlet": "iDiski Times",
+          "tier": "Tier-1",
+          "specialty": "Güney Afrika PSL ve Afrika kupaları insider",
+          "url": "https://x.com/Lorenz_KO"
+        }
+      ],
+      "media": [
+        {
+          "name": "Pan-Africa Football",
+          "url": "https://pan-africafootball.com/",
+          "note": "Kıta genelinde tüm ligler ve CAF kupaları",
+          "lang": "en"
+        },
+        {
+          "name": "Mozzart Sport Kenya",
+          "url": "https://www.mozzartsport.co.ke/football",
+          "note": "Kenya Premier Lig ve Doğu Afrika haberleri",
+          "lang": "en"
+        },
+        {
+          "name": "Soccer Ethiopia",
+          "url": "https://www.soccerethiopia.net/",
+          "note": "Etiyopya Premier Ligi resmi kadro ve sonuçları",
+          "lang": "en"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "fb-australia",
+      "sport": "football",
+      "region": "Afrika & Okyanusya",
+      "country": "Avustralya",
+      "flag": "🇦🇺",
+      "leagues": [
+        "Isuzu UTE A-League Men",
+        "Ninja A-League Women"
+      ],
+      "matchKeywords": [
+        "a-league",
+        "avustralya",
+        "australia",
+        "aleague"
+      ],
+      "official": [
+        {
+          "name": "A-Leagues Official Ins & Outs",
+          "url": "https://aleagues.com.au/news/",
+          "note": "Her hafta maç öncesi resmi 'Ins & Outs' kadro ve sakat listesi!",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "A-Leagues Ins & Outs Raporu",
+          "url": "https://aleagues.com.au/",
+          "note": "Ligin maçtan 24-48 saat önce açıkladığı resmi 20 kişilik kadrolar",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Vince Rugari",
+          "handle": "@VinceRugari",
+          "outlet": "Sydney Morning Herald",
+          "tier": "Tier-1",
+          "specialty": "Avustralya futbolu ve A-League 1 numara muhabiri",
+          "url": "https://x.com/VinceRugari"
+        }
+      ],
+      "media": [
+        {
+          "name": "ESPN Australia A-League",
+          "url": "https://www.espn.com.au/football/league/_/name/aus.1",
+          "note": "Canlı akışa bağlı — A-League maç önü ve eksikler",
+          "lang": "en"
+        }
+      ],
+      "liveFeedIds": [
+        "espn_aus1"
+      ]
+    },
+    {
+      "id": "fb-international-uefa",
+      "sport": "football",
+      "region": "Uluslararası",
+      "country": "UEFA · CONMEBOL · FIFA & Milli Takımlar",
+      "flag": "🌍",
+      "leagues": [
+        "UEFA Champions League",
+        "UEFA Europa League",
+        "UEFA Conference League",
+        "Copa Libertadores",
+        "Copa Sudamericana",
+        "AFC Champions League",
+        "CAF Champions League",
+        "FIFA / UEFA Milli Takımlar & Kadınlar"
+      ],
+      "matchKeywords": [
+        "champions league",
+        "europa league",
+        "conference league",
+        "libertadores",
+        "sudamericana",
+        "uefa",
+        "fifa",
+        "milli",
+        "friendly",
+        "hazirlik",
+        "hazırlık",
+        "women",
+        "bayanlar",
+        "kadinlar",
+        "u19",
+        "u23"
+      ],
+      "official": [
+        {
+          "name": "UEFA Official Match Centre",
+          "url": "https://www.uefa.com/",
+          "note": "UCL/UEL/UECL resmi sakat, cezalı (suspended) ve muhtemel 11'leri",
+          "lang": "en"
+        },
+        {
+          "name": "CONMEBOL Official",
+          "url": "https://www.conmebol.com/",
+          "note": "Copa Libertadores & Sudamericana resmi disiplin kararları",
+          "lang": "es"
+        },
+        {
+          "name": "FIFA Official",
+          "url": "https://www.fifa.com/",
+          "note": "Milli takım fikstürleri ve turnuva kadroları",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "UEFA Predicted Lineups & Missings",
+          "url": "https://www.uefa.com/uefachampionsleague/news/",
+          "note": "UEFA muhabirlerinin hazırladığı en güvenilir Avrupa kupası eksikleri",
+          "lang": "en"
+        },
+        {
+          "name": "Sportsgambler Champions League",
+          "url": "https://www.sportsgambler.com/injuries/football/uefa-champions-league/",
+          "note": "Avrupa kupaları sakat & cezalı özet tablosu",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Fabrizio Romano",
+          "handle": "@FabrizioRomano",
+          "outlet": "Global",
+          "tier": "Tier-1",
+          "specialty": "Dünya futbolu 1 numara global istihbarat",
+          "url": "https://x.com/FabrizioRomano"
+        },
+        {
+          "name": "David Ornstein",
+          "handle": "@David_Ornstein",
+          "outlet": "The Athletic",
+          "tier": "Tier-1",
+          "specialty": "Avrupa üst düzey kulüpler kesinleşmiş haberler",
+          "url": "https://x.com/David_Ornstein"
+        },
+        {
+          "name": "Florian Plettenberg",
+          "handle": "@Plettigoal",
+          "outlet": "Sky Sport",
+          "tier": "Tier-1",
+          "specialty": "Orta Avrupa & UEFA kupaları transfer/kadro",
+          "url": "https://x.com/Plettigoal"
+        },
+        {
+          "name": "César Luis Merlo",
+          "handle": "@CLMerlo",
+          "outlet": "Güney Amerika",
+          "tier": "Tier-1",
+          "specialty": "Libertadores & Sudamericana kulüp istihbaratı",
+          "url": "https://x.com/CLMerlo"
+        }
+      ],
+      "media": [
+        {
+          "name": "ESPN Global Soccer",
+          "url": "https://www.espn.com/soccer/",
+          "note": "Canlı akışa bağlı — UCL, UEL, UECL, Libertadores haberleri",
+          "lang": "en"
+        },
+        {
+          "name": "NTV Spor Dünyadan Futbol",
+          "url": "https://www.ntvspor.net/dunyadan-futbol",
+          "note": "Canlı akışa bağlı — Türkçe Avrupa kupaları ve dünya futbolu",
+          "lang": "tr"
+        }
+      ],
+      "liveFeedIds": [
+        "espn_soccer_all",
+        "espn_soccer_ucl",
+        "espn_uel",
+        "espn_uecl",
+        "espn_lib",
+        "ntvspor_dunya"
+      ]
+    },
+    {
+      "id": "bk-nba-wnba",
+      "sport": "basketball",
+      "region": "Amerika",
+      "country": "ABD — NBA & WNBA",
+      "flag": "🇺🇸",
+      "leagues": [
+        "NBA",
+        "WNBA",
+        "NBA G League"
+      ],
+      "matchKeywords": [
+        "nba",
+        "wnba",
+        "amerika basketbol",
+        "abd amerika"
+      ],
+      "official": [
+        {
+          "name": "NBA Official Injury Report",
+          "url": "https://official.nba.com/nba-injury-report-2025-26-season/",
+          "note": "NBA'in saat başı güncellenen resmi OUT/DOUBTFUL/QUESTIONABLE raporu",
+          "lang": "en"
+        },
+        {
+          "name": "NBA.com",
+          "url": "https://www.nba.com/news",
+          "note": "Resmi lig duyuruları ve cezalar",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "ESPN NBA Injuries (Canlı Entegre!)",
+          "url": "https://www.espn.com/nba/injuries",
+          "note": "Sitemize canlı çekilen anlık NBA sakatlık listesi",
+          "lang": "en"
+        },
+        {
+          "name": "RotoWire NBA Lineups",
+          "url": "https://www.rotowire.com/basketball/nba-lineups.php",
+          "note": "Maçtan 30 dk önce kesinleşen ilk 5'ler ve GTD'ler",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Shams Charania",
+          "handle": "@ShamsCharania",
+          "outlet": "ESPN",
+          "tier": "Tier-1",
+          "specialty": "NBA'in 1 numara sakatlık, kadro ve takas muhabiri",
+          "url": "https://x.com/ShamsCharania"
+        },
+        {
+          "name": "Underdog NBA",
+          "handle": "@Underdog__NBA",
+          "outlet": "Underdog Fantasy",
+          "tier": "Tier-1",
+          "specialty": "NBA'de resmi sakatlık ve ilk 5'leri saniyeler içinde paylaşan 1 numara hesap",
+          "url": "https://x.com/Underdog__NBA"
+        },
+        {
+          "name": "Chris Haynes",
+          "handle": "@ChrisBHaynes",
+          "outlet": "NBA Insider",
+          "tier": "Tier-1",
+          "specialty": "Yıldız oyuncuların sakatlık dönüş ve dinlendirme haberleri",
+          "url": "https://x.com/ChrisBHaynes"
+        },
+        {
+          "name": "Marc Stein",
+          "handle": "@TheSteinLine",
+          "outlet": "The Stein Line",
+          "tier": "Tier-1",
+          "specialty": "NBA yönetim, sakatlık ve kadro kulisi",
+          "url": "https://x.com/TheSteinLine"
+        },
+        {
+          "name": "Alexa Philippou",
+          "handle": "@alexaphilippou",
+          "outlet": "ESPN",
+          "tier": "Tier-1",
+          "specialty": "WNBA 1 numara muhabiri",
+          "url": "https://x.com/alexaphilippou"
+        }
+      ],
+      "media": [
+        {
+          "name": "ESPN NBA",
+          "url": "https://www.espn.com/nba/",
+          "note": "Canlı akışa bağlı — NBA haberleri & sakatlık API'si",
+          "lang": "en"
+        },
+        {
+          "name": "BBC Sport Basketball",
+          "url": "https://www.bbc.com/sport/basketball",
+          "note": "Canlı akışa bağlı — global basketbol özeti",
+          "lang": "en"
+        }
+      ],
+      "liveFeedIds": [
+        "espn_nba_inj",
+        "espn_nba_news",
+        "espn_wnba_news",
+        "bbc_basketball"
+      ]
+    },
+    {
+      "id": "bk-ncaa",
+      "sport": "basketball",
+      "region": "Amerika",
+      "country": "ABD — NCAA Kolej Basketbolu",
+      "flag": "🏀",
+      "leagues": [
+        "NCAA Division I (Erkekler)",
+        "NCAA Women (Kadınlar)"
+      ],
+      "matchKeywords": [
+        "ncaa",
+        "kolej",
+        "ogrenci spor",
+        "öğrenci spor"
+      ],
+      "official": [
+        {
+          "name": "NCAA Official Basketball",
+          "url": "https://www.ncaa.com/sports/basketball-men/d1",
+          "note": "Resmi fikstür ve istatistikler",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "RotoWire College Basketball Injuries",
+          "url": "https://www.rotowire.com/cbasketball/injury-report.php",
+          "note": "NCAA konferans bazlı sakat ve cezalı listesi",
+          "lang": "en"
+        },
+        {
+          "name": "Covers NCAA Injury Report",
+          "url": "https://www.covers.com/sport/basketball/ncaab/injuries",
+          "note": "Maç önü eksik oyuncu tablosu",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Jon Rothstein",
+          "handle": "@JonRothstein",
+          "outlet": "CBS Sports",
+          "tier": "Tier-1",
+          "specialty": "NCAA basketbolunun 1 numara maç önü kadro/sakatlık kaynağı",
+          "url": "https://x.com/JonRothstein"
+        },
+        {
+          "name": "Jeff Goodman",
+          "handle": "@GoodmanHoops",
+          "outlet": "The Field of 68",
+          "tier": "Tier-1",
+          "specialty": "NCAA sakatlık, kadro dışı ve koç haberleri",
+          "url": "https://x.com/GoodmanHoops"
+        }
+      ],
+      "media": [
+        {
+          "name": "ESPN Men's College Basketball",
+          "url": "https://www.espn.com/mens-college-basketball/",
+          "note": "Canlı akışa bağlı — NCAA günlük haberleri",
+          "lang": "en"
+        },
+        {
+          "name": "The Field of 68",
+          "url": "https://www.youtube.com/@TheFieldOf68",
+          "note": "NCAA günlük kadro ve saha içi istihbaratı",
+          "lang": "en"
+        }
+      ],
+      "liveFeedIds": [
+        "espn_ncaam_news"
+      ]
+    },
+    {
+      "id": "bk-euroleague-fiba",
+      "sport": "basketball",
+      "region": "Uluslararası",
+      "country": "Avrupa — EuroLeague, EuroCup, BCL & FIBA",
+      "flag": "🇪🇺",
+      "leagues": [
+        "Turkish Airlines EuroLeague",
+        "BKT EuroCup",
+        "Basketball Champions League (BCL)",
+        "FIBA Dünya Kupası & EuroBasket Elemeleri"
+      ],
+      "matchKeywords": [
+        "euroleague",
+        "eurocup",
+        "bcl",
+        "fiba",
+        "world cup qualification",
+        "americup",
+        "asian cup"
+      ],
+      "official": [
+        {
+          "name": "EuroLeague Official",
+          "url": "https://www.euroleaguebasketball.net/euroleague/",
+          "note": "Resmi maç önü sakatlık raporları (Injury Report)!",
+          "lang": "en"
+        },
+        {
+          "name": "FIBA Official",
+          "url": "https://www.fiba.basketball/",
+          "note": "Milli takım aday kadroları ve elemeler",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "BasketNews EuroLeague Injury Report",
+          "url": "https://basketnews.com/",
+          "note": "Her hafta güncellenen EuroLeague sakatlık ve dönüş listesi",
+          "lang": "en"
+        },
+        {
+          "name": "Eurohoops Sakatlık Takibi",
+          "url": "https://www.eurohoops.net/en/",
+          "note": "Canlı akışa bağlı — maç günü son dakika kadro dışıları",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Donatas Urbonas",
+          "handle": "@Urbodo",
+          "outlet": "BasketNews",
+          "tier": "Tier-1",
+          "specialty": "Avrupa basketbolunun 1 numara insider gazetecisi",
+          "url": "https://x.com/Urbodo"
+        },
+        {
+          "name": "Aris Barkas",
+          "handle": "@arbarkas",
+          "outlet": "Eurohoops",
+          "tier": "Tier-1",
+          "specialty": "EuroLeague yönetimleri, kontratlar ve sakatlıklar",
+          "url": "https://x.com/arbarkas"
+        },
+        {
+          "name": "Matteo Andreani",
+          "handle": "@matty_vanpersie",
+          "outlet": "BasketInside",
+          "tier": "Tier-1",
+          "specialty": "EuroLeague & Avrupa ligleri son dakika kadro/transfer",
+          "url": "https://x.com/matty_vanpersie"
+        },
+        {
+          "name": "Chema de Lucas",
+          "handle": "@chemadelucas",
+          "outlet": "Movistar+ / İspanya",
+          "tier": "Tier-1",
+          "specialty": "EuroLeague & İspanya ACB 1 numara istihbarat",
+          "url": "https://x.com/chemadelucas"
+        },
+        {
+          "name": "Emiliano Carchia",
+          "handle": "@Carchia",
+          "outlet": "Sportando",
+          "tier": "Tier-1",
+          "specialty": "Avrupa kulüpleri kadro değişiklikleri",
+          "url": "https://x.com/Carchia"
+        }
+      ],
+      "media": [
+        {
+          "name": "Eurohoops Global",
+          "url": "https://www.eurohoops.net/",
+          "note": "Canlı akışa bağlı — Avrupa basketbolu ana merkezi",
+          "lang": "en"
+        },
+        {
+          "name": "Sportando",
+          "url": "https://sportando.basketball/en/",
+          "note": "Canlı akışa bağlı — hızlı Avrupa transfer & sakatlık",
+          "lang": "en"
+        },
+        {
+          "name": "BasketNews",
+          "url": "https://basketnews.com/",
+          "note": "EuroLeague derin veri ve sakatlık raporları",
+          "lang": "en"
+        }
+      ],
+      "liveFeedIds": [
+        "eurohoops",
+        "eurohoops_tr",
+        "sportando"
+      ]
+    },
+    {
+      "id": "bk-turkiye",
+      "sport": "basketball",
+      "region": "Türkiye",
+      "country": "Türkiye Basketbol",
+      "flag": "🇹🇷",
+      "leagues": [
+        "Türkiye Sigorta BSL",
+        "ING KBSL (Kadınlar)",
+        "TBL (1. Lig)",
+        "TKBL (Kadınlar 1. Lig)"
+      ],
+      "matchKeywords": [
+        "bsl",
+        "kbsl",
+        "tkbl",
+        "tbl",
+        "türkiye şampiyonası",
+        "turkiye basketbol"
+      ],
+      "official": [
+        {
+          "name": "TBF Resmi (BSL / KBSL / TBL / TKBL)",
+          "url": "https://www.tbf.org.tr/",
+          "note": "Resmi maç kadroları, lisanslar ve disiplin kararları",
+          "lang": "tr"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "BasketFaul",
+          "url": "https://www.basketfaul.com.tr/",
+          "note": "Canlı akışa bağlı — BSL, KBSL, TBL, TKBL eksikler ve yabancı tercihleri",
+          "lang": "tr"
+        },
+        {
+          "name": "Eurohoops Türkiye",
+          "url": "https://www.eurohoops.net/tr/",
+          "note": "Canlı akışa bağlı — Fenerbahçe Beko, Anadolu Efes ve BSL sakatlıkları",
+          "lang": "tr"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "İsmail Şenol",
+          "handle": "@ismailsenol",
+          "outlet": "Anadolu Efes / beIN",
+          "tier": "Tier-1",
+          "specialty": "Türk basketbolu ve EuroLeague en güvenilir otorite",
+          "url": "https://x.com/ismailsenol"
+        },
+        {
+          "name": "Uğur Ozan Sulak",
+          "handle": "@ugurozan",
+          "outlet": "Socrates Dergi",
+          "tier": "Tier-1",
+          "specialty": "BSL, EuroLeague ve milli takım derin istihbarat",
+          "url": "https://x.com/ugurozan"
+        },
+        {
+          "name": "Çağlar Torun",
+          "handle": "@caglartorun",
+          "outlet": "Eurohoops TR / S Sport",
+          "tier": "Tier-1",
+          "specialty": "Fenerbahçe Beko, Efes ve BSL maç önü kadroları",
+          "url": "https://x.com/caglartorun"
+        },
+        {
+          "name": "Buğra Uzar",
+          "handle": "@bugrauzar24",
+          "outlet": "Eurohoops TR",
+          "tier": "Tier-1",
+          "specialty": "Türk kulüpleri sakatlık, kadro dışı ve transfer",
+          "url": "https://x.com/bugrauzar24"
+        }
+      ],
+      "media": [
+        {
+          "name": "BasketFaul",
+          "url": "https://www.basketfaul.com.tr/",
+          "note": "Canlı akışa bağlı — Türkiye'nin en köklü basketbol sitesi",
+          "lang": "tr"
+        },
+        {
+          "name": "TrendBasket",
+          "url": "https://trendbasket.net/",
+          "note": "Canlı akışa bağlı — BSL ve EuroLeague son dakika",
+          "lang": "tr"
+        },
+        {
+          "name": "NTV Spor Basketbol",
+          "url": "https://www.ntvspor.net/basketbol",
+          "note": "Canlı akışa bağlı — Türkçe basketbol haberleri",
+          "lang": "tr"
+        }
+      ],
+      "liveFeedIds": [
+        "basketfaul",
+        "eurohoops_tr",
+        "trendbasket",
+        "ntvspor_bsk"
+      ]
+    },
+    {
+      "id": "bk-europe-domestic",
+      "sport": "basketball",
+      "region": "Avrupa Büyük 5",
+      "country": "İspanya, İtalya, Fransa, Almanya, Yunanistan & Adriyatik",
+      "flag": "🇪🇸",
+      "leagues": [
+        "Liga Endesa ACB (İspanya)",
+        "LBA Serie A (İtalya)",
+        "Betclic Élite (Fransa)",
+        "easyCredit BBL (Almanya)",
+        "GBL (Yunanistan)",
+        "ABA League",
+        "LKL (Litvanya)",
+        "VTB United League",
+        "OBL (Polonya)",
+        "Winner League (İsrail)"
+      ],
+      "matchKeywords": [
+        "acb",
+        "endesa",
+        "lega a",
+        "lba",
+        "lnb",
+        "betclic",
+        "bbl",
+        "aba",
+        "vtb",
+        "lkl",
+        "winner league"
+      ],
+      "official": [
+        {
+          "name": "ACB Resmi (Parte Médico!)",
+          "url": "https://www.acb.com/",
+          "note": "İspanya ACB her hafta resmi sakatlık raporu yayınlar!",
+          "lang": "es"
+        },
+        {
+          "name": "LBA Serie A Official",
+          "url": "https://www.legabasket.it/",
+          "note": "İtalya resmi maç önü ve kadrolar",
+          "lang": "it"
+        },
+        {
+          "name": "LNB France Official",
+          "url": "https://www.lnb.fr/",
+          "note": "Fransa resmi lig merkezi",
+          "lang": "fr"
+        },
+        {
+          "name": "easyCredit BBL Official",
+          "url": "https://www.easycredit-bbl.de/",
+          "note": "Almanya BBL resmi portalı",
+          "lang": "de"
+        },
+        {
+          "name": "ABA League Official",
+          "url": "https://www.aba-liga.com/",
+          "note": "Adriyatik Ligi resmi kadro ve istatistikleri",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Encestando (İspanya ACB)",
+          "url": "https://encestando.es/",
+          "note": "Canlı akışa bağlı — ACB kadro, sakatlık ve transfer",
+          "lang": "es"
+        },
+        {
+          "name": "BeBasket (Fransa)",
+          "url": "https://www.bebasket.fr/",
+          "note": "Fransa Betclic Élite sakatlık ve kadro 1 numara",
+          "lang": "fr"
+        },
+        {
+          "name": "Sportando (İtalya & Avrupa)",
+          "url": "https://sportando.basketball/en/",
+          "note": "Canlı akışa bağlı — LBA, BBL, GBL tıbbi bültenler",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Chema de Lucas",
+          "handle": "@chemadelucas",
+          "outlet": "İspanya ACB",
+          "tier": "Tier-1",
+          "specialty": "İspanya Liga Endesa 1 numara insider",
+          "url": "https://x.com/chemadelucas"
+        },
+        {
+          "name": "Gabriel Pantel-Jouve",
+          "handle": "@GabrielPJ_",
+          "outlet": "BeBasket",
+          "tier": "Tier-1",
+          "specialty": "Fransa LNB & ASVEL/Monaco/Paris 1 numara",
+          "url": "https://x.com/GabrielPJ_"
+        },
+        {
+          "name": "Alessandro Luigi Maggi",
+          "handle": "@AlessandroMagg4",
+          "outlet": "Sportando",
+          "tier": "Tier-1",
+          "specialty": "İtalya LBA Serie A kulüp ve sakatlık muhabiri",
+          "url": "https://x.com/AlessandroMagg4"
+        },
+        {
+          "name": "Rupert Fabig",
+          "handle": "@rupertfabig",
+          "outlet": "Almanya BBL",
+          "tier": "Tier-1",
+          "specialty": "Almanya BBL ve Bayern/Alba Berlin muhabiri",
+          "url": "https://x.com/rupertfabig"
+        }
+      ],
+      "media": [
+        {
+          "name": "Gigantes del Basket",
+          "url": "https://www.gigantes.com/",
+          "note": "Canlı akışa bağlı — İspanya basketbol dergisi",
+          "lang": "es"
+        },
+        {
+          "name": "Encestando",
+          "url": "https://encestando.es/",
+          "note": "Canlı akışa bağlı — ACB kulis ve sakatlık",
+          "lang": "es"
+        },
+        {
+          "name": "SDNA Basket (Yunanistan)",
+          "url": "https://www.sdna.gr/mpasket",
+          "note": "Panathinaikos & Olympiakos günlük sakatlıklar",
+          "lang": "el"
+        }
+      ],
+      "liveFeedIds": [
+        "gigantes_es",
+        "encestando_es",
+        "sportando",
+        "eurohoops"
+      ]
+    },
+    {
+      "id": "bk-asia-oceania-latam",
+      "sport": "basketball",
+      "region": "Asya & Orta Doğu",
+      "country": "Avustralya, Japonya, G. Kore, Filipinler, Tayvan & Latin Amerika",
+      "flag": "🇦🇺",
+      "leagues": [
+        "NBL (Avustralya)",
+        "B.League B1 & B2 (Japonya)",
+        "KBL & WKBL (G. Kore)",
+        "CBA (Çin)",
+        "PBA & MPBL (Filipinler)",
+        "P.LEAGUE+ / TPBL (Tayvan)",
+        "Liga Nacional (Arjantin)",
+        "NBB (Brezilya)",
+        "BSN (Porto Riko)"
+      ],
+      "matchKeywords": [
+        "nbl",
+        "b league",
+        "b2",
+        "japonya",
+        "wkbl",
+        "kbl",
+        "kore",
+        "pba",
+        "mpbl",
+        "cba",
+        "p.league",
+        "nbb",
+        "bsn"
+      ],
+      "official": [
+        {
+          "name": "NBL Official Injury Report",
+          "url": "https://nbl.com.au/news",
+          "note": "Avustralya NBL haftalık resmi sakatlık raporu!",
+          "lang": "en"
+        },
+        {
+          "name": "B.LEAGUE Official (Japonya)",
+          "url": "https://www.bleague.jp/",
+          "note": "B1 & B2 resmi sakatlık listesi (Injury List)",
+          "lang": "ja"
+        },
+        {
+          "name": "WKBL & KBL Resmi (G. Kore)",
+          "url": "https://www.wkbl.or.kr/",
+          "note": "Kore kadın & erkek ligi resmi kadroları",
+          "lang": "ko"
+        },
+        {
+          "name": "LNB Brezilya (NBB)",
+          "url": "https://lnb.com.br/",
+          "note": "Brezilya NBB resmi istatistikleri",
+          "lang": "pt"
+        },
+        {
+          "name": "BSN Porto Riko",
+          "url": "https://www.bsnpr.com/",
+          "note": "Porto Riko ligi resmi portalı",
+          "lang": "es"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "NBL Resmi Sakatlık Listesi",
+          "url": "https://nbl.com.au/",
+          "note": "Her tur öncesi resmi oyuncu durumları",
+          "lang": "en"
+        },
+        {
+          "name": "Asia-Basket.com",
+          "url": "https://www.asia-basket.com/",
+          "note": "Japonya, Kore, Filipinler, Çin, Tayvan kadro ve transferleri",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Olgun Uluc",
+          "handle": "@OlgunUluc",
+          "outlet": "ESPN Australia",
+          "tier": "Tier-1",
+          "specialty": "Avustralya NBL tartışmasız 1 numara insider",
+          "url": "https://x.com/OlgunUluc"
+        },
+        {
+          "name": "Kaz Nagatsuka",
+          "handle": "@kaznagatsuka",
+          "outlet": "Japonya B.League",
+          "tier": "Tier-1",
+          "specialty": "Japonya basketbolu İngilizce muhabiri",
+          "url": "https://x.com/kaznagatsuka"
+        }
+      ],
+      "media": [
+        {
+          "name": "Spin.ph Basketball (Filipinler)",
+          "url": "https://www.spin.ph/basketball",
+          "note": "PBA & MPBL günlük sakatlık ve kadro haberleri",
+          "lang": "en"
+        },
+        {
+          "name": "Básquet Plus (Arjantin)",
+          "url": "https://www.basquetplus.com/",
+          "note": "Arjantin Liga Nacional ve Güney Amerika basketbolu",
+          "lang": "es"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "tn-atp-wta",
+      "sport": "tennis",
+      "region": "Uluslararası",
+      "country": "Global — ATP Tour & WTA Tour (Grand Slam · Masters)",
+      "flag": "🎾",
+      "leagues": [
+        "Grand Slam (AO, RG, Wimbledon, US Open)",
+        "ATP Masters 1000 / 500 / 250",
+        "WTA 1000 / 500 / 250",
+        "Davis Cup & Billie Jean King Cup"
+      ],
+      "matchKeywords": [
+        "atp",
+        "wta",
+        "grand slam",
+        "wimbledon",
+        "roland garros",
+        "us open",
+        "australian open",
+        "davis cup"
+      ],
+      "official": [
+        {
+          "name": "ATP Tour Official",
+          "url": "https://www.atptour.com/en/scores/current",
+          "note": "Resmi çekilmeler (WD), Lucky Loser ve maç takvimi",
+          "lang": "en"
+        },
+        {
+          "name": "WTA Tour Official",
+          "url": "https://www.wtatour.com/scores",
+          "note": "WTA resmi çekilme ve sakatlık bültenleri",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Entry Lists Updates (X)",
+          "url": "https://x.com/EntryLists",
+          "note": "ATP, WTA ve Challenger son dakika çekilmelerini (WD) saniyeler içinde paylaşır!",
+          "lang": "en"
+        },
+        {
+          "name": "Tennis Explorer Sakatlık/RET",
+          "url": "https://www.tennisexplorer.com/",
+          "note": "Son maçta sakatlıktan çekilen (RET) oyuncuların takibi",
+          "lang": "en"
+        },
+        {
+          "name": "Tennis Abstract",
+          "url": "https://www.tennisabstract.com/",
+          "note": "Zemin bazlı servis tutma, tie-break ve yorgunluk analizi",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "José Morgado",
+          "handle": "@josemorgado",
+          "outlet": "Tenis Muhabiri",
+          "tier": "Tier-1",
+          "specialty": "ATP, WTA ve Challenger anlık çekilme, sakatlık ve kura takibi",
+          "url": "https://x.com/josemorgado"
+        },
+        {
+          "name": "Entry Lists Updates",
+          "handle": "@EntryLists",
+          "outlet": "Kura & Çekilme Takip",
+          "tier": "Tier-1",
+          "specialty": "Tüm turlarda resmi çekilme (OUT) ve Lucky Loser alarmları",
+          "url": "https://x.com/EntryLists"
+        },
+        {
+          "name": "Reem Abulleil",
+          "handle": "@ReemAbulleil",
+          "outlet": "The National / WTA-ATP",
+          "tier": "Tier-1",
+          "specialty": "Turnuva içi oyuncu sağlık durumu ve basın toplantıları",
+          "url": "https://x.com/ReemAbulleil"
+        },
+        {
+          "name": "Ben Rothenberg",
+          "handle": "@BenRothenberg",
+          "outlet": "Bounces",
+          "tier": "Tier-1",
+          "specialty": "ATP/WTA sakatlık, kural ve saha içi istihbaratı",
+          "url": "https://x.com/BenRothenberg"
+        },
+        {
+          "name": "Michal Samulski",
+          "handle": "@MichalSamulski",
+          "outlet": "Entry Lists / Polonya",
+          "tier": "Tier-1",
+          "specialty": "ATP & WTA kura ve erken çekilme uzmanı",
+          "url": "https://x.com/MichalSamulski"
+        },
+        {
+          "name": "Tumaini Carayol",
+          "handle": "@tumcarayol",
+          "outlet": "The Guardian",
+          "tier": "Tier-1",
+          "specialty": "WTA ve Grand Slam saha kenarı muhabiri",
+          "url": "https://x.com/tumcarayol"
+        }
+      ],
+      "media": [
+        {
+          "name": "BBC Sport Tennis",
+          "url": "https://www.bbc.com/sport/tennis",
+          "note": "Canlı akışa bağlı — resmi sakatlık ve çekilme haberleri",
+          "lang": "en"
+        },
+        {
+          "name": "Ubitennis",
+          "url": "https://www.ubitennis.net/",
+          "note": "Canlı akışa bağlı — basın toplantısı ve fiziksel durum takibi",
+          "lang": "en"
+        },
+        {
+          "name": "ESPN ATP & WTA",
+          "url": "https://www.espn.com/tennis/",
+          "note": "Canlı akışa bağlı — ATP & WTA günlük akış",
+          "lang": "en"
+        }
+      ],
+      "liveFeedIds": [
+        "espn_atp_news",
+        "espn_wta_news",
+        "bbc_tennis",
+        "ubitennis"
+      ]
+    },
+    {
+      "id": "tn-challenger-itf-utr",
+      "sport": "tennis",
+      "region": "Uluslararası",
+      "country": "ATP Challenger · WTA 125 · ITF & UTR Pro",
+      "flag": "🏆",
+      "leagues": [
+        "ATP Challenger Tour",
+        "WTA 125",
+        "ITF World Tennis Tour",
+        "UTR Pro Tennis Tour (PTT)"
+      ],
+      "matchKeywords": [
+        "challenger",
+        "wta 125",
+        "125k",
+        "utr",
+        "ptt",
+        "itf",
+        "men singles",
+        "women singles",
+        "doubles"
+      ],
+      "official": [
+        {
+          "name": "ATP Challenger Official",
+          "url": "https://www.atptour.com/en/atp-challenger-tour",
+          "note": "Challenger resmi kura, çekilmeler ve canlı skorlar",
+          "lang": "en"
+        },
+        {
+          "name": "ITF World Tennis Tour",
+          "url": "https://www.itftennis.com/en/tournament-calendar/",
+          "note": "ITF turnuva faktör sheet'leri (kort hızı, top markası, rakım!)",
+          "lang": "en"
+        },
+        {
+          "name": "UTR Pro Tennis Tour",
+          "url": "https://www.utrsports.net/pages/pro-tennis-tour",
+          "note": "UTR PTT turnuva formatı ve grup maçları",
+          "lang": "en"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Dartfish / Challenger Entry List",
+          "url": "https://www.dartsrankings.com/tennis/",
+          "note": "Haftalık Challenger & ATP giriş/çekilme listesi",
+          "lang": "en"
+        },
+        {
+          "name": "Tennis Tonic Live Withdrawals",
+          "url": "https://tennistonic.com/",
+          "note": "Maç içi medikal mola (MTO) ve çekilme kayıtları",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "ATP Challenger Official",
+          "handle": "@ATPChallenger",
+          "outlet": "ATP Tour",
+          "tier": "Tier-1",
+          "specialty": "Challenger resmi maç ve sakatlık güncellemeleri",
+          "url": "https://x.com/ATPChallenger"
+        },
+        {
+          "name": "Mario Boccardi",
+          "handle": "@marioboc17",
+          "outlet": "Tenis Analist",
+          "tier": "Tier-1",
+          "specialty": "Challenger & ITF derin saha ve oyuncu formu takibi",
+          "url": "https://x.com/marioboc17"
+        },
+        {
+          "name": "Giovanni Pelazzo",
+          "handle": "@giovannipelazzo",
+          "outlet": "Tenis Muhabiri",
+          "tier": "Tier-1",
+          "specialty": "Challenger & İtalyan/Avrupa turnuvaları istihbaratı",
+          "url": "https://x.com/giovannipelazzo"
+        }
+      ],
+      "media": [
+        {
+          "name": "Ubitennis",
+          "url": "https://www.ubitennis.net/",
+          "note": "Canlı akışa bağlı — Challenger & ATP/WTA saha notları",
+          "lang": "en"
+        }
+      ],
+      "liveFeedIds": [
+        "ubitennis",
+        "espn_atp_news",
+        "espn_wta_news"
+      ]
+    },
+    {
+      "id": "tn-turkiye",
+      "sport": "tennis",
+      "region": "Türkiye",
+      "country": "Türkiye Tenis",
+      "flag": "🇹🇷",
+      "leagues": [
+        "Türkiye Tenis Federasyonu (TTF)",
+        "Türk Oyuncular ATP/WTA/ITF Takibi"
+      ],
+      "matchKeywords": [
+        "tenis",
+        "tennis",
+        "ttf"
+      ],
+      "official": [
+        {
+          "name": "TTF Türkiye Tenis Federasyonu",
+          "url": "https://www.ttf.org.tr/",
+          "note": "Resmi duyurular ve Antalya/İstanbul ITF-Challenger turnuvaları",
+          "lang": "tr"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Kort Dergisi",
+          "url": "https://www.kortdergi.com/",
+          "note": "Canlı akışa bağlı — Türkiye'nin tek uzman tenis dergisi",
+          "lang": "tr"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Mert Ertunga",
+          "handle": "@MertErtunga",
+          "outlet": "Tenis Analist / Podcast",
+          "tier": "Tier-1",
+          "specialty": "ATP/WTA taktik ve oyuncu formu Türkçe 1 numara analist",
+          "url": "https://x.com/MertErtunga"
+        },
+        {
+          "name": "İnan Özdemir",
+          "handle": "@inanozdemir",
+          "outlet": "Socrates / Eurosport",
+          "tier": "Tier-1",
+          "specialty": "Grand Slam ve ATP/WTA yorum & haberleri",
+          "url": "https://x.com/inanozdemir"
+        }
+      ],
+      "media": [
+        {
+          "name": "Kort Dergisi",
+          "url": "https://www.kortdergi.com/",
+          "note": "Canlı akışa bağlı — Türkçe tenis haberleri",
+          "lang": "tr"
+        },
+        {
+          "name": "NTV Spor Tenis",
+          "url": "https://www.ntvspor.net/tenis",
+          "note": "Canlı akışa bağlı — son dakika tenis haberleri",
+          "lang": "tr"
+        }
+      ],
+      "liveFeedIds": [
+        "kortdergi",
+        "ntvspor_ten"
+      ]
+    },
+    {
+      "id": "vb-turkiye",
+      "sport": "volleyball",
+      "region": "Türkiye",
+      "country": "Türkiye Voleybol",
+      "flag": "🇹🇷",
+      "leagues": [
+        "Vodafone Sultanlar Ligi",
+        "SMS Grup Efeler Ligi",
+        "KFC Kadınlar 1. Ligi",
+        "Alpaslan Endüstri 1. Lig",
+        "AXA Sigorta Kupa Voley"
+      ],
+      "matchKeywords": [
+        "sultanlar",
+        "efeler",
+        "tvf",
+        "voleybol",
+        "kupa voley",
+        "turkiye voleybol"
+      ],
+      "official": [
+        {
+          "name": "TVF Resmi (DataProject / VolleyStation)",
+          "url": "https://tvf.org.tr/",
+          "note": "Resmi maç kağıtları, yabancı kontenjanı ve hakemler",
+          "lang": "tr"
+        },
+        {
+          "name": "TVF Canlı İstatistik Merkezi",
+          "url": "https://tvf-web.dataproject.com/",
+          "note": "Maç öncesi resmi 14 kişilik kadro (libero/sakat kontrolü!)",
+          "lang": "tr"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Voleybolun Sesi",
+          "url": "https://voleybolunsesi.com/",
+          "note": "Canlı akışa bağlı — VakıfBank, Eczacıbaşı, Fenerbahçe, Galatasaray sakat/kadro",
+          "lang": "tr"
+        },
+        {
+          "name": "Voleybol Plus",
+          "url": "https://www.voleybolplus.com/",
+          "note": "Canlı akışa bağlı — son dakika sakatlık, ameliyat ve kadro dışı bilgileri",
+          "lang": "tr"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Voleybolun Sesi",
+          "handle": "@voleybolunsesi",
+          "outlet": "Voleybolun Sesi",
+          "tier": "Tier-1",
+          "specialty": "Türkiye Sultanlar & Efeler Ligi 1 numara haber ve kadro ağı",
+          "url": "https://x.com/voleybolunsesi"
+        },
+        {
+          "name": "Voleybol Plus",
+          "handle": "@voleybolplus",
+          "outlet": "Voleybol Plus",
+          "tier": "Tier-1",
+          "specialty": "Kulüp içi tıbbi güncellemeler, transfer ve kadro istihbaratı",
+          "url": "https://x.com/voleybolplus"
+        },
+        {
+          "name": "Gibby (Barış)",
+          "handle": "@gibbybaris",
+          "outlet": "Voleybol Insider",
+          "tier": "Tier-1",
+          "specialty": "Sultanlar Ligi, Avrupa ve milli takım son dakika istihbaratı",
+          "url": "https://x.com/gibbybaris"
+        },
+        {
+          "name": "Mehmet Sevinç",
+          "handle": "@mehmetsevinc_",
+          "outlet": "TRT Spor",
+          "tier": "Tier-1",
+          "specialty": "Filenin Sultanları & Sultanlar Ligi saha muhabiri",
+          "url": "https://x.com/mehmetsevinc_"
+        }
+      ],
+      "media": [
+        {
+          "name": "Voleybolun Sesi",
+          "url": "https://voleybolunsesi.com/",
+          "note": "Canlı akışa bağlı — Türkiye voleybolunun ana kaynağı",
+          "lang": "tr"
+        },
+        {
+          "name": "Voleybol Plus",
+          "url": "https://www.voleybolplus.com/",
+          "note": "Canlı akışa bağlı — transfer & sakatlık istihbaratı",
+          "lang": "tr"
+        },
+        {
+          "name": "Voleybol Magazin",
+          "url": "https://www.voleybolmagazin.com/",
+          "note": "Canlı akışa bağlı — Sultanlar & Efeler Ligi",
+          "lang": "tr"
+        },
+        {
+          "name": "NTV Spor Voleybol",
+          "url": "https://www.ntvspor.net/voleybol",
+          "note": "Canlı akışa bağlı — voleybol son dakika",
+          "lang": "tr"
+        }
+      ],
+      "liveFeedIds": [
+        "voleybolunsesi",
+        "voleybolplus",
+        "voleybolmag",
+        "ntvspor_vol"
+      ]
+    },
+    {
+      "id": "vb-italy",
+      "sport": "volleyball",
+      "region": "Avrupa Büyük 5",
+      "country": "İtalya Voleybol",
+      "flag": "🇮🇹",
+      "leagues": [
+        "SuperLega Credem Banca (Erkekler)",
+        "Serie A1 Tigotà (Kadınlar)",
+        "Serie A2 Erkek & Kadın"
+      ],
+      "matchKeywords": [
+        "superlega",
+        "serie a1",
+        "serie a2",
+        "legavolley",
+        "italya voleybol"
+      ],
+      "official": [
+        {
+          "name": "Lega Pallavolo Serie A (Erkekler)",
+          "url": "https://www.legavolley.it/",
+          "note": "Resmi maç bültenleri ve sakatlık açıklamaları",
+          "lang": "it"
+        },
+        {
+          "name": "Lega Volley Femminile (A1 & A2)",
+          "url": "https://www.legavolleyfemminile.it/",
+          "note": "Conegliano, Milano, Scandicci, Novara ve Serie A2 resmi kadroları",
+          "lang": "it"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "VolleyNews.it",
+          "url": "https://www.volleynews.it/",
+          "note": "Canlı akışa bağlı — İtalya A1/A2 sakatlık ve kadro haberleri",
+          "lang": "it"
+        },
+        {
+          "name": "iVolley Magazine",
+          "url": "https://www.ivolleymagazine.it/",
+          "note": "İtalyan voleybol kulisi ve sakatlık raporları",
+          "lang": "it"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Gian Luca Pasini",
+          "handle": "@gianlucapasini",
+          "outlet": "La Gazzetta dello Sport",
+          "tier": "Tier-1",
+          "specialty": "İtalya ve dünya voleybolunun en güvenilir muhabiri",
+          "url": "https://x.com/gianlucapasini"
+        },
+        {
+          "name": "Alessandro Garotta",
+          "handle": "@ale_garotta",
+          "outlet": "VolleyNews",
+          "tier": "Tier-1",
+          "specialty": "Serie A1 Kadınlar & Erkekler transfer ve sakatlık",
+          "url": "https://x.com/ale_garotta"
+        }
+      ],
+      "media": [
+        {
+          "name": "VolleyNews.it",
+          "url": "https://www.volleynews.it/",
+          "note": "Canlı akışa bağlı — İtalya'nın en hızlı voleybol portalı",
+          "lang": "it"
+        },
+        {
+          "name": "Volleyball.it",
+          "url": "https://www.volleyball.it/",
+          "note": "İtalyan voleybolunun köklü haber sitesi",
+          "lang": "it"
+        }
+      ],
+      "liveFeedIds": [
+        "volleynews_it"
+      ]
+    },
+    {
+      "id": "vb-poland",
+      "sport": "volleyball",
+      "region": "Orta & Doğu Avrupa",
+      "country": "Polonya Voleybol",
+      "flag": "🇵🇱",
+      "leagues": [
+        "PlusLiga (Erkekler)",
+        "Tauron Liga (Kadınlar)",
+        "Tauron 1. Liga"
+      ],
+      "matchKeywords": [
+        "plusliga",
+        "tauron",
+        "siatkowki",
+        "liga siatkowki",
+        "polonya voleybol"
+      ],
+      "official": [
+        {
+          "name": "PlusLiga Official",
+          "url": "https://www.plusliga.pl/",
+          "note": "Resmi maç kağıtları, sakatlık ve istatistik merkezi",
+          "lang": "pl"
+        },
+        {
+          "name": "Tauron Liga Official",
+          "url": "https://www.tauronliga.pl/",
+          "note": "Polonya Kadınlar Ligi resmi portalı",
+          "lang": "pl"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Strefa Siatkówki (siatka.org)",
+          "url": "https://siatka.org/",
+          "note": "PlusLiga ve Tauron Liga en kapsamlı sakatlık/kadro haberleri",
+          "lang": "pl"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Jakub Balcerzak",
+          "handle": "@Jakub110Jakub",
+          "outlet": "Polonya Voleybol",
+          "tier": "Tier-1",
+          "specialty": "PlusLiga, Tauron Liga ve dünya voleybolu 1 numara insider",
+          "url": "https://x.com/Jakub110Jakub"
+        },
+        {
+          "name": "Sara Kalisz",
+          "handle": "@SaraKalisz",
+          "outlet": "TVP Sport",
+          "tier": "Tier-1",
+          "specialty": "Polonya kulüpleri ve milli takım sağlık/kadro muhabiri",
+          "url": "https://x.com/SaraKalisz"
+        }
+      ],
+      "media": [
+        {
+          "name": "Strefa Siatkówki",
+          "url": "https://siatka.org/",
+          "note": "Polonya voleybolunun 1 numara portalı",
+          "lang": "pl"
+        },
+        {
+          "name": "TVP Sport Siatkówka",
+          "url": "https://sport.tvp.pl/siatkowka",
+          "note": "Resmi kamu yayıncısı voleybol masası",
+          "lang": "pl"
+        }
+      ],
+      "liveFeedIds": []
+    },
+    {
+      "id": "vb-brazil-argentina",
+      "sport": "volleyball",
+      "region": "Amerika",
+      "country": "Brezilya & Arjantin Voleybol",
+      "flag": "🇧🇷",
+      "leagues": [
+        "Superliga Masculina (Brezilya)",
+        "Superliga Feminina (Brezilya)",
+        "Liga de Voleibol Argentina A1"
+      ],
+      "matchKeywords": [
+        "superliga",
+        "liga argentina a1",
+        "aclav",
+        "brezilya voleybol",
+        "arjantin voleybol"
+      ],
+      "official": [
+        {
+          "name": "CBV Superliga Official",
+          "url": "https://superliga.cbv.com.br/",
+          "note": "Brezilya Superliga resmi kadro ve istatistikleri",
+          "lang": "pt"
+        },
+        {
+          "name": "ACLAV Argentina A1",
+          "url": "https://www.aclav.com/",
+          "note": "Liga Argentina A1 resmi maç merkezi",
+          "lang": "es"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "Web Vôlei",
+          "url": "https://webvolei.com.br/",
+          "note": "Canlı akışa bağlı — Brezilya Superliga sakatlık & kadro 1 numara",
+          "lang": "pt"
+        },
+        {
+          "name": "Somos Vóley (Arjantin)",
+          "url": "https://www.somosvoley.com/",
+          "note": "Arjantin A1 ve Güney Amerika voleybol otoritesi",
+          "lang": "es"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "Bruno Voloch",
+          "handle": "@brunovoloch",
+          "outlet": "O Tempo",
+          "tier": "Tier-1",
+          "specialty": "Brezilya Superliga transfer, kulüp ve sakatlık 1 numara",
+          "url": "https://x.com/brunovoloch"
+        }
+      ],
+      "media": [
+        {
+          "name": "Web Vôlei",
+          "url": "https://webvolei.com.br/",
+          "note": "Canlı akışa bağlı — Brezilya voleybol lideri",
+          "lang": "pt"
+        },
+        {
+          "name": "ge.globo Vôlei",
+          "url": "https://ge.globo.com/volei/",
+          "note": "Brezilya ana akım voleybol masası",
+          "lang": "pt"
+        }
+      ],
+      "liveFeedIds": [
+        "webvolei_br"
+      ]
+    },
+    {
+      "id": "vb-cev-asia-europe",
+      "sport": "volleyball",
+      "region": "Uluslararası",
+      "country": "CEV · VNL · Japonya · G. Kore · Almanya · Danimarka & Rusya",
+      "flag": "🌍",
+      "leagues": [
+        "CEV Şampiyonlar Ligi",
+        "CEV Cup & Challenge Cup",
+        "VNL / FIVB",
+        "SV.League (Japonya)",
+        "Dodram V-League (G. Kore)",
+        "1. Bundesliga (Almanya)",
+        "VolleyLigaen (Danimarka)",
+        "Superliga (Rusya)"
+      ],
+      "matchKeywords": [
+        "cev",
+        "vnl",
+        "fivb",
+        "sv.league",
+        "v-league",
+        "volleyligaen",
+        "pro league",
+        "danimarka"
+      ],
+      "official": [
+        {
+          "name": "CEV Official",
+          "url": "https://www.cev.eu/",
+          "note": "Avrupa kupaları resmi 14 kişilik kadro ve istatistikler",
+          "lang": "en"
+        },
+        {
+          "name": "Volleyball World (FIVB/VNL)",
+          "url": "https://en.volleyballworld.com/",
+          "note": "Dünya voleybolu ve Japonya SV.League resmi merkezi",
+          "lang": "en"
+        },
+        {
+          "name": "SV.League Japonya",
+          "url": "https://www.svleague.jp/",
+          "note": "Japonya profesyonel voleybol ligi resmi sitesi",
+          "lang": "ja"
+        },
+        {
+          "name": "KOVO Kore V-League",
+          "url": "https://www.kovo.co.kr/",
+          "note": "Güney Kore V-League resmi kadro ve yabancı oyuncu raporları",
+          "lang": "ko"
+        },
+        {
+          "name": "Volleyball Danmark (VolleyLigaen)",
+          "url": "https://volleyball.dk/",
+          "note": "Danimarka VolleyLigaen resmi portalı",
+          "lang": "da"
+        },
+        {
+          "name": "Volleyball-Bundesliga (Almanya)",
+          "url": "https://www.volleyball-bundesliga.de/",
+          "note": "Almanya 1. Bundesliga resmi kadrolar",
+          "lang": "de"
+        }
+      ],
+      "injuryLineup": [
+        {
+          "name": "WorldofVolley",
+          "url": "https://worldofvolley.com/",
+          "note": "Rusya, Japonya, Kore, Avrupa tüm ligler tek merkez",
+          "lang": "en"
+        },
+        {
+          "name": "Volleybox",
+          "url": "https://volleybox.net/",
+          "note": "Güncel kadro ve maç önü dizilişleri",
+          "lang": "en"
+        }
+      ],
+      "reporters": [
+        {
+          "name": "WorldofVolley",
+          "handle": "@WofVOLLEY",
+          "outlet": "WorldofVolley",
+          "tier": "Tier-1",
+          "specialty": "Global voleybol son dakika transfer ve sakatlık akışı",
+          "url": "https://x.com/WofVOLLEY"
+        },
+        {
+          "name": "CEV Official",
+          "handle": "@CEVolleyball",
+          "outlet": "CEV",
+          "tier": "Tier-1",
+          "specialty": "Şampiyonlar Ligi resmi kadro ve maç güncellemeleri",
+          "url": "https://x.com/CEVolleyball"
+        }
+      ],
+      "media": [
+        {
+          "name": "WorldofVolley",
+          "url": "https://worldofvolley.com/",
+          "note": "Uluslararası voleybol haber merkezi",
+          "lang": "en"
+        },
+        {
+          "name": "Naver Sports Volleyball (Kore)",
+          "url": "https://sports.news.naver.com/volleyball/index",
+          "note": "Kore V-League günlük sakatlık ve kadro haberleri",
+          "lang": "ko"
+        }
+      ],
+      "liveFeedIds": [
+        "voleybolunsesi",
+        "volleynews_it"
+      ]
+    }
+  ]
+}

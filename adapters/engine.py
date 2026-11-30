@@ -30,6 +30,7 @@ from adapters.polymarket import PolymarketAdapter
 from adapters.stake import StakeAdapter
 from adapters.gamdom import GamdomAdapter
 from adapters.stats_radar import StatsRadarEnricher
+from adapters.sports_intel import SportsIntelCollector, enrich_records_with_intel
 from adapters.xbet import XBetAdapter
 
 
@@ -161,6 +162,13 @@ class MultiSourceDataEngine:
         # Statistical form, streak & deep-market line alerts (corners, cards, fouls, goals, quarters)
         try:
             StatsRadarEnricher().enrich_records(prioritized_sports)
+        except Exception:
+            pass
+
+        # Live global & Turkish injury/suspension/squad intelligence enrichment
+        try:
+            intel_snap = SportsIntelCollector().write_snapshot()
+            enrich_records_with_intel(prioritized_sports, intel_snap)
         except Exception:
             pass
 

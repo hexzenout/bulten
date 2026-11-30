@@ -1382,7 +1382,7 @@
       lines: "all-sites"
     };
     safe.tab = tabMap[safe.tab] || safe.tab || DEFAULT_TAB;
-    if (!["opportunities", "markets", "all-sites", "drops", "sources", "bot"].includes(safe.tab)) safe.tab = DEFAULT_TAB;
+    if (!["opportunities", "markets", "all-sites", "drops", "sources", "bot", "intel"].includes(safe.tab)) safe.tab = DEFAULT_TAB;
     if (safe.sport === "polymarket") {
       safe.marketCategory = "all";
       safe.marketId = "all";
@@ -5959,6 +5959,7 @@
           <div class="odds-v528-tabs v544-tabs">
             ${tabButton("opportunities", "🔥 Fırsat Radarı")}
             ${tabButton("all-sites", "Canlı Maçlar")}
+            ${tabButton("intel", "🌍 İstihbarat & Ligler")}
             ${tabButton("markets", "Market Kataloğu")}
             ${tabButton("sources", "Kaynaklar")}
           </div>
@@ -6229,7 +6230,29 @@
     </div>`;
   }
 
+  function renderSportsIntelHub() {
+    if (!window.omega_SportsIntel) {
+      return `<div class="odds-v528-loading">İstihbarat modülü yükleniyor...</div>`;
+    }
+    const pool = allSportsPool().filter(r => !isPolymarketRecord(r));
+    const seen = new Set();
+    const matches = [];
+    for (const r of pool) {
+      const k = r.matchId || r.match;
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      matches.push({ sport: r.sport || "football", league: r.league || "", match: r.match || "" });
+    }
+    window.omega_SportsIntel.ensureLoaded().then(() => {
+      if (state.tab === "intel" && document.querySelector("[data-si-hub]") === null) {
+        renderContentOnly({ preserveScroll: true });
+      }
+    }).catch(() => {});
+    return window.omega_SportsIntel.renderHubHtml(matches);
+  }
+
   function content() {
+    if (state.tab === "intel") return renderSportsIntelHub();
     if (state.tab === "bot") return renderBotCenter();
     if (isPolymarketMode()) return state.tab === "markets" ? renderPolymarketMarkets() : renderPolymarket();
     if (state.tab === "all-sites") return renderAllSitesCompare();
@@ -6437,12 +6460,20 @@
           const deepOdds = m.odds.filter(o => !statOdds.includes(o) && /corner|korner|card|kart|foul|faul|1_15|ilk_5|ceyrek|race|sayiya|karsilikli|total_/.test(String(o.matchedMarketId || o.marketId || o.market || "")));
           const mainOdds = m.odds.filter(o => !statOdds.includes(o) && !deepOdds.includes(o));
           const displayOdds = hasMarketFilter ? m.odds.slice(0, 8) : [...statOdds.slice(0, 4), ...deepOdds.slice(0, 4), ...mainOdds.slice(0, 3)].slice(0, 8);
+          const firstOdd = m.odds[0] || {};
+          const parts = String(m.match || "").split(" - ");
+          const homeName = firstOdd.home || parts[0] || "";
+          const awayName = firstOdd.away || parts[1] || "";
+          const liveIntel = window.omega_SportsIntel?.getTeamAlert?.(m.sport, homeName, awayName) || null;
+          const snapIntelText = !liveIntel ? (m.odds.find(o => o.intelAlert)?.intelAlert || "") : "";
+          const intelBanner = liveIntel ? `${liveIntel.categoryLabel}: ${liveIntel.title}` : snapIntelText;
           return `<article class="v546-match-card">
             <div class="v546-match-head">
               <span class="v546-match-league"><i class="fa-solid ${icon}"></i> ${escapeHtml(m.league)}</span>
-              <span class="v546-match-time">${escapeHtml(timeStr ? "Başlangıç: " + timeStr : "")}</span>
+              <span class="v546-match-time">${escapeHtml(timeStr ? "Başlangıç: " + timeStr : "")}<button type="button" class="si-match-intel-btn" data-open-league-intel="1" data-li-sport="${escapeAttr(m.sport || "football")}" data-li-league="${escapeAttr(m.league || "")}" data-li-match="${escapeAttr(m.match || "")}" data-li-home="${escapeAttr(homeName)}" data-li-away="${escapeAttr(awayName)}" title="Bu ligin resmi kaynakları, sakatlık raporu ve yerel muhabirleri"><i class="fa-solid fa-earth-europe"></i> İstihbarat</button></span>
             </div>
             <b class="v546-match-name">${escapeHtml(m.match)}</b>
+            ${intelBanner ? `<button type="button" class="si-match-alert-strip" data-open-league-intel="1" data-li-sport="${escapeAttr(m.sport || "football")}" data-li-league="${escapeAttr(m.league || "")}" data-li-match="${escapeAttr(m.match || "")}" data-li-home="${escapeAttr(homeName)}" data-li-away="${escapeAttr(awayName)}"><i class="fa-solid fa-kit-medical"></i> <span>${escapeHtml(intelBanner.slice(0, 110))}</span></button>` : ""}
             <div class="v546-odd-pills">
               ${displayOdds.map(o => {
                 const calc = computeSmartStake(o.evPct || 4, o.current);
@@ -7444,6 +7475,24 @@
 
 
   function handleOddsClick(e) {
+    const leagueIntelBtn = e.target.closest("[data-open-league-intel]");
+    if (leagueIntelBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.omega_SportsIntel?.openLeagueDrawer?.(
+        leagueIntelBtn.dataset.liSport || "football",
+        leagueIntelBtn.dataset.liLeague || "",
+        leagueIntelBtn.dataset.liMatch || "",
+        leagueIntelBtn.dataset.liHome || "",
+        leagueIntelBtn.dataset.liAway || ""
+      );
+      return;
+    }
+
+    if (window.omega_SportsIntel?.handleHubClick?.(e, () => renderContentOnly({ preserveScroll: true }))) {
+      return;
+    }
+
     const tabButtonEl = e.target.closest("[data-odds-tab]");
     if (tabButtonEl) {
       e.preventDefault();
@@ -7464,6 +7513,11 @@
       state.marketSearch = "";
       saveLocalState();
       renderContentOnly();
+      if (nextTab === "intel") {
+        window.omega_SportsIntel?.ensureLoaded?.().then(() => {
+          if (state.tab === "intel") renderContentOnly({ preserveScroll: true });
+        }).catch(() => {});
+      }
       return;
     }
 
@@ -7697,7 +7751,7 @@
       e.preventDefault();
       e.stopPropagation();
       const nextSport = sportBtn.dataset.oddsSportBtn || "all";
-      if (state.sport === nextSport && state.tab !== "bot") return;
+      if (state.sport === nextSport && state.tab !== "bot" && state.tab !== "intel") return;
       const scrollY = window.scrollY;
       state.sport = nextSport;
       state.tab = "opportunities";
@@ -8038,6 +8092,9 @@
       }
       return;
     }
+    if (window.omega_SportsIntel?.handleHubInput?.(e, () => renderContentOnly({ preserveScroll: true }))) {
+      return;
+    }
     if (e.target && e.target.id === "odds-v546-market-search") {
       state.marketSearch = e.target.value || "";
       saveLocalState();
@@ -8258,6 +8315,8 @@
 
   window.omega_RenderOddsTerminal = async function () {
     readLocalState();
+    const isIntelHash = String(location.hash || "").toLowerCase().startsWith("#odds/intel");
+    if (isIntelHash) state.tab = "intel";
     const mount = qs("#omega-odds-render");
     if (!mount) return;
     startOddsCryptoWs();
@@ -8265,6 +8324,11 @@
     silentSyncWallet();
     loadLivePolymarket();
     loadLiveSportsOdds();
+    if (window.omega_SportsIntel) {
+      window.omega_SportsIntel.ensureLoaded().then(() => {
+        if (document.body.classList.contains("omega-tab-odds")) renderContentOnly({ preserveScroll: true });
+      }).catch(() => {});
+    }
     if (!state.sources || !state.snapshot) {
       mount.innerHTML = `<div class="odds-v528-loading">Oran Terminali hazırlanıyor...</div>`;
       await load();
@@ -8328,10 +8392,15 @@
     document.documentElement.classList.remove("rolling-hash-boot");
 
     document.querySelectorAll(".nav-link").forEach(a => a.classList.remove("active"));
-    document.getElementById("nav-odds")?.classList.add("active");
+    const isIntelRoute = String(location.hash || "").toLowerCase().startsWith("#odds/intel");
+    if (isIntelRoute && document.getElementById("nav-intel")) {
+      document.getElementById("nav-intel").classList.add("active");
+    } else {
+      document.getElementById("nav-odds")?.classList.add("active");
+    }
 
     const title = document.getElementById("active-module-name");
-    if (title) title.innerHTML = '<span class="v531-module-title">/ ORAN TERMİNALİ</span>';
+    if (title) title.innerHTML = isIntelRoute ? '<span class="v531-module-title">/ İSTİHBARAT & LİG REHBERİ</span>' : '<span class="v531-module-title">/ ORAN TERMİNALİ</span>';
 
     const center = document.querySelector(".center-wrapper");
     if (center) center.style.maxWidth = "1850px";
@@ -8348,10 +8417,26 @@
   window.omega_ShowOddsTerminal = showOddsTerminal;
 
   document.addEventListener("click", e => {
+    const intelLink = e.target.closest("#nav-intel, a[href='#odds/intel']");
+    if (intelLink) {
+      e.preventDefault();
+      e.stopPropagation();
+      state.tab = "intel";
+      saveLocalState();
+      if (String(location.hash || "").toLowerCase() !== "#odds/intel") {
+        history.pushState({ tab: "odds" }, "", "#odds/intel");
+      }
+      showOddsTerminal(false);
+      return;
+    }
     const link = e.target.closest("#nav-odds, a[href='#odds']");
     if (!link) return;
     e.preventDefault();
     e.stopPropagation();
+    if (state.tab === "intel") {
+      state.tab = DEFAULT_TAB;
+      saveLocalState();
+    }
     showOddsTerminal(true);
   }, true);
 
