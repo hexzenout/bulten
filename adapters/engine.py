@@ -57,6 +57,13 @@ def _fixtures_match(norm_a: str, norm_b: str, sport_a: str, sport_b: str) -> boo
     return home_hit and away_hit
 
 
+import re
+def _is_youth_record(r: dict) -> bool:
+    if str(r.get('sport') or '').lower() in ('basketball', '3'):
+        return False
+    txt = f"{r.get('homeTeam') or r.get('home') or ''} {r.get('awayTeam') or r.get('away') or ''} {r.get('match') or ''} {r.get('league') or ''}"
+    return bool(re.search(r'\b(u23|u21|u19|u18|u17|u16|sub-?23|sub-?21|sub-?19|reserves?|b team)\b', txt, re.I))
+
 class MultiSourceDataEngine:
     def __init__(self) -> None:
         self.mapper = CatalogMarketMapper()
