@@ -171,7 +171,12 @@ function collectLiveVideos(node, meta, out, seen, strictChannelMatch = false) {
     const parsed = parseLockupViewModel(node.lockupViewModel);
     if (parsed && !seen.has(parsed.videoId)) {
       if (strictChannelMatch) {
-        const matchedCh = CHANNEL_BY_ID.get(parsed.browseId);
+        const rawLower = JSON.stringify(node.lockupViewModel).toLowerCase();
+        const matchedCh = CHANNEL_BY_ID.get(parsed.browseId) || CHANNELS.find(c =>
+          rawLower.includes(c.channelId.toLowerCase()) ||
+          (c.handle && rawLower.includes(c.handle.toLowerCase())) ||
+          rawLower.includes('"content":"' + c.name.toLowerCase() + '"')
+        );
         if (matchedCh) {
           seen.add(parsed.videoId);
           out.push(makeStreamEntry(parsed.videoId, parsed.title, matchedCh, matchedCh.name));
