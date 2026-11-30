@@ -1,0 +1,269 @@
+// Live NBA Player Props, Last-5/10 Form & Alternate Ladder API (/api/nba-props)
+// Fetches DraftKings live NBA player props via ESPN Core API + real player game logs + star injury boosts.
+
+export default async function handler(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  res.setHeader("Cache-Control", "s-maxage=180, stale-while-revalidate=360");
+  if (req.method === "OPTIONS") return res.status(200).end();
+
+  const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+
+  const PROP_META = {
+    "1": { key: "points", label: "Sayı (Puan)", short: "Sayı", step: 2, stat: "PTS" },
+    "3": { key: "rebounds", label: "Ribaund", short: "Ribaund", step: 1, stat: "REB" },
+    "2": { key: "assists", label: "Asist", short: "Asist", step: 1, stat: "AST" },
+    "4": { key: "threes", label: "Üçlük (3PT)", short: "3PT", step: 1, stat: "3PT" },
+    "5": { key: "steals", label: "Top Çalma", short: "Top Çalma", step: 1, stat: "STL" },
+    "6": { key: "blocks", label: "Blok", short: "Blok", step: 1, stat: "BLK" },
+    "88": { key: "pts_reb", label: "Puan + Ribaund", short: "P+R", step: 2, stat: "PTS+REB" },
+    "87": { key: "pts_ast", label: "Puan + Asist", short: "P+A", step: 2, stat: "PTS+AST" },
+    "89": { key: "ast_reb", label: "Asist + Ribaund", short: "A+R", step: 2, stat: "AST+REB" },
+    "90": { key: "pra", label: "Puan + Ribaund + Asist", short: "PRA", step: 3, stat: "PRA" },
+    "91": { key: "stl_blk", label: "Top Çalma + Blok", short: "Ç+B", step: 1, stat: "STL+BLK" },
+    "92": { key: "dd", label: "Double-Double", short: "DD", step: 0, stat: "DD" },
+    "93": { key: "td", label: "Triple-Double", short: "TD", step: 0, stat: "TD" }
+  };
+
+  async function fetchJson(url, timeoutMs = 5000) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const r = await fetch(url, { headers: { "User-Agent": UA, "Accept": "application/json" }, signal: ctrl.signal });
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (_) {
+      return null;
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  function norm(s) {
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  function parseMade(v) {
+    const s = String(v || "").split("-")[0];
+    return Number(s) || 0;
+  }
+
+  function buildLadder(line, step, vals10) {
+    if (!vals10.length || step <= 0) return [];
+    const n = vals10.length;
+    const out = [];
+    const seen = new Set();
+    for (const off of [-2 * step, -step, 0, step, 2 * step]) {
+      const alt = Number((line + off).toFixed(1));
+      if (alt < 0.5 || seen.has(alt)) continue;
+      seen.add(alt);
+      const hitsOver = vals10.filter(v => v > alt).length;
+      const pctOver = Math.round((hitsOver / n) * 100);
+      const pEmp = Math.max(0.06, Math.min(0.94, hitsOver / n));
+      out.push({ line: alt, isMain: Math.abs(off) < 0.01, hitsOver, total: n, pctOver, estOdd: Number((1 / pEmp).toFixed(2)) });
+    }
+    return out;
+  }
+
+  try {
+    const [sb, dirData, injData] = await Promise.all([
+      fetchJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard", 5000),
+      fetchJson("https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=false&page=1&limit=350&sort=general.avgMinutes:desc", 5000),
+      fetchJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries", 5000)
+    ]);
+
+    const events = (sb?.events || []).filter(e => e?.competitions?.[0]?.status?.type?.state !== "post");
+    if (!events.length) {
+      return res.status(200).json({ version: "v1312-nba-player-props", generatedAt: new Date().toISOString(), matchesCount: 0, playersCount: 0, totalProps: 0, hotStreaksCount: 0, starBoostCount: 0, lineMovesCount: 0, matches: [], props: [] });
+    }
+
+    // Athlete directory + PPG/MPG for star injury filtering
+    const athDir = new Map();
+    const ppgMap = new Map();
+    for (const row of (dirData?.athletes || [])) {
+      const a = row?.athlete || {};
+      const aid = String(a.id || "").trim();
+      if (!aid) continue;
+      athDir.set(aid, { name: a.displayName || "", team: a.teamName || a.teamShortName || "", pos: a.position?.abbreviation || "" });
+      const off = (row.categories || []).find(c => c.name === "offensive");
+      const ppg = Number((off?.totals || off?.values || [])[0]) || 0;
+      ppgMap.set(norm(a.displayName || ""), ppg);
+    }
+
+    // Build OUT players & Star teammate map
+    const outPlayers = new Map();
+    const starsOutByTeam = new Map();
+    for (const tObj of (injData?.injuries || [])) {
+      const tn = norm(tObj?.displayName || "").replace("la clippers", "los angeles clippers");
+      for (const inj of (tObj.injuries || [])) {
+        const st = String(inj?.status || "").toLowerCase();
+        const pname = String(inj?.athlete?.displayName || "").trim();
+        if (!pname) continue;
+        if (st === "out" || st === "doubtful" || st === "suspension") {
+          outPlayers.set(norm(pname), st === "out" ? "OYNAMAYACAK (OUT)" : "ŞÜPHELİ");
+          const ppg = ppgMap.get(norm(pname)) || 0;
+          if (ppg >= 15) {
+            const arr = starsOutByTeam.get(tn) || [];
+            arr.push(`${pname} (${ppg.toFixed(1)} sayı)`);
+            starsOutByTeam.set(tn, arr);
+          }
+        }
+      }
+    }
+
+    // Fetch props for all upcoming NBA games concurrently
+    const evPropBatches = await Promise.all(events.map(async ev => {
+      const eid = String(ev.id || "");
+      const comp = ev.competitions?.[0] || {};
+      const comps = comp.competitors || [];
+      const hC = comps.find(c => c.homeAway === "home") || comps[0] || {};
+      const aC = comps.find(c => c.homeAway === "away") || comps[1] || {};
+      const home = hC.team?.displayName || "";
+      const away = aC.team?.displayName || "";
+      const homeShort = hC.team?.shortDisplayName || home;
+      const awayShort = aC.team?.shortDisplayName || away;
+      const isLive = comp.status?.type?.state === "in";
+      const kickoff = ev.date || "";
+
+      const [p1, p2] = await Promise.all([
+        fetchJson(`https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/${eid}/competitions/${eid}/odds/100/propBets?limit=250&page=1`, 5200),
+        fetchJson(`https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/${eid}/competitions/${eid}/odds/100/propBets?limit=250&page=2`, 5200)
+      ]);
+      const items = [...(p1?.items || []), ...(p2?.items || [])];
+      const grouped = new Map();
+      for (const it of items) {
+        const tid = String(it?.type?.id || "");
+        if (!PROP_META[tid]) continue;
+        const m = String(it?.athlete?.$ref || "").match(/\/athletes\/(\d+)/);
+        if (!m) continue;
+        const key = `${m[1]}|${tid}`;
+        const arr = grouped.get(key) || [];
+        arr.push(it);
+        grouped.set(key, arr);
+      }
+      const list = [];
+      for (const [k, pair] of grouped.entries()) {
+        const [aid, tid] = k.split("|");
+        const meta = PROP_META[tid];
+        const a0 = pair[0], a1 = pair[1];
+        let line = Number(a0?.current?.target?.value ?? a0?.odds?.total?.value);
+        if (!Number.isFinite(line) && (tid === "92" || tid === "93")) line = 0.5;
+        const openLine = Number(a0?.open?.target?.value ?? a0?.odds?.total?.open ?? line);
+        const overOdd = Number(a0?.odds?.decimal?.value);
+        const underOdd = a1 ? Number(a1?.odds?.decimal?.value) : null;
+        if (!Number.isFinite(line) || !Number.isFinite(overOdd)) continue;
+        list.push({
+          eventId: eid, match: `${home} - ${away}`, home, away, homeShort, awayShort, kickoff, isLive,
+          athleteId: aid, marketKey: meta.key, marketLabel: meta.label, marketShort: meta.short, statCol: meta.stat, step: meta.step,
+          line: Number(line.toFixed(1)), openLine: Number((Number.isFinite(openLine) ? openLine : line).toFixed(1)),
+          lineMove: Number((line - (Number.isFinite(openLine) ? openLine : line)).toFixed(1)),
+          overOdd: Number(overOdd.toFixed(2)), underOdd: Number.isFinite(underOdd) ? Number(underOdd.toFixed(2)) : null
+        });
+      }
+      return { meta: { eventId: eid, match: `${home} - ${away}`, home, away, homeShort, awayShort, kickoff, isLive, propsCount: list.length }, list };
+    }));
+
+    const matches = evPropBatches.filter(b => b.list.length > 0).map(b => b.meta);
+    const rawProps = evPropBatches.flatMap(b => b.list);
+    const uniqueAids = [...new Set(rawProps.map(p => p.athleteId))].slice(0, 65);
+
+    const gamelogs = new Map();
+    await Promise.all(uniqueAids.map(async aid => {
+      const gl = await fetchJson(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${aid}/gamelog`, 4500);
+      if (!gl || !Array.isArray(gl.labels)) return;
+      const idx = {};
+      gl.labels.forEach((l, i) => { idx[l] = i; });
+      const games = [];
+      for (const st of (gl.seasonTypes || [])) {
+        for (const cat of (st.categories || [])) {
+          for (const ev of (cat.events || [])) {
+            const v = ev.stats || [];
+            const g = k => { const i = idx[k]; return i == null ? 0 : (k === "3PT" ? parseMade(v[i]) : (Number(v[i]) || 0)); };
+            const mins = g("MIN"), pts = g("PTS"), reb = g("REB"), ast = g("AST"), stl = g("STL"), blk = g("BLK"), t3 = g("3PT");
+            if (mins <= 0 && pts === 0 && reb === 0 && ast === 0) continue;
+            const c10 = [pts, reb, ast, stl, blk].filter(x => x >= 10).length;
+            games.push({ MIN: mins, PTS: pts, REB: reb, AST: ast, "3PT": t3, STL: stl, BLK: blk, "PTS+REB": pts + reb, "PTS+AST": pts + ast, "AST+REB": ast + reb, PRA: pts + reb + ast, "STL+BLK": stl + blk, DD: c10 >= 2 ? 1 : 0, TD: c10 >= 3 ? 1 : 0 });
+          }
+        }
+        if (games.length) break;
+      }
+      gamelogs.set(aid, games.slice(0, 10));
+    }));
+
+    const props = [];
+    for (const p of rawProps) {
+      const ainfo = athDir.get(p.athleteId);
+      if (!ainfo?.name) continue;
+      const games = gamelogs.get(p.athleteId) || [];
+      const vals10 = games.map(g => g[p.statCol] || 0);
+      const vals5 = vals10.slice(0, 5);
+      const n10 = vals10.length, n5 = vals5.length;
+      const avg10 = n10 ? Number((vals10.reduce((a, b) => a + b, 0) / n10).toFixed(1)) : null;
+      const avg5 = n5 ? Number((vals5.reduce((a, b) => a + b, 0) / n5).toFixed(1)) : null;
+      const avgMin5 = n5 ? Number((games.slice(0, 5).reduce((a, b) => a + (b.MIN || 0), 0) / n5).toFixed(1)) : null;
+
+      const hit5Over = vals5.filter(v => v > p.line).length;
+      const hit10Over = vals10.filter(v => v > p.line).length;
+      const hit5Under = vals5.filter(v => v < p.line).length;
+      const hit10Under = vals10.filter(v => v < p.line).length;
+      const pct5Over = n5 ? Math.round((hit5Over / n5) * 100) : 0;
+      const pct10Over = n10 ? Math.round((hit10Over / n10) * 100) : 0;
+      const pct5Under = n5 ? Math.round((hit5Under / n5) * 100) : 0;
+      const pct10Under = n10 ? Math.round((hit10Under / n10) * 100) : 0;
+
+      let recSide = "", recPct = 0, recHitStr = "", edgeScore = 40;
+      const playerOut = outPlayers.get(norm(ainfo.name)) || "";
+      if (!playerOut && n5 >= 4) {
+        if (pct5Over >= 80 && pct10Over >= 70 && avg5 > p.line) {
+          recSide = "Üst"; recPct = pct10Over;
+          recHitStr = `Son 5: ${hit5Over}/${n5} · Son ${n10}: ${hit10Over}/${n10} (%${pct10Over})`;
+          edgeScore = Math.min(99, Math.round(55 + (pct5Over - 60) * 0.5 + (pct10Over - 60) * 0.5));
+        } else if (pct5Under >= 80 && pct10Under >= 70 && p.underOdd && avg5 < p.line) {
+          recSide = "Alt"; recPct = pct10Under;
+          recHitStr = `Son 5: ${hit5Under}/${n5} · Son ${n10}: ${hit10Under}/${n10} (%${pct10Under})`;
+          edgeScore = Math.min(99, Math.round(55 + (pct5Under - 60) * 0.5 + (pct10Under - 60) * 0.5));
+        } else {
+          edgeScore = Math.round(30 + Math.max(pct5Over, pct5Under) * 0.4);
+        }
+      } else if (playerOut) {
+        edgeScore = 5;
+      }
+
+      const tn = norm(ainfo.team).replace("la clippers", "los angeles clippers");
+      const hn = norm(p.home).replace("la clippers", "los angeles clippers");
+      const an = norm(p.away).replace("la clippers", "los angeles clippers");
+      const matchedTn = tn && (tn.includes(hn) || hn.includes(tn)) ? hn : (tn && (tn.includes(an) || an.includes(tn)) ? an : "");
+      const teamLabel = matchedTn === hn ? p.homeShort : (matchedTn === an ? p.awayShort : ainfo.team);
+      const starsOut = (starsOutByTeam.get(matchedTn) || []).filter(s => !s.toLowerCase().includes(ainfo.name.toLowerCase())).slice(0, 2);
+      if (starsOut.length && recSide === "Üst" && !playerOut) edgeScore = Math.min(99, edgeScore + 6);
+
+      props.push({
+        id: `nba-prop-${p.eventId}-${p.athleteId}-${p.marketKey}`,
+        eventId: p.eventId, match: p.match, home: p.home, away: p.away, kickoff: p.kickoff, isLive: p.isLive,
+        athleteId: p.athleteId, player: ainfo.name, playerOut, team: teamLabel, pos: ainfo.pos,
+        marketKey: p.marketKey, marketLabel: p.marketLabel, marketShort: p.marketShort,
+        line: p.line, openLine: p.openLine, lineMove: p.lineMove, overOdd: p.overOdd, underOdd: p.underOdd,
+        last5: vals5, avg5, avg10, avgMin5, gamesCount: n10,
+        hit5Over, hit10Over, pct5Over, pct10Over, hit5Under, hit10Under, pct5Under, pct10Under,
+        recSide, recPct, recHitStr, starsOut, edgeScore, ladder: buildLadder(p.line, p.step, vals10)
+      });
+    }
+
+    props.sort((a, b) => (Boolean(b.recSide) - Boolean(a.recSide)) || (b.edgeScore - a.edgeScore) || (b.starsOut.length - a.starsOut.length));
+
+    return res.status(200).json({
+      version: "v1312-nba-player-props",
+      generatedAt: new Date().toISOString(),
+      matchesCount: matches.length,
+      playersCount: new Set(props.map(x => x.athleteId)).size,
+      totalProps: props.length,
+      hotStreaksCount: props.filter(x => x.recSide).length,
+      starBoostCount: props.filter(x => x.starsOut.length).length,
+      lineMovesCount: props.filter(x => Math.abs(x.lineMove) >= 0.5).length,
+      matches,
+      props
+    });
+  } catch (err) {
+    return res.status(500).json({ error: "NBA props fetch failed", detail: String(err?.message || err) });
+  }
+}

@@ -1382,7 +1382,7 @@
       lines: "all-sites"
     };
     safe.tab = tabMap[safe.tab] || safe.tab || DEFAULT_TAB;
-    if (!["opportunities", "markets", "all-sites", "drops", "sources", "bot", "intel"].includes(safe.tab)) safe.tab = DEFAULT_TAB;
+    if (!["opportunities", "markets", "all-sites", "drops", "sources", "bot", "intel", "nba-props"].includes(safe.tab)) safe.tab = DEFAULT_TAB;
     if (safe.sport === "polymarket") {
       safe.marketCategory = "all";
       safe.marketId = "all";
@@ -5959,6 +5959,7 @@
           <div class="odds-v528-tabs v544-tabs">
             ${tabButton("opportunities", "🔥 Fırsat Radarı")}
             ${tabButton("all-sites", "Canlı Maçlar")}
+            ${tabButton("nba-props", "🏀 NBA Oyuncu")}
             ${tabButton("intel", "🌍 İstihbarat & Ligler")}
             ${tabButton("markets", "Market Kataloğu")}
             ${tabButton("sources", "Kaynaklar")}
@@ -6251,7 +6252,20 @@
     return window.omega_SportsIntel.renderHubHtml(matches);
   }
 
+  function renderNbaPropsHub() {
+    if (!window.omega_NbaProps) {
+      return `<div class="odds-v528-loading">NBA Oyuncu Bahisleri modülü yükleniyor...</div>`;
+    }
+    window.omega_NbaProps.ensureLoaded().then(() => {
+      if (state.tab === "nba-props" && document.querySelector("[data-np-hub]") === null) {
+        renderContentOnly({ preserveScroll: true });
+      }
+    }).catch(() => {});
+    return window.omega_NbaProps.renderHtml();
+  }
+
   function content() {
+    if (state.tab === "nba-props") return renderNbaPropsHub();
     if (state.tab === "intel") return renderSportsIntelHub();
     if (state.tab === "bot") return renderBotCenter();
     if (isPolymarketMode()) return state.tab === "markets" ? renderPolymarketMarkets() : renderPolymarket();
@@ -7489,6 +7503,10 @@
       return;
     }
 
+    if (window.omega_NbaProps?.handleClick?.(e, () => renderContentOnly({ preserveScroll: true }))) {
+      return;
+    }
+
     if (window.omega_SportsIntel?.handleHubClick?.(e, () => renderContentOnly({ preserveScroll: true }))) {
       return;
     }
@@ -7516,6 +7534,11 @@
       if (nextTab === "intel") {
         window.omega_SportsIntel?.ensureLoaded?.().then(() => {
           if (state.tab === "intel") renderContentOnly({ preserveScroll: true });
+        }).catch(() => {});
+      }
+      if (nextTab === "nba-props") {
+        window.omega_NbaProps?.ensureLoaded?.().then(() => {
+          if (state.tab === "nba-props") renderContentOnly({ preserveScroll: true });
         }).catch(() => {});
       }
       return;
@@ -7751,7 +7774,7 @@
       e.preventDefault();
       e.stopPropagation();
       const nextSport = sportBtn.dataset.oddsSportBtn || "all";
-      if (state.sport === nextSport && state.tab !== "bot" && state.tab !== "intel") return;
+      if (state.sport === nextSport && state.tab !== "bot" && state.tab !== "intel" && state.tab !== "nba-props") return;
       const scrollY = window.scrollY;
       state.sport = nextSport;
       state.tab = "opportunities";
@@ -8090,6 +8113,9 @@
           renderContentOnly();
         }, 200);
       }
+      return;
+    }
+    if (window.omega_NbaProps?.handleInput?.(e, () => renderContentOnly({ preserveScroll: true }))) {
       return;
     }
     if (window.omega_SportsIntel?.handleHubInput?.(e, () => renderContentOnly({ preserveScroll: true }))) {

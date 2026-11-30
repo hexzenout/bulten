@@ -31,6 +31,7 @@ from adapters.stake import StakeAdapter
 from adapters.gamdom import GamdomAdapter
 from adapters.stats_radar import StatsRadarEnricher
 from adapters.sports_intel import SportsIntelCollector, enrich_records_with_intel
+from adapters.nba_props import NbaPlayerPropsCollector
 from adapters.xbet import XBetAdapter
 
 
@@ -165,10 +166,11 @@ class MultiSourceDataEngine:
         except Exception:
             pass
 
-        # Live global & Turkish injury/suspension/squad intelligence enrichment
+        # Live global & Turkish injury/suspension/squad intelligence enrichment + NBA player props
         try:
             intel_snap = SportsIntelCollector().write_snapshot()
             enrich_records_with_intel(prioritized_sports, intel_snap)
+            NbaPlayerPropsCollector().write_snapshot()
         except Exception:
             pass
 

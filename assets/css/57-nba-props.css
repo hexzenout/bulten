@@ -1,0 +1,382 @@
+/* ==========================================================================
+   BULTEN NBA Player Props & Alternate Ladder Terminal (v1312)
+   Isolated styles scoped strictly to .np-v1312-*
+   ========================================================================== */
+
+.np-v1312-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: #e2e8f0;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.np-v1312-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(20, 26, 44, 0.96), rgba(11, 16, 30, 0.98));
+  border: 1px solid rgba(249, 115, 22, 0.35);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.np-v1312-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fb923c;
+}
+
+.np-v1312-hero h2 {
+  margin: 4px 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.np-v1312-hero p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #94a3b8;
+  max-width: 720px;
+}
+
+.np-v1312-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.np-v1312-kpi {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.np-v1312-kpi span { font-size: 11px; color: #94a3b8; font-weight: 600; }
+.np-v1312-kpi b { font-size: 20px; font-weight: 800; color: #f8fafc; }
+.np-v1312-kpi small { font-size: 11px; color: #64748b; }
+.np-v1312-kpi.hot b { color: #34d399; }
+.np-v1312-kpi.orange b { color: #fb923c; }
+.np-v1312-kpi.gold b { color: #fcd34d; }
+
+.np-v1312-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.np-v1312-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.np-v1312-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(2, 6, 23, 0.6);
+  color: #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+
+.np-v1312-pill:hover {
+  border-color: rgba(249, 115, 22, 0.55);
+  color: #fff;
+}
+
+.np-v1312-pill.active {
+  background: rgba(249, 115, 22, 0.2);
+  border-color: rgba(249, 115, 22, 0.78);
+  color: #fed7aa;
+}
+
+.np-v1312-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(365px, 1fr));
+  gap: 12px;
+}
+
+.np-v1312-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 15px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(16, 23, 40, 0.96), rgba(9, 14, 27, 0.98));
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  transition: border-color 0.15s;
+}
+
+.np-v1312-card.hot {
+  border-color: rgba(16, 185, 129, 0.48);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.1);
+}
+
+.np-v1312-card.out {
+  opacity: 0.62;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.np-v1312-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.np-v1312-player {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.np-v1312-sub {
+  font-size: 11.5px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.np-v1312-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.np-v1312-badge.over { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45); }
+.np-v1312-badge.under { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45); }
+.np-v1312-badge.out { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); }
+.np-v1312-badge.neutral { background: rgba(100, 116, 139, 0.2); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
+
+.np-v1312-boost {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(240, 185, 11, 0.12);
+  border: 1px solid rgba(240, 185, 11, 0.34);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.np-v1312-market-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.np-v1312-line-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.np-v1312-line-box span {
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.np-v1312-line-box b {
+  font-size: 17px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.np-v1312-move {
+  font-size: 10.5px;
+  font-weight: 700;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+.np-v1312-move.up { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+.np-v1312-move.down { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+
+.np-v1312-odds-btns {
+  display: flex;
+  gap: 7px;
+}
+
+.np-v1312-odd-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 68px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(30, 41, 59, 0.72);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+
+.np-v1312-odd-btn span { font-size: 10px; color: #94a3b8; font-weight: 700; }
+.np-v1312-odd-btn b { font-size: 14px; font-weight: 800; color: #38bdf8; }
+
+.np-v1312-odd-btn.rec {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(16, 185, 129, 0.65);
+}
+.np-v1312-odd-btn.rec b { color: #34d399; }
+
+.np-v1312-odd-btn:hover {
+  transform: translateY(-1px);
+  border-color: #fb923c;
+}
+
+/* Last 5 Stake-style boxes */
+.np-v1312-last5-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.np-v1312-last5-boxes {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.np-v1312-l5-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  margin-right: 2px;
+}
+
+.np-v1312-l5 {
+  min-width: 26px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.np-v1312-l5.hit { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+.np-v1312-l5.miss { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.32); }
+
+.np-v1312-avg {
+  font-size: 11.5px;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+/* Alternate Ladder ("Her Baremden") */
+.np-v1312-ladder {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.np-v1312-ladder-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #94a3b8;
+}
+
+.np-v1312-ladder-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+  gap: 5px;
+}
+
+.np-v1312-step {
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: rgba(2, 6, 23, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.np-v1312-step.main {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(14, 165, 233, 0.12);
+}
+
+.np-v1312-step.safe {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.np-v1312-step b { font-size: 12px; color: #f8fafc; }
+.np-v1312-step span { font-size: 10px; font-weight: 700; color: #34d399; }
+.np-v1312-step small { font-size: 9.5px; color: #94a3b8; }
+
+.np-v1312-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.np-v1312-stake-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: rgba(249, 115, 22, 0.16);
+  border: 1px solid rgba(249, 115, 22, 0.4);
+  color: #fed7aa;
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.np-v1312-stake-link:hover {
+  background: rgba(249, 115, 22, 0.28);
+  color: #ffffff;
+}
+
+@media (max-width: 680px) {
+  .np-v1312-grid {
+    grid-template-columns: 1fr;
+  }
+}
