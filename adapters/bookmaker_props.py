@@ -183,7 +183,7 @@ def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, st
             if not gid or not home or not away:
                 continue
             sp_path = "basketball" if g.get("sport") == "basketball" else "football"
-            gurl = f"https://betandyou.com/tr/line/{sp_path}"
+            gurl = f"{by_live}/tr/line/{sp_path}"
             open_matches.append({
                 "id": gid,
                 "home": home,
@@ -203,7 +203,7 @@ def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, st
             if not isinstance(val, dict):
                 return []
             sp_path = "basketball" if g.get("sport") == "basketball" else "football"
-            gurl = f"https://betandyou.com/tr/line/{sp_path}"
+            gurl = f"{by_live}/tr/line/{sp_path}"
             found: List[Tuple[str, str, float, Optional[float], Optional[float], str]] = []
             for sg in (val.get("SG") or []):
                 tg = str(sg.get("TG") or sg.get("T") or "")
@@ -375,6 +375,39 @@ def _project_matches(known_matches: List[Dict[str, Any]], url_builder) -> List[D
 
 
 
+
+def _resolve_redirect_domain(seed_url: str, fallback: str = "", tg_channels: Optional[List[str]] = None, domain_regex: str = "") -> str:
+    """
+    Follows HTTP redirect chains (e.g. refpa, bsafcdn, shrtio, dub.run) to extract the live root domain,
+    and optionally falls back to scraping public Telegram channel previews (t.me/s/...).
+    """
+    try:
+        out = subprocess.check_output(
+            ["curl", "-sIL", "--max-time", "7", "-A", DEFAULT_UA, "-o", "/dev/null", "-w", "%{url_effective}", seed_url],
+            timeout=9,
+        ).decode("utf-8", "ignore").strip()
+        if out.startswith("http"):
+            from urllib.parse import urlparse
+            p = urlparse(out)
+            if p.netloc and not any(b in p.netloc.lower() for b in ("refpa", "bsafcdn", "shrtio", "dub.run", "dub.is")):
+                return f"{p.scheme}://{p.netloc}"
+    except Exception:
+        pass
+
+    if tg_channels and domain_regex:
+        for ch in tg_channels:
+            try:
+                html = _fetch_html(ch, timeout=7.0)
+                if html:
+                    hits = re.findall(domain_regex, html, re.I)
+                    if hits:
+                        dom = hits[-1].lower().lstrip("https://").lstrip("http://").strip("/")
+                        return f"https://{dom}"
+            except Exception:
+                continue
+    return fallback or seed_url
+
+
 def _scan_tempobet_from_telegram() -> str:
     """
     Scrapes https://t.me/s/Tempobet_Turk, checks recent text + images via macOS Vision OCR
@@ -460,10 +493,31 @@ def collect_bookmaker_availability() -> Dict[str, Any]:
         bs_base, _ = f_bs.result()
         tp_base = f_tp.result()
 
-    hl_url = hl_base if ("dub.is" in hl_base or "dub.run" in hl_base) else f"{hl_base}/sports"
+    hl_resolved = _resolve_redirect_domain(
+        "http://dub.run/holiguncel",
+        fallback="",
+        tg_channels=["https://t.me/s/holigantg"],
+        domain_regex=r"(?:https?://)?((?:www\.)?holiganbet\d*\.com)",
+    )
+    if hl_resolved and "holiganbet" in hl_resolved:
+        hl_url = f"{hl_resolved}/sports"
+    else:
+        bm_resolved = _resolve_redirect_domain(
+            "https://dub.is/betsmovetelegram",
+            fallback="https://dub.is/betsmovetelegram",
+            tg_channels=["https://t.me/s/moveresmi"],
+            domain_regex=r"(?:https?://)?((?:www\.)?betsmove\d*\.com)",
+        )
+        hl_url = bm_resolved if "dub.is" in bm_resolved else f"{bm_resolved}/sports"
     hl_matches = _project_matches(tr_pool, lambda m: hl_url)
     bm_matches = _project_matches(tr_pool, lambda m: f"{bm_base}/tr/sports")
-    tb_matches = _project_matches(tr_pool, lambda m: f"{tb_base}/tr/sports")
+    tb_live = _resolve_redirect_domain(
+        "https://bsafcdn.com/C.ashx?btag=a_4280b_678c_&affid=20771&siteid=4280&adid=678&c=",
+        fallback=tb_base,
+        tg_channels=["https://t.me/s/Bigbahiss"],
+        domain_regex=r"(?:https?://)?((?:www\.)?(?:betsat|turkbet)\d*\.com)",
+    )
+    tb_matches = _project_matches(tr_pool, lambda m: f"{tb_live}/tr/sports")
     bs_matches = _project_matches(tr_pool, lambda m: f"{bs_base}/tr/sports")
     tp_matches = _project_matches(tr_pool, lambda m: tp_base)
 
@@ -491,12 +545,12 @@ def collect_bookmaker_availability() -> Dict[str, Any]:
 
     return {
         "İddaa": {"matches": iddaa_matches, "props": iddaa_props, "defaultUrl": "https://www.iddaa.com/program"},
-        "1xBet / Betandyou": {"matches": xb_matches, "props": xb_props, "defaultUrl": "https://betandyou.com/tr/line"},
+        "1xBet / Betandyou": {"matches": xb_matches, "props": xb_props, "defaultUrl": (xb_matches[0]["url"] if xb_matches else "https://betandyou.com/tr/line")},
         "Stake": {"matches": stake_matches, "props": {}, "defaultUrl": f"{stake_base}/tr/sports"},
-        "Gamdom": {"matches": gd_matches, "props": {}, "defaultUrl": "https://gamdom80018.com/sports"},
+        "Gamdom": {"matches": gd_matches, "props": {}, "defaultUrl": (gd_matches[0]["url"] if gd_matches else "https://gamdom80018.com/sports")},
         "MetaWin / Rainbet": {"matches": mw_matches, "props": {}, "defaultUrl": "https://metawin.com/sports"},
         "Holigan / Betsmove": {"matches": hl_matches, "props": {}, "defaultUrl": hl_url},
-        "Turkbet / Betsat": {"matches": tb_matches, "props": {}, "defaultUrl": f"{tb_base}/tr/sports"},
+        "Turkbet / Betsat": {"matches": tb_matches, "props": {}, "defaultUrl": f"{tb_live}/tr/sports"},
         "Tempobet": {"matches": tp_matches, "props": {}, "defaultUrl": tp_base},
     }
 
