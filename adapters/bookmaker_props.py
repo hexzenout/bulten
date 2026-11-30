@@ -90,6 +90,70 @@ def _discover_mirror(candidates: List[str], fallback: str) -> Tuple[str, bool]:
     return fallback, False
 
 
+
+STAT_MARKET_KEYWORDS: Dict[str, List[str]] = {
+    "corners": ["korner", "corner"],
+    "cards": ["kart", "sarı kart", "kırmızı kart", "card"],
+    "shots": ["şut", "isabetli şut", "shot", "shots"],
+    "fouls": ["faul", "foul"],
+    "offsides": ["ofsayt", "offside"],
+    "throw_ins": ["taç", "throw"],
+}
+
+
+def classify_stat_market_name(market_name: str) -> Optional[str]:
+    low = (market_name or "").strip().lower()
+    if not low:
+        return None
+    for key, kws in STAT_MARKET_KEYWORDS.items():
+        if any(kw in low for kw in kws):
+            return key
+    return None
+
+
+def extract_iddaa_stat_markets(eid: str, murl: str = "https://www.iddaa.com/program") -> List[Dict[str, Any]]:
+    """
+    Extracts corners, cards, shots, fouls, offsides, and throw-in markets from an Iddaa event payload.
+    """
+    if not eid or not str(eid).isdigit():
+        return []
+    det = http_get_json(f"https://sportsbookv2.iddaa.com/sportsbook/event/{eid}", timeout=6.0) or {}
+    mkts = ((det.get("data") or {}).get("m") or [])
+    results: List[Dict[str, Any]] = []
+    for m in mkts:
+        if not isinstance(m, dict):
+            continue
+        m_title = str(m.get("mn") or m.get("n") or m.get("name") or "").strip()
+        m_key = classify_stat_market_name(m_title)
+        sov = m.get("sov")
+        try:
+            line_val = float(sov) if sov is not None else None
+        except Exception:
+            line_val = None
+        for o in (m.get("o") or []):
+            if not isinstance(o, dict):
+                continue
+            oname = str(o.get("n") or "").strip()
+            resolved_key = m_key or classify_stat_market_name(oname)
+            if not resolved_key:
+                continue
+            try:
+                odd_val = round(float(o.get("odd")), 2)
+            except Exception:
+                continue
+            if odd_val >= 1.05:
+                results.append({
+                    "eventId": str(eid),
+                    "marketType": resolved_key,
+                    "marketName": m_title or oname,
+                    "selection": oname,
+                    "line": line_val,
+                    "odd": odd_val,
+                    "url": murl,
+                })
+    return results
+
+
 def _scan_iddaa_matches() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str], Dict[str, Any]]]:
     matches: List[Dict[str, Any]] = []
     prop_odds: Dict[Tuple[str, str], Dict[str, Any]] = {}
