@@ -173,10 +173,13 @@ function collectLiveVideos(node, meta, out, seen, strictChannelMatch = false) {
     if (parsed && !seen.has(parsed.videoId)) {
       if (strictChannelMatch) {
         const rawLower = JSON.stringify(node.lockupViewModel).toLowerCase();
+        const metaText = (parsed.channelText || "").toLowerCase();
         const matchedCh = CHANNEL_BY_ID.get(parsed.browseId) || CHANNELS.find(c =>
           rawLower.includes(c.channelId.toLowerCase()) ||
           (c.handle && rawLower.includes(c.handle.toLowerCase())) ||
-          rawLower.includes('"content":"' + c.name.toLowerCase() + '"')
+          metaText === c.name.toLowerCase() ||
+          metaText.startsWith(c.name.toLowerCase() + " ") ||
+          rawLower.includes('"content":"' + c.name.toLowerCase())
         );
         if (matchedCh) {
           seen.add(parsed.videoId);
@@ -232,7 +235,7 @@ async function scanChannelDirect(ch) {
 
 async function scanVerifiedLiveSearch(queryTerm, seen, out) {
   const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(queryTerm)}&sp=EgJAAQ%253D%253D`;
-  const html = await fetchText(url, 5000);
+  const html = await fetchText(url, 8500);
   if (!html) return;
   const data = extractBalancedJson(html, "var ytInitialData = ");
   if (!data) return;
@@ -258,7 +261,7 @@ async function getAllChannelLives(forceRefresh) {
   }
 
   const searchTerms = [
-    "MPBL live",
+    "MPBL live", "MPBL National Finals live",
     "FIBA basketball live",
     "B.LEAGUE live",
     "P.LEAGUE+ live",
