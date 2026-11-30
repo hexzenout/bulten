@@ -1,4 +1,5 @@
 import re
+U23_YOUTH_RE = re.compile(r"\b(u23|u21|u19|u18|u17|u16|sub-?23|sub-?21|sub-?19|reserves?|b team)\b", re.I)
 from adapters.base import normalize_team_name
 import os
 import json
@@ -321,6 +322,8 @@ class V19Master:
         merged = {}
         order = []
         for it in self.results:
+            if str(it.get('t')) == '1' and U23_YOUTH_RE.search(str(it.get('m') or '')):
+                continue
             raw_m = str(it.get("m") or "")
             parts = re.split(r"\s+[–-]\s+", raw_m, maxsplit=1)
             if len(parts) == 2:

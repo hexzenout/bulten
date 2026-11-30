@@ -1,5 +1,5 @@
 {
-    "up": "20:49",
+    "up": "20:52",
     "mode": "fixture",
     "veriler": [
         {
@@ -732,7 +732,7 @@
             "tv": "beIN Sports 2",
             "sc": "0 - 1",
             "st": "live",
-            "mn": "86'"
+            "mn": "89'"
         },
         {
             "t": "basketbol",
@@ -742,7 +742,8 @@
             "dt": "2026-11-30",
             "tm": "19:30",
             "vip": 82,
-            "tv": "FIBA TV"
+            "tv": "FIBA TV",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -752,7 +753,8 @@
             "dt": "2026-11-30",
             "tm": "20:00",
             "vip": 82,
-            "tv": "FIBA TV"
+            "tv": "FIBA TV",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -776,7 +778,7 @@
             "nesine": 1,
             "sc": "1 - 2",
             "st": "live",
-            "mn": "17'"
+            "mn": "20'"
         },
         {
             "t": "basketbol",
@@ -787,9 +789,9 @@
             "tm": "20:30",
             "vip": 82,
             "tv": "FIBA TV",
-            "sc": "11 - 13",
+            "sc": "15 - 19",
             "st": "live",
-            "mn": "1Ç"
+            "mn": "2Ç"
         },
         {
             "t": "futbol",
@@ -4168,8 +4170,8 @@
         "FİLİPİNLER - MPBL": 2
     },
     "logs": [
-        "[2026-11-30 20:49:26] V19 RADAR MOTOR BAŞLADI",
-        "[2026-11-30 20:49:26] ODDS_KEYS BULUNAMADI | Mevcut veriler + Iddaa/ESPN yedekleri çalıştırılıyor.",
-        "[2026-11-30 20:49:42] FLASHSCORE TV | TR: 100 | Yabancı: 554 | Skor: 273"
+        "[2026-11-30 20:52:20] V19 RADAR MOTOR BAŞLADI",
+        "[2026-11-30 20:52:20] ODDS_KEYS BULUNAMADI | Mevcut veriler + Iddaa/ESPN yedekleri çalıştırılıyor.",
+        "[2026-11-30 20:52:43] FLASHSCORE TV | TR: 100 | Yabancı: 553 | Skor: 273"
     ]
 }
