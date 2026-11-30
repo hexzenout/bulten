@@ -95,7 +95,7 @@ function extractBalancedJson(html, marker) {
   return null;
 }
 
-function findFirstKey(obj, targetKey, maxDepth = 10) {
+function findFirstKey(obj, targetKey, maxDepth = 35) {
   if (!obj || typeof obj !== "object" || maxDepth <= 0) return null;
   if (Object.prototype.hasOwnProperty.call(obj, targetKey) && obj[targetKey] != null) {
     return obj[targetKey];
@@ -153,7 +153,7 @@ function parseLockupViewModel(lvm) {
   if (!isLive) return null;
   const titleObj = lvm?.metadata?.lockupMetadataViewModel?.title;
   const title = (typeof titleObj === "string" ? titleObj : titleObj?.content) || "";
-  const browseId = findFirstKey(lvm?.metadata || lvm, "browseId", 12) || "";
+  const browseId = findFirstKey(lvm, "browseId", 35) || "";
   const channelText =
     lvm?.metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel?.metadataRows?.[0]?.metadataParts?.[0]?.text?.content || "";
   return { videoId, title, browseId, channelText };
