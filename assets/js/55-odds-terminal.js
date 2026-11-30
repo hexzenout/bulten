@@ -8392,15 +8392,10 @@
     document.documentElement.classList.remove("rolling-hash-boot");
 
     document.querySelectorAll(".nav-link").forEach(a => a.classList.remove("active"));
-    const isIntelRoute = String(location.hash || "").toLowerCase().startsWith("#odds/intel");
-    if (isIntelRoute && document.getElementById("nav-intel")) {
-      document.getElementById("nav-intel").classList.add("active");
-    } else {
-      document.getElementById("nav-odds")?.classList.add("active");
-    }
+    document.getElementById("nav-odds")?.classList.add("active");
 
     const title = document.getElementById("active-module-name");
-    if (title) title.innerHTML = isIntelRoute ? '<span class="v531-module-title">/ İSTİHBARAT & LİG REHBERİ</span>' : '<span class="v531-module-title">/ ORAN TERMİNALİ</span>';
+    if (title) title.innerHTML = '<span class="v531-module-title">/ ORAN TERMİNALİ</span>';
 
     const center = document.querySelector(".center-wrapper");
     if (center) center.style.maxWidth = "1850px";
@@ -8417,26 +8412,10 @@
   window.omega_ShowOddsTerminal = showOddsTerminal;
 
   document.addEventListener("click", e => {
-    const intelLink = e.target.closest("#nav-intel, a[href='#odds/intel']");
-    if (intelLink) {
-      e.preventDefault();
-      e.stopPropagation();
-      state.tab = "intel";
-      saveLocalState();
-      if (String(location.hash || "").toLowerCase() !== "#odds/intel") {
-        history.pushState({ tab: "odds" }, "", "#odds/intel");
-      }
-      showOddsTerminal(false);
-      return;
-    }
     const link = e.target.closest("#nav-odds, a[href='#odds']");
     if (!link) return;
     e.preventDefault();
     e.stopPropagation();
-    if (state.tab === "intel") {
-      state.tab = DEFAULT_TAB;
-      saveLocalState();
-    }
     showOddsTerminal(true);
   }, true);
 
