@@ -5946,7 +5946,7 @@
               </select>
             </div>
           </div>
-        </details>` : `<div class="v546-site-row"><span>Bahis Sitesinde Aç:</span>${renderQuickPlaySites()}</div>`}
+        </details>` : `<div class="v546-site-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;"><span>Bahis Sitesinde Aç:</span>${renderRecordOpenBooks(pm.matchedRecords, pm.bookmaker)}</div>`}
 
         ${pm.feedback ? `<div class="v546-pm-feedback ${escapeAttr(pm.feedbackTone || "info")}">${escapeHtml(pm.feedback)}</div>` : ""}
 
@@ -6539,7 +6539,7 @@
                 const shortMkt = formatPillLabelForOdd(o, hasMarketFilter);
                 const isAdv = Number(o.evPct || 0) >= 3 || Number(o.lineGap || 0) >= 1.5;
                 const bkTag = bkTagLabel(o.bookmaker || o.source);
-                return `<button type="button" class="v546-odd-pill ${isAdv ? "adv" : ""}" data-open-sport-modal="1" data-sp-engine="${escapeAttr(engine)}" data-sp-title="${escapeAttr(m.match)}" data-sp-pick="${escapeAttr(shortMkt)}" data-sp-odd="${escapeAttr(String(o.current))}" data-sp-stake="${escapeAttr(String(calc.stake))}" title="${escapeAttr(o.bookmaker ? o.bookmaker.toUpperCase() + " · " : "")}Siteden oyna: $${calc.stake} → +$${calc.potentialProfit}">
+                return `<button type="button" class="v546-odd-pill ${isAdv ? "adv" : ""}" data-open-sport-modal="1" data-sp-engine="${escapeAttr(engine)}" data-sp-bookmaker="${escapeAttr(String(o.bookmaker || o.source || ""))}" data-sp-title="${escapeAttr(m.match)}" data-sp-pick="${escapeAttr(shortMkt)}" data-sp-odd="${escapeAttr(String(o.current))}" data-sp-stake="${escapeAttr(String(calc.stake))}" title="${escapeAttr(o.bookmaker ? o.bookmaker.toUpperCase() + " · " : "")}Siteden oyna: $${calc.stake} → +$${calc.potentialProfit}">
                   <span><em style="font-style:normal;font-size:10px;opacity:.7;margin-right:4px;">${escapeHtml(bkTag)}</em>${escapeHtml(shortMkt)}</span>
                   <b>${money(o.current)}</b>
                 </button>`;
@@ -7720,12 +7720,15 @@
       e.preventDefault();
       const odd = Number(openSportBtn.dataset.spOdd || 1.8);
       const stake = Number(openSportBtn.dataset.spStake) || computeSmartStake(4, odd).stake;
+      const spTitle = openSportBtn.dataset.spTitle || "Maç";
+      const matchedRecords = allSportsPool().filter(item => String(item.match || "") === spTitle);
       state.playModal = {
         kind: "sport",
         engine: openSportBtn.dataset.spEngine || "football",
-      bookmaker: (openSportBtn.dataset.spBookmaker || "").toLowerCase(),
-        title: openSportBtn.dataset.spTitle || "Maç",
+        bookmaker: (openSportBtn.dataset.spBookmaker || "").toLowerCase(),
+        title: spTitle,
         pickLabel: openSportBtn.dataset.spPick || "MS 1",
+        matchedRecords,
         odd,
         stake,
         submitting: false,
