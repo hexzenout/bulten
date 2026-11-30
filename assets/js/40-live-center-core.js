@@ -1,4 +1,3 @@
-const _isYouthFootball = (h = '', a = '', l = '') => /\b(u23|u21|u19|u18|u17|u16|sub-?23|sub-?21|sub-?19)\b/i.test(`${h} ${a} ${l}`);
 // ===============================
 // V30 LIVE CENTER CORE
 // Canlı Takip Merkezi, live_scores.json okuma ve takip kartları.

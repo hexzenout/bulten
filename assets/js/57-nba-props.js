@@ -1,4 +1,3 @@
-const _isYouthFootball = (h = '', a = '', l = '') => /\b(u23|u21|u19|u18|u17|u16|sub-?23|sub-?21|sub-?19)\b/i.test(`${h} ${a} ${l}`);
 /* ==========================================================================
    BULTEN Global Player Props & Multi-Bookmaker Opportunity Radar (assets/js/57-nba-props.js)
    Covers İddaa, 1xBet, Stake, Gamdom, Holiganbet, Turkbet + DraftKings/EuroLeague
