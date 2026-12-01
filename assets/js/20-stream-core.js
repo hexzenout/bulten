@@ -544,8 +544,25 @@ window.addEventListener('hashchange', () => {
         const host = document.getElementById('omega-yt-live-shelf');
         if (!host) return;
 
+        const allowedHandles = new Set(YT_TRACKED_CHANNELS.map(c => c.handle.toLowerCase()));
+        const allowedNames = new Set(YT_TRACKED_CHANNELS.map(c => c.name.toLowerCase()));
+        const fakeTitleRe = /\b(live score(?:board|s)?|match tracker|score updates|press conference|2k2[4567]|nba 2k|simulation|24\/7|replay|highlights|full game|podcast|talk show|draw ceremony|reaction|watchalong)\b/i;
         const all = Array.isArray(state.streams) ? state.streams : [];
-        const matchList = all.filter(s => getStreamGroup(s) === 'match');
+        const matchList = all.filter(s => {
+            if (!s || !s.videoId || getStreamGroup(s) !== 'match') return false;
+            const h = String(s.channelHandle || '').toLowerCase();
+            const n = String(s.channelName || '').toLowerCase();
+            if (!allowedHandles.has(h) && !allowedNames.has(n)) return false;
+            if (fakeTitleRe.test(String(s.title || ''))) return false;
+            return true;
+        });
+
+        if (!matchList.length) {
+            host.innerHTML = '';
+            host.style.display = 'none';
+            return;
+        }
+        host.style.display = '';
         const layoutCount = Number(_ACTIVE_LAYOUT || 1);
 
         let bodyHtml = '';
