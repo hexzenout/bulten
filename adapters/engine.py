@@ -177,6 +177,23 @@ def _enrich_cross_book_edges(records: List[Dict[str, Any]], prev_snapshot_path: 
 
 
 
+def _infer_market_label(r: Dict[str, Any]) -> str:
+    lbl = str(r.get("marketLabel") or "").strip()
+    if lbl and lbl.lower() != "none":
+        return lbl
+    mid = str(r.get("marketId") or r.get("market") or "").lower()
+    out = str(r.get("outcome") or "").strip()
+    line = r.get("line")
+    if "1x2" in mid or "match_winner" in mid or "result" in mid or out in ("1", "X", "2"):
+        return "Maç Sonucu"
+    if "total" in mid or "ou" in mid or out in ("Alt", "Üst", "Over", "Under"):
+        return f"{line} Alt / Üst" if line is not None else "Alt / Üst"
+    if "btts" in mid or "karsilikli" in mid or out in ("Var", "Yok", "Yes", "No"):
+        return "Karşılıklı Gol"
+    if "handicap" in mid or "spread" in mid:
+        return "Handikap"
+    return "Maç Bahsi"
+
 def _attach_all_bookmaker_coverage(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     try:
         from adapters.bookmaker_props import (

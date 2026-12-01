@@ -5828,9 +5828,10 @@
   function renderLiveHotDeck() {
     const rawSports = allSportsPool().filter(r => {
       const ev = Number(r.evPct || 0);
+      const gap = Number(r.lineGap || 0);
       if (ev > 55) return false;
       if (r.referenceOdd && Number(r.current || 0) > Number(r.referenceOdd) * 1.55) return false;
-      return ev >= 2.5 || Number(r.lineGap || 0) >= 1.5 || Number(r.dropPct || 0) >= 6;
+      return (ev >= 2.5 && Number(r.referenceOdd || 0) > 1.01) || gap >= 1.5;
     });
     const seenHotMatches = new Map();
     const sports = [];
@@ -5860,7 +5861,7 @@
           const engine = r.sport === "basketball" ? "basketball" : "football";
           const engineLabel = engine === "basketball" ? "Basketbol" : "Futbol";
           const outcomeText = `${r.outcome}${r.line != null ? " (" + r.line + ")" : ""}`;
-          const pick = `${r.marketLabel || "Pazar"}: ${outcomeText}`;
+          const pick = `${(r.marketLabel && r.marketLabel !== "None" ? r.marketLabel : "Maç Sonucu")}: ${outcomeText}`;
           const outLow = String(r.outcome || "").toLowerCase();
           const pickBadgeStyle = outLow.includes("alt") || outLow.includes("under")
             ? "display:inline-block;padding:1px 7px;border-radius:5px;background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.55);color:#7dd3fc;font-weight:800;"
@@ -5875,7 +5876,7 @@
             </div>
             <b>${escapeHtml(r.match)}</b>
             <div class="v546-hot-meta">
-              <span>Seçim: <span style="color:#cbd5e1;">${escapeHtml(r.marketLabel || "Pazar")}:</span> <span style="${pickBadgeStyle}">${escapeHtml(outcomeText)}</span></span>
+              <span>Seçim: <span style="color:#cbd5e1;">${escapeHtml((r.marketLabel && r.marketLabel !== "None" ? r.marketLabel : "Maç Sonucu"))}:</span> <span style="${pickBadgeStyle}">${escapeHtml(outcomeText)}</span></span>
               <span>Oran: <b>${money(r.current)}</b>${r.referenceOdd ? ` (Keskin Ref ${money(r.referenceOdd)})` : ""}</span>
             </div>
             <div class="v546-tr-explain">
