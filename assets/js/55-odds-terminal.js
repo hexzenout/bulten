@@ -5853,7 +5853,7 @@
     const dynamicSites = Array.isArray(state.sources?.sites) ? state.sources.sites : [];
     const findSiteUrl = (id, fallback) => (dynamicSites.find(x => x && x.id === id && x.url)?.url) || fallback;
     const allCatalogBooks = [
-      ["Nesine (İddaa)", findSiteUrl("nesine", "https://www.nesine.com/iddaa")],
+      ["İddaa", findSiteUrl("iddaa", "https://www.iddaa.com")],
       ["1xBet", findSiteUrl("1xbet", "https://1xbet.com/tr/live")],
       ["Betandyou", findSiteUrl("betandyou", "https://betandyou.com/tr/live")],
       ["Stake", findSiteUrl("stake", "https://stake.com/sports")],
@@ -6589,7 +6589,7 @@
     const sportPool = allSportsPool().filter(r => !isPolymarketRecord(r) && (state.sport === "all" || r.sport === state.sport));
     const bkTabs = [
       { id: "all", label: "Tümü" },
-      { id: "iddaa", label: "İddaa / Nesine" },
+      { id: "iddaa", label: "İddaa" },
       { id: "1xbet", label: "1xBet / Betandyou" },
       { id: "stake", label: "Stake" },
       { id: "gamdom", label: "Gamdom" },
