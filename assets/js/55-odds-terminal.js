@@ -5778,23 +5778,86 @@
     return `Başlangıç: ${dayPrefix} ${hm} · ${settleRule}`;
   }
 
+  const INTEL_TR_CACHE = new Map();
+  function translateIntelBannerTr(text) {
+    const raw = String(text || "").trim();
+    if (!raw) return "";
+    if (INTEL_TR_CACHE.has(raw)) return INTEL_TR_CACHE.get(raw);
+    let out = raw
+      .replace(/\bneeds surgery on ankle\b/gi, "ayak bileğinden ameliyat olacak")
+      .replace(/\bneeds surgery on knee\b/gi, "dizinden ameliyat olacak")
+      .replace(/\bneeds surgery\b/gi, "ameliyat olacak")
+      .replace(/\bundergoes surgery\b/gi, "ameliyat geçirdi")
+      .replace(/\bas ([A-Za-z0-9 .\-]+?) injuries add up\b/gi, "($1 sakatlıkları artıyor)")
+      .replace(/\binjuries add up\b/gi, "sakatlıkları artıyor")
+      .replace(/\bruled out of\b/gi, "maçından çıkarıldı:")
+      .replace(/\bruled out for\b/gi, "süresince sahalardan uzak:")
+      .replace(/\bruled out\b/gi, "kadro dışı")
+      .replace(/\bout for the season\b/gi, "sezonu kapattı")
+      .replace(/\bout for\b/gi, "süresince yok:")
+      .replace(/\bwill miss\b/gi, "maçını kaçıracak")
+      .replace(/\bset to miss\b/gi, "maçını kaçırması bekleniyor")
+      .replace(/\bdoubtful for\b/gi, "maçı için şüpheli")
+      .replace(/\bquestionable\b/gi, "durumu belirsiz")
+      .replace(/\bprobable\b/gi, "oynaması muhtemel")
+      .replace(/\bsuspended\b/gi, "cezalı")
+      .replace(/\bhamstring injury\b/gi, "arka adale sakatlığı")
+      .replace(/\bankle injury\b/gi, "ayak bileği sakatlığı")
+      .replace(/\bknee injury\b/gi, "diz sakatlığı")
+      .replace(/\bcalf injury\b/gi, "baldır sakatlığı")
+      .replace(/\bgroin injury\b/gi, "kasık sakatlığı")
+      .replace(/\bmuscle injury\b/gi, "kas sakatlığı")
+      .replace(/\bback injury\b/gi, "sırt sakatlığı")
+      .replace(/\bshoulder injury\b/gi, "omuz sakatlığı")
+      .replace(/\bhead injury\b/gi, "baş darbesi / sakatlığı")
+      .replace(/\billness\b/gi, "hastalık")
+      .replace(/\breturns to training\b/gi, "antrenmanlara döndü")
+      .replace(/\bback in training\b/gi, "antrenmanlara başladı")
+      .replace(/\binjury update\b/gi, "sakatlık raporu")
+      .replace(/\bteam news\b/gi, "takım haberleri");
+    INTEL_TR_CACHE.set(raw, out);
+    const looksEnglish = /\b(the|and|with|for|from|after|before|against|needs|injury|injuries|ruled|miss|surgery|ankle|knee|will|add|up|out)\b/i.test(out);
+    if (looksEnglish && typeof fetch === "function" && !INTEL_TR_CACHE.has("pending:" + raw)) {
+      INTEL_TR_CACHE.set("pending:" + raw, true);
+      fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=tr&dt=t&q=" + encodeURIComponent(raw))
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          const tr = Array.isArray(data?.[0]) ? data[0].map(seg => seg?.[0] || "").join("").trim() : "";
+          if (tr && tr !== raw) {
+            INTEL_TR_CACHE.set(raw, tr);
+            document.querySelectorAll("[data-intel-raw]").forEach(el => {
+              if (el.getAttribute("data-intel-raw") === raw) el.textContent = tr.slice(0, 115);
+            });
+          }
+        })
+        .catch(() => {});
+    }
+    return out;
+  }
+
   function renderRecordOpenBooks(recordsInput, activeBookmaker = "") {
     const list = Array.isArray(recordsInput) ? recordsInput : (recordsInput ? [recordsInput] : []);
     const mergedUrls = {};
-    const orderedNames = [];
+    const openNames = [];
     for (const item of list) {
       if (!item || typeof item !== "object") continue;
       const urls = item.bookUrls && typeof item.bookUrls === "object" ? item.bookUrls : {};
       const rawNames = Array.isArray(item.openBooks) && item.openBooks.length ? item.openBooks : Object.keys(urls);
       for (const name of rawNames) {
         if (!name) continue;
-        if (!orderedNames.includes(name)) orderedNames.push(name);
+        if (!openNames.includes(name)) openNames.push(name);
         if (!mergedUrls[name] && urls[name]) mergedUrls[name] = urls[name];
       }
     }
+
     const dynamicSites = Array.isArray(state.sources?.sites) ? state.sources.sites : [];
     const findSiteUrl = (id, fallback) => (dynamicSites.find(x => x && x.id === id && x.url)?.url) || fallback;
-    const extraBooks = [
+    const allCatalogBooks = [
+      ["Nesine (İddaa)", findSiteUrl("nesine", "https://www.nesine.com/iddaa")],
+      ["1xBet", findSiteUrl("1xbet", "https://1xbet.com/tr/live")],
+      ["Betandyou", findSiteUrl("betandyou", "https://betandyou.com/tr/live")],
+      ["Stake", findSiteUrl("stake", "https://stake.com/sports")],
+      ["Gamdom", findSiteUrl("gamdom", "https://gamdom.com/sports")],
       ["MetaWin", findSiteUrl("metawin", "https://metawin.com/sports")],
       ["Rainbet", findSiteUrl("rainbet", "https://rainbet.com/sports")],
       ["Shuffle", findSiteUrl("shuffle", "https://shuffle.com/sports")],
@@ -5804,22 +5867,40 @@
       ["Betsat", findSiteUrl("betsat", "https://www.betsat.com/tr/sports")],
       ["Tempobet", findSiteUrl("tempobet", "https://www.tempobet.com")]
     ];
-    for (const [bName, bUrl] of extraBooks) {
-      if (!orderedNames.some(n => n.toLowerCase().includes(bName.toLowerCase()))) {
-        orderedNames.push(bName);
-        mergedUrls[bName] = bUrl;
-      }
-    }
-    if (!orderedNames.length) return renderQuickPlaySites();
+
+    const closedBooks = allCatalogBooks.filter(([bName]) => {
+      const low = bName.toLowerCase();
+      return !openNames.some(o => {
+        const ol = o.toLowerCase();
+        return ol === low || ol.includes(low.split(" ")[0]) || low.includes(ol.split(" ")[0]);
+      });
+    });
+
     const actNorm = String(activeBookmaker || "").toLowerCase();
-    return orderedNames.map(name => {
-      const href = mergedUrls[name] || "#";
-      const isPrimary = actNorm && name.toLowerCase().includes(actNorm);
-      const badgeStyle = isPrimary
-        ? "display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;text-decoration:none;background:rgba(255,209,102,.18);border:1px solid rgba(255,209,102,.65);color:#ffd166;"
-        : "display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:#d7e2ee;";
-      return `<a class="v546-site-btn v546-open-book-badge" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer" style="${badgeStyle}" title="${escapeAttr(name)} — Canlı bültende aç">${escapeHtml(name)} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9px;opacity:.75;"></i></a>`;
-    }).join("");
+    const openHtml = openNames.length
+      ? `<span style="font-size:11px;color:#8fa3b8;font-weight:600;margin-right:2px;"><i class="fa-solid fa-layer-group"></i> Açık Bürolar:</span>` +
+        openNames.map(name => {
+          const href = mergedUrls[name] || "#";
+          const isPrimary = actNorm && name.toLowerCase().includes(actNorm);
+          const badgeStyle = isPrimary
+            ? "display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;text-decoration:none;background:rgba(255,209,102,.18);border:1px solid rgba(255,209,102,.65);color:#ffd166;"
+            : "display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:#d7e2ee;";
+          return `<a class="v546-site-btn v546-open-book-badge" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer" style="${badgeStyle}" title="${escapeAttr(name)} — Canlı bültende aç">${escapeHtml(name)} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9px;opacity:.75;"></i></a>`;
+        }).join("")
+      : "";
+
+    const otherHtml = closedBooks.length
+      ? `<details class="v546-other-sites-dd" style="display:inline-block;position:relative;">
+          <summary style="list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:6px;font-size:11px;font-weight:600;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);color:#9fb2c7;user-select:none;">
+            <i class="fa-solid fa-globe" style="font-size:10px;opacity:.8;"></i> Diğer Siteler (${closedBooks.length}) <i class="fa-solid fa-chevron-down" style="font-size:9px;opacity:.75;"></i>
+          </summary>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(12,18,28,.92);border:1px solid rgba(255,255,255,.12);">
+            ${closedBooks.map(([bName, bUrl]) => `<a class="v546-site-btn" href="${escapeAttr(bUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#cbd5e1;">${escapeHtml(bName)} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9px;opacity:.7;"></i></a>`).join("")}
+          </div>
+        </details>`
+      : "";
+
+    return `${openHtml}${otherHtml}`;
   }
 
   function renderQuickPlaySites() {
@@ -6603,7 +6684,7 @@
               <span class="v546-match-time">${escapeHtml(timeStr ? "Başlangıç: " + timeStr : "")}<button type="button" class="si-match-intel-btn" data-open-league-intel="1" data-li-sport="${escapeAttr(m.sport || "football")}" data-li-league="${escapeAttr(m.league || "")}" data-li-match="${escapeAttr(m.match || "")}" data-li-home="${escapeAttr(homeName)}" data-li-away="${escapeAttr(awayName)}" title="Bu ligin resmi kaynakları, sakatlık raporu ve yerel muhabirleri"><i class="fa-solid fa-earth-europe"></i> İstihbarat</button></span>
             </div>
             <b class="v546-match-name">${escapeHtml(m.match)}</b>
-            ${intelBanner ? `<button type="button" class="si-match-alert-strip" data-open-league-intel="1" data-li-sport="${escapeAttr(m.sport || "football")}" data-li-league="${escapeAttr(m.league || "")}" data-li-match="${escapeAttr(m.match || "")}" data-li-home="${escapeAttr(homeName)}" data-li-away="${escapeAttr(awayName)}"><i class="fa-solid fa-kit-medical"></i> <span>${escapeHtml(intelBanner.slice(0, 110))}</span></button>` : ""}
+            ${intelBanner ? `<button type="button" class="si-match-alert-strip" data-open-league-intel="1" data-li-sport="${escapeAttr(m.sport || "football")}" data-li-league="${escapeAttr(m.league || "")}" data-li-match="${escapeAttr(m.match || "")}" data-li-home="${escapeAttr(homeName)}" data-li-away="${escapeAttr(awayName)}"><i class="fa-solid fa-kit-medical"></i> <span data-intel-raw="${escapeAttr(intelBanner)}">${escapeHtml(translateIntelBannerTr(intelBanner).slice(0, 115))}</span></button>` : ""}
             <div class="v546-odd-pills">
               ${displayOdds.map(o => {
                 const calc = computeSmartStake(o.evPct || 4, o.current);
@@ -6617,7 +6698,6 @@
               }).join("")}
             </div>
             <div class="v546-match-open-books" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:8px 0 6px;padding-top:7px;border-top:1px solid rgba(255,255,255,.08);">
-              <span style="font-size:11px;color:#8fa3b8;font-weight:600;margin-right:2px;"><i class="fa-solid fa-layer-group"></i> Açık Bürolar:</span>
               ${renderRecordOpenBooks(m.odds, firstOdd.bookmaker || firstOdd.source)}
             </div>
             <small class="v546-match-sub">${m.deepCount > 0 && !hasMarketFilter ? `1xBet +${m.deepCount} derin alt market (Korner · Kart · İlk 5 Dk) · ` : ""}${escapeHtml(settleSub)}</small>

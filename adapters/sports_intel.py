@@ -225,6 +225,29 @@ def _classify_item(title: str, summary: str, default_sport: str, feed_id: str) -
     return sport, "news", "Haber / Analiz", 55
 
 
+_TR_TRANS_CACHE: Dict[str, str] = {}
+
+def _translate_to_tr(text: str) -> str:
+    raw = (text or "").strip()
+    if not raw:
+        return ""
+    if raw in _TR_TRANS_CACHE:
+        return _TR_TRANS_CACHE[raw]
+    try:
+        import urllib.parse
+        q = urllib.parse.quote(raw[:260])
+        res = http_get_json(f"https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=tr&dt=t&q={q}", timeout=3.5)
+        if isinstance(res, list) and res and isinstance(res[0], list):
+            tr = "".join(str(seg[0]) for seg in res[0] if isinstance(seg, list) and seg and seg[0]).strip()
+            if tr:
+                _TR_TRANS_CACHE[raw] = tr
+                return tr
+    except Exception:
+        pass
+    _TR_TRANS_CACHE[raw] = raw
+    return raw
+
+
 def _fetch_espn_news(cfg: Dict[str, str]) -> List[Dict[str, Any]]:
     data = http_get_json(cfg["url"], timeout=5.5)
     if not isinstance(data, dict):
@@ -242,8 +265,8 @@ def _fetch_espn_news(cfg: Dict[str, str]) -> List[Dict[str, Any]]:
         sport, cat, cat_tr, prio = _classify_item(title, desc, cfg["sport"], cfg["id"])
         out.append({
             "id": f"{cfg['id']}:{art.get('id') or hash(title) & 0xFFFFFF}",
-            "title": title,
-            "summary": desc[:220],
+            "title": _translate_to_tr(title) if cfg.get("lang") != "tr" else title,
+            "summary": (_translate_to_tr(desc[:220]) if cfg.get("lang") != "tr" else desc[:220]),
             "url": href,
             "publishedAt": pub,
             "sourceId": cfg["id"],

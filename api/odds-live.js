@@ -1378,18 +1378,179 @@ export default async function handler(req, res) {
     return ha.some(t => hb.includes(t)) && aa.some(t => ab.includes(t));
   }
 
+
+  // ADAPTER 6: MetaWin Live & Upcoming (OneBitTech Sportsbook API)
+  async function fetchMetaWinLive() {
+    const feeds = [
+      { sport: "football", did: 124, mode: "V", live: true },
+      { sport: "football", did: 124, mode: "T", live: false },
+      { sport: "basketball", did: 8, mode: "V", live: true },
+      { sport: "basketball", did: 8, mode: "T", live: false },
+      { sport: "tennis", did: 200, mode: "T", live: false }
+    ];
+    const gHeaders = {
+      Origin: "https://sb.metawin.onebittech.com",
+      Referer: "https://sb.metawin.onebittech.com/",
+      "Accept-Language": "en"
+    };
+    const batches = await Promise.all(
+      feeds.map(f =>
+        fetchJsonSafe(
+          `https://api.metawin.onebittech.com/api/partidos?IdDeporte=${f.did}&IdProveedor=20&Modo=${f.mode}`,
+          6500,
+          gHeaders
+        ).then(data => ({ ...f, data: Array.isArray(data) ? data : [] }))
+      )
+    );
+
+    const rows = [];
+    const seen = new Set();
+
+    for (const batch of batches) {
+      const sportLabel = batch.sport === "basketball" ? "Basketbol" : batch.sport === "tennis" ? "Tenis" : "Futbol";
+      for (const fx of batch.data) {
+        if (!fx || fx.EsOutright === "S") continue;
+        const comps = fx.Competidores || [];
+        let home = comps[0]?.Nombre ? String(comps[0].Nombre).trim() : "";
+        let away = comps[1]?.Nombre ? String(comps[1].Nombre).trim() : "";
+        if (!home || !away) {
+          const parts = String(fx.Descripcion || "").split(/\s+vs\.?\s+/i);
+          if (parts.length !== 2) continue;
+          home = parts[0].trim();
+          away = parts[1].trim();
+        }
+        if (!home || !away) continue;
+
+        const match = `${home} - ${away}`;
+        const fixtureNorm = `${normName(home)}|${normName(away)}`;
+        const league = String(fx.InstanciaTorneo || fx.Categoria || sportLabel);
+        const sb = fx.Scoreboard || {};
+        const isLive = batch.live || fx.Estado === "J" || String(sb.MatchStatus || "").toLowerCase() === "live";
+        const score = (isLive && sb.HomeScore != null && sb.AwayScore != null) ? `${sb.HomeScore}-${sb.AwayScore}` : "";
+        const rawTime = String(fx.EventTime || "").trim();
+        const minute = isLive ? (/^\d+$/.test(rawTime) ? `${rawTime}'` : (rawTime || "Canlı")) : "";
+        const rawDt = String(fx.FechaPlanInicioPartido || "").trim();
+        const kickoff = rawDt ? `${rawDt.slice(0, 19).replace(" ", "T")}Z` : new Date().toISOString();
+        const fxId = String(fx.IdPartido || normName(match).replace(/\s+/g, "-"));
+        const matchId = `metawin-${fxId}`;
+
+        for (const mod of (fx.Modalidades || [])) {
+          const modName = String(mod.Modalidad || "").trim();
+          const mk = modName.toLowerCase();
+          let marketId = "match_winner";
+          let marketName = batch.sport === "football" ? "Maç Sonucu" : "Maç Kazananı";
+          if (/double chance|çifte şans/i.test(mk)) {
+            marketId = "double_chance";
+            marketName = "Çifte Şans";
+          } else if (/both teams|btts/i.test(mk)) {
+            marketId = "both_teams_to_score";
+            marketName = "Karşılıklı Gol";
+          } else if (/handicap|spread/i.test(mk)) {
+            marketId = batch.sport === "basketball" ? "point_handicap" : "asian_handicap";
+            marketName = batch.sport === "basketball" ? "Sayı Handikabı" : "Asya Handikabı";
+          } else if (/total|over\/under|alt\/üst/i.test(mk)) {
+            if (batch.sport === "basketball") {
+              marketId = "total_points_over_under";
+              marketName = "Toplam Sayı Alt/Üst";
+            } else if (batch.sport === "tennis") {
+              marketId = "total_sets_over_under";
+              marketName = "Toplam Set Alt/Üst";
+            } else {
+              marketId = "total_goals_over_under";
+              marketName = "Toplam Gol Alt/Üst";
+            }
+          }
+
+          for (const oc of (mod.Ofertas || [])) {
+            if (oc.Estado && oc.Estado !== "A") continue;
+            const odd = Number(oc.CotizacionTicket || oc.CotizacionWeb || 0);
+            if (!Number.isFinite(odd) || odd <= 1.01 || odd > 100) continue;
+
+            const ocName = String(oc.OfertaEvento || "").trim();
+            let outcome = ocName;
+            if (marketId === "match_winner") {
+              if (/^draw$|^x$|beraber/i.test(ocName)) outcome = "X";
+              else if (normName(ocName) === normName(home)) outcome = "1";
+              else if (normName(ocName) === normName(away)) outcome = "2";
+            } else if (marketId.startsWith("total_")) {
+              if (/^over/i.test(ocName)) outcome = "Üst";
+              else if (/^under/i.test(ocName)) outcome = "Alt";
+            }
+
+            let line = null;
+            if (marketId !== "match_winner") {
+              const lm = String(oc.Especificador || ocName).match(/([+-]?\d+(?:\.\d+)?)/);
+              if (lm) line = Number(lm[1]);
+            }
+
+            const dedupKey = `${matchId}|${marketId}|${outcome}|${line}`;
+            if (seen.has(dedupKey)) continue;
+            seen.add(dedupKey);
+
+            rows.push({
+              id: `metawin-${fxId}-${marketId}-${outcome}-${line ?? ""}`.slice(0, 72),
+              matchId,
+              sport: batch.sport,
+              league,
+              match,
+              home,
+              away,
+              fixtureNorm,
+              kickoff,
+              isLive,
+              minute,
+              score,
+              marketId,
+              marketName,
+              line,
+              outcome,
+              selection: outcome,
+              bookmaker: "metawin",
+              source: "metawin",
+              opening: Number(odd.toFixed(2)),
+              current: Number(odd.toFixed(2)),
+              dropPct: 0,
+              fairProb: null,
+              referenceProb: null,
+              referenceOdd: null,
+              evPct: null,
+              lineGap: null,
+              signalType: "",
+              info: "",
+              matchedBy: "metawin_onebittech_api"
+            });
+          }
+        }
+      }
+    }
+
+    return rows;
+  }
+
+  function fixturesMatch(a, b) {
+    if (a.sport !== b.sport) return false;
+    if (a.fixtureNorm && a.fixtureNorm === b.fixtureNorm) return true;
+    const ha = normName(a.home).split(" ").filter(w => w.length >= 3);
+    const aa = normName(a.away).split(" ").filter(w => w.length >= 3);
+    const hb = normName(b.home);
+    const ab = normName(b.away);
+    if (!ha.length || !aa.length) return false;
+    return ha.some(t => hb.includes(t)) && aa.some(t => ab.includes(t));
+  }
+
   try {
-    const [xbetRows, iddaaRows, espnRows, stakeRows, gamdomRows] = await Promise.all([
+    const [xbetRows, iddaaRows, espnRows, stakeRows, gamdomRows, metawinRows] = await Promise.all([
       fetchXbetDeepLive(),
       fetchIddaa(),
       fetchEspnReference(),
       fetchStakeLive(),
-      fetchGamdomLive()
+      fetchGamdomLive(),
+      fetchMetaWinLive()
     ]);
 
     // Align canonical matchId across 1xBet, Pinnacle, İddaa, Stake & Gamdom
     const canonical = [];
-    for (const r of [...xbetRows, ...espnRows, ...iddaaRows, ...stakeRows, ...gamdomRows]) {
+    for (const r of [...xbetRows, ...espnRows, ...iddaaRows, ...stakeRows, ...gamdomRows, ...metawinRows]) {
       const hit = canonical.find(c => fixturesMatch(r, c));
       if (hit) r.matchId = hit.matchId;
       else canonical.push({ sport: r.sport, fixtureNorm: r.fixtureNorm, home: r.home, away: r.away, matchId: r.matchId });
@@ -1441,10 +1602,11 @@ export default async function handler(req, res) {
     const enrichedIddaa = iddaaRows.map(enrichBookRow);
     const enrichedStake = stakeRows.map(enrichBookRow);
     const enrichedGamdom = gamdomRows.map(enrichBookRow);
+    const enrichedMetaWin = metawinRows.map(enrichBookRow);
 
     // Keep ALL 1xBet main + deep sub-markets, ALL Stake & Gamdom rows, ALL sharp reference rows, and top 350 İddaa rows
     const sortedIddaa = enrichedIddaa.sort((a, b) => ((b.evPct || 0) + (b.lineGap || 0) * 3) - ((a.evPct || 0) + (a.lineGap || 0) * 3)).slice(0, 350);
-    const combined = [...enrichedXbet, ...enrichedStake, ...enrichedGamdom, ...sortedIddaa, ...espnRows];
+    const combined = [...enrichedXbet, ...enrichedStake, ...enrichedGamdom, ...enrichedMetaWin, ...sortedIddaa, ...espnRows];
 
     const opportunities = combined.filter(r => Number(r.evPct || 0) >= 2.5 || Number(r.lineGap || 0) >= 1.5 || Number(r.dropPct || 0) >= 6);
     const uniqueMatches = new Set(combined.map(r => r.matchId)).size;
@@ -1457,12 +1619,14 @@ export default async function handler(req, res) {
       xbetCount: enrichedXbet.length,
       stakeCount: enrichedStake.length,
       gamdomCount: enrichedGamdom.length,
+      metawinCount: enrichedMetaWin.length,
       opportunitiesCount: opportunities.length,
       matchesCount: uniqueMatches,
       sourcesActive: [
         enrichedXbet.length ? "1xBet Canlı (Ana + Derin Alt Marketler)" : null,
         enrichedStake.length ? "Stake Canlı (SSR)" : null,
         enrichedGamdom.length ? "Gamdom Canlı (Futbol/Basket/Tenis)" : null,
+        enrichedMetaWin.length ? "MetaWin Canlı (Futbol/Basket/Tenis)" : null,
         espnRows.length ? "Keskin Referans (13+ Lig)" : null,
         sortedIddaa.length ? "Yerel Bülten (İddaa)" : null
       ].filter(Boolean),
