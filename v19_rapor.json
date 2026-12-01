@@ -1,5 +1,5 @@
 {
-    "up": "22:51",
+    "up": "16:14",
     "mode": "fixture",
     "veriler": [
         {
@@ -16,861 +16,19 @@
             "t": "futbol",
             "l": "İSPANYA - LA LIGA",
             "f": "es",
-            "m": "Real Sociedad - Sevilla",
-            "dt": "2026-11-29",
+            "m": "Espanyol - Getafe",
+            "dt": "2026-11-30",
             "tm": "23:00",
             "vip": 98
         },
         {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Charlotte - Western Carolina",
-            "dt": "2026-11-29",
-            "tm": "23:00",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Florida State - West Florida Argonauts",
-            "dt": "2026-11-29",
-            "tm": "23:00",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Longwood - Md.-East. Shore",
-            "dt": "2026-11-29",
-            "tm": "23:00",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Oklahoma State - Tennessee State",
-            "dt": "2026-11-29",
-            "tm": "23:00",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Wyoming - East. Washington",
-            "dt": "2026-11-29",
-            "tm": "23:00",
-            "vip": 80
-        },
-        {
-            "t": "futbol",
-            "l": "ARJANTİN - ARGENTINA PRIMERA",
-            "f": "ar",
-            "m": "Rosario Central - Barracas Central",
-            "dt": "2026-11-29",
-            "tm": "23:00",
-            "vip": 66
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NBA",
-            "f": "us",
-            "m": "Cleveland Cavaliers - Miami Heat",
-            "dt": "2026-11-29",
-            "tm": "23:30",
-            "vip": 100
-        },
-        {
             "t": "futbol",
             "l": "PORTEKİZ - PRIMEIRA LIGA",
             "f": "pt",
-            "m": "FC Porto - Sporting CP",
-            "dt": "2026-11-29",
-            "tm": "23:30",
-            "vip": 68
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Kent State - Malone Pioneers",
-            "dt": "2026-11-29",
-            "tm": "23:45",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "American Eagles - Hampton Pirates",
-            "dt": "2026-11-30",
-            "tm": "00:00",
-            "vip": 80,
-            "tv": "ESPN+",
-            "sc": "78 - 61",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Boise State Broncos - North Dakota St Bison",
-            "dt": "2026-11-30",
-            "tm": "00:00",
-            "vip": 80,
-            "tv": "ACC Network",
-            "sc": "97 - 73",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Bryant Bulldogs - Iona Gaels",
-            "dt": "2026-11-30",
-            "tm": "00:00",
-            "vip": 80,
-            "tv": "ESPN+",
-            "sc": "83 - 72",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "East Tennessee St Buccaneers - Morehead St Eagles",
-            "dt": "2026-11-30",
-            "tm": "00:00",
-            "vip": 80,
-            "tv": "ESPN+",
-            "sc": "81 - 77",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Southern Miss Golden Eagles - Grambling St Tigers",
-            "dt": "2026-11-30",
-            "tm": "00:00",
-            "vip": 80,
-            "tv": "ESPN+",
-            "sc": "59 - 70",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Houston Cougars - Queens University Royals",
-            "dt": "2026-11-30",
-            "tm": "00:00",
-            "vip": 80,
-            "tv": "ESPN+",
-            "sc": "95 - 60",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "James Madison Dukes - William & Mary Tribe",
-            "dt": "2026-11-30",
-            "tm": "00:00",
-            "vip": 80,
-            "tv": "ESPN+",
-            "sc": "90 - 86",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Stanford Cardinal - Portland Pilots",
-            "dt": "2026-11-30",
-            "tm": "00:00",
-            "vip": 80,
-            "tv": "ESPN+",
-            "sc": "81 - 60",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "SIU-Edwardsville Cougars - UTSA Roadrunners",
-            "dt": "2026-11-30",
-            "tm": "00:00",
-            "vip": 80,
-            "tv": "ESPN+",
-            "sc": "81 - 65",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Texas Southern Tigers - Tarleton State Texans",
-            "dt": "2026-11-30",
-            "tm": "00:00",
-            "vip": 80,
-            "sc": "55 - 76",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Lewis Flyers - Illinois Springfield P. S.",
-            "dt": "2026-11-30",
-            "tm": "00:00",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Emory And Henry Wasps - King Tornados",
-            "dt": "2026-11-30",
-            "tm": "00:00",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Lincoln PA Lions - Felician Golden Falcons",
-            "dt": "2026-11-30",
-            "tm": "00:00",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Indianapolis Greyhounds - Kentucky Wesleyan P.",
-            "dt": "2026-11-30",
-            "tm": "00:00",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Alabama State - Ark Monticello",
-            "dt": "2026-11-30",
-            "tm": "00:00",
-            "vip": 80,
-            "sc": "72 - 60",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "St. Louis Billikens - South Florida",
-            "dt": "2026-11-30",
-            "tm": "00:00",
-            "vip": 80,
-            "sc": "84 - 87",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NBA",
-            "f": "us",
-            "m": "San Antonio Spurs - Boston Celtics",
-            "dt": "2026-11-30",
-            "tm": "00:10",
-            "vip": 100,
-            "tv": "Prime Video",
-            "sc": "126 - 105",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NBA",
-            "f": "us",
-            "m": "Memphis Grizzlies - Los Angeles Lakers",
-            "dt": "2026-11-30",
-            "tm": "00:10",
-            "vip": 100,
-            "tv": "Prime Video",
-            "sc": "95 - 103",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AVRUPA - FIBA",
-            "f": "eu",
-            "m": "Arjantin - Kanada",
-            "dt": "2026-11-30",
-            "tm": "00:10",
-            "vip": 82
-        },
-        {
-            "t": "futbol",
-            "l": "BREZİLYA - BRAZIL SERIE A",
-            "f": "br",
-            "m": "Mirassol - Atletico Paranaense",
-            "dt": "2026-11-30",
-            "tm": "00:30",
-            "vip": 67
-        },
-        {
-            "t": "futbol",
-            "l": "BREZİLYA - BRAZIL SERIE A",
-            "f": "br",
-            "m": "Internacional - Bragantino-SP",
-            "dt": "2026-11-30",
-            "tm": "00:30",
-            "vip": 67,
-            "tv": "Fanatiz",
-            "sc": "1 - 0",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "futbol",
-            "l": "BREZİLYA - BRAZIL SERIE A",
-            "f": "br",
-            "m": "Corinthians - Grêmio",
-            "dt": "2026-11-30",
-            "tm": "00:30",
-            "vip": 67,
-            "tv": "Prime Video",
-            "sc": "3 - 1",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "futbol",
-            "l": "BREZİLYA - BRAZIL SERIE A",
-            "f": "br",
-            "m": "Mirassol - Athletico-PR",
-            "dt": "2026-11-30",
-            "tm": "00:30",
-            "vip": 67,
-            "tv": "Fanatiz",
-            "sc": "3 - 0",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "New Orleans Privateers - Florida Gulf Coast Eagles",
-            "dt": "2026-11-30",
-            "tm": "01:00",
-            "vip": 80,
-            "tv": "ESPN+",
-            "sc": "86 - 95",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Texas State Bobcats - Nicholls St Colonels",
-            "dt": "2026-11-30",
-            "tm": "01:00",
-            "vip": 80,
-            "sc": "82 - 61",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Samford - Point Chargers",
-            "dt": "2026-11-30",
-            "tm": "01:00",
-            "vip": 80,
-            "tv": "ESPN+",
-            "sc": "108 - 63",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NBA",
-            "f": "us",
-            "m": "Utah Jazz - Phoenix Suns",
-            "dt": "2026-11-30",
-            "tm": "01:10",
-            "vip": 100,
-            "tv": "Prime Video",
-            "sc": "112 - 105",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AVRUPA - FIBA",
-            "f": "eu",
-            "m": "Kosta Rika - Guyana",
-            "dt": "2026-11-30",
-            "tm": "01:30",
-            "vip": 82
-        },
-        {
-            "t": "basketbol",
-            "l": "AVRUPA - FIBA",
-            "f": "eu",
-            "m": "Costa Rica - Guyana",
-            "dt": "2026-11-30",
-            "tm": "01:30",
-            "vip": 82,
-            "sc": "63 - 78",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Ohio State - Lipscomb",
-            "dt": "2026-11-30",
-            "tm": "01:30",
-            "vip": 80,
-            "sc": "93 - 71",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "futbol",
-            "l": "BREZİLYA - BRAZIL SERIE A",
-            "f": "br",
-            "m": "Atletico Mineiro - Vasco da Gama",
-            "dt": "2026-11-30",
-            "tm": "01:30",
-            "vip": 67,
-            "tv": "Spor Smart 2",
-            "sc": "0 - 2",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Fresno St Bulldogs - South Dakota St Jackrabbits",
-            "dt": "2026-11-30",
-            "tm": "02:00",
-            "vip": 80,
-            "sc": "81 - 79",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NBA",
-            "f": "us",
-            "m": "New York Knicks - Atlanta Hawks",
-            "dt": "2026-11-30",
-            "tm": "02:10",
-            "vip": 100,
-            "tv": "Prime Video",
-            "sc": "108 - 132",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NBA",
-            "f": "us",
-            "m": "Toronto Raptors - Denver Nuggets",
-            "dt": "2026-11-30",
-            "tm": "02:10",
-            "vip": 100,
-            "tv": "Prime Video",
-            "sc": "118 - 105",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NBA",
-            "f": "us",
-            "m": "Detroit Pistons - Orlando Magic",
-            "dt": "2026-11-30",
-            "tm": "02:10",
-            "vip": 100,
-            "tv": "Prime Video",
-            "sc": "101 - 108",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NBA",
-            "f": "us",
-            "m": "Portland Trail Blazers - New Orleans Pelicans",
-            "dt": "2026-11-30",
-            "tm": "02:10",
-            "vip": 100,
-            "tv": "Prime Video",
-            "sc": "112 - 109",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AVRUPA - FIBA",
-            "f": "eu",
-            "m": "Panama - Bahamalar",
-            "dt": "2026-11-30",
-            "tm": "02:10",
-            "vip": 82
-        },
-        {
-            "t": "basketbol",
-            "l": "AVRUPA - FIBA",
-            "f": "eu",
-            "m": "Panama - Bahamas",
-            "dt": "2026-11-30",
-            "tm": "02:10",
-            "vip": 82,
-            "tv": "DAZN",
-            "sc": "71 - 82",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "North Texas Mean Green - Drake Bulldogs",
-            "dt": "2026-11-30",
-            "tm": "02:30",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Drake - North Texas",
-            "dt": "2026-11-30",
-            "tm": "02:30",
-            "vip": 80,
-            "sc": "47 - 62",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "futbol",
-            "l": "ARJANTİN - ARGENTINA PRIMERA",
-            "f": "ar",
-            "m": "Boca Juniors - Gimnasia La Plata",
-            "dt": "2026-11-30",
-            "tm": "02:30",
-            "vip": 66,
-            "tv": "Spor Smart",
-            "sc": "1 - 0",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AVRUPA - FIBA",
-            "f": "eu",
-            "m": "Porto Riko - Uruguay",
-            "dt": "2026-11-30",
-            "tm": "03:10",
-            "vip": 82
-        },
-        {
-            "t": "basketbol",
-            "l": "AVRUPA - FIBA",
-            "f": "eu",
-            "m": "Puerto Rico - Uruguay",
-            "dt": "2026-11-30",
-            "tm": "03:10",
-            "vip": 82,
-            "tv": "DAZN",
-            "sc": "82 - 87",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Washington Huskies - Norfolk St Spartans",
-            "dt": "2026-11-30",
-            "tm": "03:30",
-            "vip": 80,
-            "tv": "DAZN",
-            "sc": "68 - 59",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AVRUPA - FIBA",
-            "f": "eu",
-            "m": "Nikaragua - Jamaika",
-            "dt": "2026-11-30",
-            "tm": "04:00",
-            "vip": 82
-        },
-        {
-            "t": "basketbol",
-            "l": "AVRUPA - FIBA",
-            "f": "eu",
-            "m": "Nikaragua - Jamaica",
-            "dt": "2026-11-30",
-            "tm": "04:00",
-            "vip": 82
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Grand Canyon Antelopes - Incarnate Word Cardinals",
-            "dt": "2026-11-30",
-            "tm": "04:00",
-            "vip": 80,
-            "tv": "ESPN+",
-            "sc": "91 - 71",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NBA",
-            "f": "us",
-            "m": "Golden State Warriors - Los Angeles Clippers",
-            "dt": "2026-11-30",
-            "tm": "04:40",
-            "vip": 100,
-            "tv": "Prime Video",
-            "sc": "105 - 103",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NBA",
-            "f": "us",
-            "m": "Sacramento Kings - Minnesota Timberwolves",
-            "dt": "2026-11-30",
-            "tm": "05:10",
-            "vip": 100,
-            "tv": "Prime Video",
-            "sc": "98 - 116",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "JAPONYA - B.LEAGUE",
-            "f": "jp",
-            "m": "Tryhoop Okayama - Nagoya Fighting Eagles",
-            "dt": "2026-11-30",
-            "tm": "06:35",
-            "vip": 71,
-            "sc": "72 - 63",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "FİLİPİNLER - MPBL",
-            "f": "ph",
-            "m": "Quezon Huskers - Abra Weavers",
-            "dt": "2026-11-30",
-            "tm": "13:30",
-            "vip": 68,
-            "sc": "79 - 80",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "futbol",
-            "l": "TÜRKİYE - SÜPER LİG",
-            "f": "tr",
-            "m": "Goztepe - Trabzonspor",
-            "dt": "2026-11-30",
-            "tm": "19:00",
-            "vip": 100,
-            "tv": "beIN Sports 2",
-            "sc": "0 - 1",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AVRUPA - FIBA",
-            "f": "eu",
-            "m": "Finlandiya - Estonya",
-            "dt": "2026-11-30",
-            "tm": "19:30",
-            "vip": 82,
-            "tv": "FIBA TV"
-        },
-        {
-            "t": "basketbol",
-            "l": "AVRUPA - FIBA",
-            "f": "eu",
-            "m": "Macaristan - Slovenya",
-            "dt": "2026-11-30",
-            "tm": "20:00",
-            "vip": 82,
-            "tv": "FIBA TV"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Texas A&M-CC - Southwest Adventist",
-            "dt": "2026-11-30",
-            "tm": "20:00",
-            "vip": 80,
-            "tv": "ESPN+",
-            "sc": "79 - 36",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "futbol",
-            "l": "İTALYA - SERIE A",
-            "f": "it",
-            "m": "Lecce - Atalanta BC",
-            "dt": "2026-11-30",
-            "tm": "20:30",
-            "vip": 96,
-            "tv": "S Sport Plus, S Sport 2",
-            "sc": "1 - 2",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "basketbol",
-            "l": "AVRUPA - FIBA",
-            "f": "eu",
-            "m": "Israel - Latvia",
-            "dt": "2026-11-30",
-            "tm": "20:30",
-            "vip": 82,
-            "tv": "FIBA TV",
-            "sc": "73 - 84",
-            "st": "ft",
-            "mn": "MS"
-        },
-        {
-            "t": "futbol",
-            "l": "TÜRKİYE - SÜPER LİG",
-            "f": "tr",
-            "m": "Besiktas JK - Galatasaray",
-            "dt": "2026-11-30",
-            "tm": "21:00",
-            "vip": 100,
-            "tv": "beIN Sports 1",
-            "sc": "1 - 1",
-            "st": "live",
-            "mn": "90'"
-        },
-        {
-            "t": "futbol",
-            "l": "PORTEKİZ - PRIMEIRA LIGA",
-            "f": "pt",
-            "m": "Academica - Torreense",
-            "dt": "2026-11-30",
-            "tm": "21:00",
-            "vip": 68,
-            "tv": "Sport TV 6",
-            "sc": "0 - 0",
-            "st": "live",
-            "mn": "90'"
-        },
-        {
-            "t": "basketbol",
-            "l": "AVRUPA - FIBA",
-            "f": "eu",
-            "m": "Almanya - Polonya",
-            "dt": "2026-11-30",
-            "tm": "21:30",
-            "vip": 82,
-            "tv": "S Sport Plus"
-        },
-        {
-            "t": "basketbol",
-            "l": "AVRUPA - FIBA",
-            "f": "eu",
-            "m": "Hırvatistan - Hollanda",
-            "dt": "2026-11-30",
-            "tm": "22:00",
-            "vip": 82,
-            "tv": "FIBA TV"
-        },
-        {
-            "t": "basketbol",
-            "l": "AVRUPA - FIBA",
-            "f": "eu",
-            "m": "Fransa - İsveç",
-            "dt": "2026-11-30",
-            "tm": "22:30",
-            "vip": 82,
-            "nesine": 1,
-            "tv": "S Sport Plus"
-        },
-        {
-            "t": "futbol",
-            "l": "İTALYA - SERIE A",
-            "f": "it",
-            "m": "Cagliari - AC Milan",
-            "dt": "2026-11-30",
-            "tm": "22:45",
-            "vip": 96,
-            "tv": "S Sport Plus, S Sport 2",
-            "nesine": 1,
-            "sc": "0 - 0",
-            "st": "live",
-            "mn": "6'"
-        },
-        {
-            "t": "futbol",
-            "l": "İSPANYA - LA LIGA",
-            "f": "es",
-            "m": "Espanyol - Getafe",
-            "dt": "2026-11-30",
-            "tm": "23:00",
-            "vip": 98,
-            "tv": "S Sport Plus, S Sport",
-            "nesine": 1
-        },
-        {
-            "t": "futbol",
-            "l": "PORTEKİZ - PRIMEIRA LIGA",
-            "f": "pt",
-            "m": "Benfica - Famalicão",
+            "m": "Benfica - Famalicao",
             "dt": "2026-11-30",
             "tm": "23:15",
-            "vip": 68,
-            "tv": "beIN Sports 3",
-            "nesine": 1
+            "vip": 68
         },
         {
             "t": "futbol",
@@ -879,9 +37,7 @@
             "m": "Casa Pia - Braga",
             "dt": "2026-11-30",
             "tm": "23:15",
-            "vip": 68,
-            "tv": "beIN Sports 4",
-            "nesine": 1
+            "vip": 68
         },
         {
             "t": "basketbol",
@@ -891,7 +47,10 @@
             "dt": "2026-12-01",
             "tm": "01:40",
             "vip": 82,
-            "tv": "DAZN"
+            "tv": "DAZN",
+            "sc": "77 - 80",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -901,7 +60,10 @@
             "dt": "2026-12-01",
             "tm": "02:10",
             "vip": 82,
-            "tv": "DAZN"
+            "tv": "DAZN",
+            "sc": "85 - 71",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -911,7 +73,10 @@
             "dt": "2026-12-01",
             "tm": "02:30",
             "vip": 80,
-            "tv": "DAZN"
+            "tv": "FS1",
+            "sc": "103 - 49",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -920,7 +85,10 @@
             "m": "Fairleigh Dickinson Knights - Binghamton Bearcats",
             "dt": "2026-12-01",
             "tm": "03:00",
-            "vip": 80
+            "vip": 80,
+            "sc": "76 - 70",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -930,7 +98,10 @@
             "dt": "2026-12-01",
             "tm": "03:00",
             "vip": 80,
-            "tv": "ESPN+"
+            "tv": "ESPN+",
+            "sc": "70 - 54",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -948,7 +119,10 @@
             "m": "Coppin State - Central Penn",
             "dt": "2026-12-01",
             "tm": "03:00",
-            "vip": 80
+            "vip": 80,
+            "sc": "106 - 27",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -958,7 +132,10 @@
             "dt": "2026-12-01",
             "tm": "03:00",
             "vip": 80,
-            "tv": "ESPN+"
+            "tv": "ESPN+",
+            "sc": "62 - 54",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -969,7 +146,9 @@
             "tm": "03:10",
             "vip": 100,
             "tv": "Prime Video",
-            "nesine": 1
+            "sc": "115 - 103",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -980,7 +159,9 @@
             "tm": "03:10",
             "vip": 100,
             "tv": "Prime Video",
-            "nesine": 1
+            "sc": "112 - 99",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -990,7 +171,10 @@
             "dt": "2026-12-01",
             "tm": "03:30",
             "vip": 80,
-            "tv": "ESPN+"
+            "tv": "ESPN+",
+            "sc": "97 - 70",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -1018,7 +202,10 @@
             "dt": "2026-12-01",
             "tm": "03:30",
             "vip": 80,
-            "tv": "ESPN+"
+            "tv": "ESPN+",
+            "sc": "86 - 64",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -1029,7 +216,9 @@
             "tm": "03:40",
             "vip": 100,
             "tv": "Prime Video",
-            "nesine": 1
+            "sc": "101 - 109",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -1039,8 +228,10 @@
             "dt": "2026-12-01",
             "tm": "03:40",
             "vip": 100,
-            "tv": "Prime Video, S Sport, S Sport Plus",
-            "nesine": 1
+            "tv": "Prime Video, S Sport Plus, S Sport",
+            "sc": "110 - 105",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -1050,7 +241,10 @@
             "dt": "2026-12-01",
             "tm": "04:00",
             "vip": 80,
-            "tv": "ESPN+"
+            "tv": "ESPN+",
+            "sc": "85 - 81",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -1060,7 +254,10 @@
             "dt": "2026-12-01",
             "tm": "04:00",
             "vip": 80,
-            "tv": "ESPN+"
+            "tv": "ESPN+",
+            "sc": "80 - 65",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -1070,7 +267,10 @@
             "dt": "2026-12-01",
             "tm": "04:00",
             "vip": 80,
-            "tv": "ESPN+"
+            "tv": "ESPN+",
+            "sc": "61 - 84",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -1079,7 +279,10 @@
             "m": "South Dakota Coyotes - Montana St Bobcats",
             "dt": "2026-12-01",
             "tm": "04:00",
-            "vip": 80
+            "vip": 80,
+            "sc": "72 - 84",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -1089,7 +292,10 @@
             "dt": "2026-12-01",
             "tm": "04:00",
             "vip": 80,
-            "tv": "ESPN+"
+            "tv": "ESPN+",
+            "sc": "76 - 72",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -1099,7 +305,10 @@
             "dt": "2026-12-01",
             "tm": "04:00",
             "vip": 80,
-            "tv": "ACC Network"
+            "tv": "ACC Network",
+            "sc": "102 - 57",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -1110,7 +319,9 @@
             "tm": "04:10",
             "vip": 100,
             "tv": "Prime Video",
-            "nesine": 1
+            "sc": "101 - 125",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -1121,7 +332,9 @@
             "tm": "04:10",
             "vip": 100,
             "tv": "Prime Video",
-            "nesine": 1
+            "sc": "132 - 125",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -1131,7 +344,10 @@
             "dt": "2026-12-01",
             "tm": "04:10",
             "vip": 82,
-            "tv": "DAZN"
+            "tv": "DAZN",
+            "sc": "69 - 117",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -1186,7 +402,10 @@
             "dt": "2026-12-01",
             "tm": "05:00",
             "vip": 80,
-            "tv": "ESPN+"
+            "tv": "ESPN+",
+            "sc": "72 - 57",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -1197,7 +416,9 @@
             "tm": "06:10",
             "vip": 100,
             "tv": "Prime Video",
-            "nesine": 1
+            "sc": "105 - 113",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -1217,6 +438,15 @@
             "tm": "19:00",
             "vip": 80,
             "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "West Georgia Wolves - Sout Indi Sc",
+            "dt": "2026-12-01",
+            "tm": "19:00",
+            "vip": 80
         },
         {
             "t": "basketbol",
@@ -1273,7 +503,8 @@
             "m": "Bryant University - Vassar Brewers",
             "dt": "2026-12-02",
             "tm": "02:00",
-            "vip": 80
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -1282,7 +513,8 @@
             "m": "Maine Black Bears - Maine-Augusta",
             "dt": "2026-12-02",
             "tm": "02:00",
-            "vip": 80
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -1301,7 +533,8 @@
             "m": "Temple Owls - Villanova Wildcats",
             "dt": "2026-12-02",
             "tm": "02:30",
-            "vip": 80
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -1310,7 +543,8 @@
             "m": "Appalachian State - UCLA",
             "dt": "2026-12-02",
             "tm": "02:30",
-            "vip": 80
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -1319,27 +553,27 @@
             "m": "Northwestern St. - Ecclesia",
             "dt": "2026-12-02",
             "tm": "02:30",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Chattanooga Mocs - Alabama A&M Bulldogs",
+            "dt": "2026-12-02",
+            "tm": "03:00",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Penn State Nittany Lions - Albany Great Danes",
+            "dt": "2026-12-02",
+            "tm": "03:00",
             "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NBA",
-            "f": "us",
-            "m": "Cleveland Cavaliers - Indiana Pacers",
-            "dt": "2026-12-02",
-            "tm": "03:00",
-            "vip": 100,
-            "tv": "Prime Video"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NBA",
-            "f": "us",
-            "m": "Philadelphia 76ers - Memphis Grizzlies",
-            "dt": "2026-12-02",
-            "tm": "03:00",
-            "vip": 100,
-            "tv": "Prime Video"
         },
         {
             "t": "basketbol",
@@ -1364,10 +598,31 @@
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
+            "m": "Fordham Rams - Boston Univ. Terriers",
+            "dt": "2026-12-02",
+            "tm": "03:00",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
             "m": "Rhode Island Rams - Brown Bears",
             "dt": "2026-12-02",
             "tm": "03:00",
-            "vip": 80
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Charleston Southern Buccaneers - The Citadel Bulldogs",
+            "dt": "2026-12-02",
+            "tm": "03:00",
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -1397,13 +652,23 @@
             "dt": "2026-12-02",
             "tm": "03:00",
             "vip": 80,
-            "tv": "Disney+"
+            "tv": "DAZN"
         },
         {
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
             "m": "Troy Trojans - Furman Paladins",
+            "dt": "2026-12-02",
+            "tm": "03:00",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "GW Revolutionaries - SE Louisiana Lions",
             "dt": "2026-12-02",
             "tm": "03:00",
             "vip": 80
@@ -1415,7 +680,8 @@
             "m": "Georgia St Panthers - Mercer Bears",
             "dt": "2026-12-02",
             "tm": "03:00",
-            "vip": 80
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -1431,6 +697,16 @@
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
+            "m": "UCF Knights - Jacksonville Dolphins",
+            "dt": "2026-12-02",
+            "tm": "03:00",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
             "m": "La Salle Explorers - Wofford Terriers",
             "dt": "2026-12-02",
             "tm": "03:00",
@@ -1441,11 +717,31 @@
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
+            "m": "West Virginia Mountaineers - Mercyhurst Lakers",
+            "dt": "2026-12-02",
+            "tm": "03:00",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Michigan Wolverines - Miss Valley St Delta Devils",
+            "dt": "2026-12-02",
+            "tm": "03:00",
+            "vip": 80,
+            "tv": "DAZN"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
             "m": "Missouri Tigers - Pittsburgh Panthers",
             "dt": "2026-12-02",
             "tm": "03:00",
             "vip": 80,
-            "tv": "Disney+"
+            "tv": "DAZN"
         },
         {
             "t": "basketbol",
@@ -1461,7 +757,7 @@
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
-            "m": "Charleston Southern - Citadel",
+            "m": "Providence Friars - Stonehill Skyhawks",
             "dt": "2026-12-02",
             "tm": "03:00",
             "vip": 80,
@@ -1471,35 +767,17 @@
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
-            "m": "Chattanooga Mocs - Alabama A&M",
+            "m": "George Washington Colonials - SE Louisiana L.",
             "dt": "2026-12-02",
             "tm": "03:00",
-            "vip": 80
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
             "m": "East Tennessee St - Virginia-Lynchburg",
-            "dt": "2026-12-02",
-            "tm": "03:00",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Fordham - Boston University",
-            "dt": "2026-12-02",
-            "tm": "03:00",
-            "vip": 80,
-            "tv": "ESPN+"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "George Washington - SE Louisiana",
             "dt": "2026-12-02",
             "tm": "03:00",
             "vip": 80,
@@ -1512,7 +790,8 @@
             "m": "Jacksonville State - UALR",
             "dt": "2026-12-02",
             "tm": "03:00",
-            "vip": 80
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -1521,45 +800,8 @@
             "m": "Penn - Kutztown Golden Bears",
             "dt": "2026-12-02",
             "tm": "03:00",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Penn State - Albany Great Danes",
-            "dt": "2026-12-02",
-            "tm": "03:00",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Providence - Stonehill",
-            "dt": "2026-12-02",
-            "tm": "03:00",
             "vip": 80,
             "tv": "ESPN+"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "UCF Knights - Jacksonville Dolphins",
-            "dt": "2026-12-02",
-            "tm": "03:00",
-            "vip": 80,
-            "tv": "ESPN+"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "West Virginia - Mercyhurst Lakers",
-            "dt": "2026-12-02",
-            "tm": "03:00",
-            "vip": 80
         },
         {
             "t": "basketbol",
@@ -1574,11 +816,23 @@
             "t": "basketbol",
             "l": "AMERİKA - NBA",
             "f": "us",
-            "m": "Miami Heat - Atlanta Hawks",
+            "m": "Cleveland Cavaliers - Indiana Pacers",
             "dt": "2026-12-02",
-            "tm": "03:30",
+            "tm": "03:10",
             "vip": 100,
-            "tv": "Prime Video"
+            "tv": "Prime Video",
+            "nesine": 1
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NBA",
+            "f": "us",
+            "m": "Philadelphia 76ers - Memphis Grizzlies",
+            "dt": "2026-12-02",
+            "tm": "03:10",
+            "vip": 100,
+            "tv": "Prime Video",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -1597,7 +851,27 @@
             "m": "Western Kentucky Hilltoppers - Belmont Bruins",
             "dt": "2026-12-02",
             "tm": "03:30",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Delaware St Hornets - New Haven Chargers",
+            "dt": "2026-12-02",
+            "tm": "03:30",
             "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Marquette Golden Eagles - Wagner Seahawks",
+            "dt": "2026-12-02",
+            "tm": "03:30",
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -1613,24 +887,6 @@
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
-            "m": "Delaware State - New Haven Chargers",
-            "dt": "2026-12-02",
-            "tm": "03:30",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Marquette - Wagner",
-            "dt": "2026-12-02",
-            "tm": "03:30",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
             "m": "N. Carolina Central - Toccoa Falls",
             "dt": "2026-12-02",
             "tm": "03:30",
@@ -1640,11 +896,12 @@
             "t": "basketbol",
             "l": "AMERİKA - NBA",
             "f": "us",
-            "m": "Chicago Bulls - New York Knicks",
+            "m": "Miami Heat - Atlanta Hawks",
             "dt": "2026-12-02",
-            "tm": "04:00",
+            "tm": "03:40",
             "vip": 100,
-            "tv": "Prime Video"
+            "tv": "Prime Video",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -1653,7 +910,18 @@
             "m": "Abilene Christian Wildcats - Pepperdine Waves",
             "dt": "2026-12-02",
             "tm": "04:00",
-            "vip": 80
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Iowa State Cyclones - Alcorn St Braves",
+            "dt": "2026-12-02",
+            "tm": "04:00",
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -1662,7 +930,8 @@
             "m": "DePaul Blue Demons - North Alabama Lions",
             "dt": "2026-12-02",
             "tm": "04:00",
-            "vip": 80
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -1681,31 +950,14 @@
             "m": "Kansas Jayhawks - Northern Iowa Panthers",
             "dt": "2026-12-02",
             "tm": "04:00",
-            "vip": 80
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
-            "m": "Bradley - Loras Duhawks",
-            "dt": "2026-12-02",
-            "tm": "04:00",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Creighton - Oral Roberts",
-            "dt": "2026-12-02",
-            "tm": "04:00",
-            "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Iowa State - Alcorn State",
+            "m": "SMU Mustangs - Stephen F. Austin Lumberjacks",
             "dt": "2026-12-02",
             "tm": "04:00",
             "vip": 80,
@@ -1715,11 +967,21 @@
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
-            "m": "Michigan - Miss. Valley St.",
+            "m": "Bradley - Loras Duhawks",
             "dt": "2026-12-02",
             "tm": "04:00",
             "vip": 80,
-            "tv": "DAZN"
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Creighton - Oral Roberts",
+            "dt": "2026-12-02",
+            "tm": "04:00",
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -1741,12 +1003,14 @@
         },
         {
             "t": "basketbol",
-            "l": "AMERİKA - NCAA",
+            "l": "AMERİKA - NBA",
             "f": "us",
-            "m": "SMU Mustangs - Stephen F. Austin",
+            "m": "Chicago Bulls - New York Knicks",
             "dt": "2026-12-02",
-            "tm": "04:00",
-            "vip": 80
+            "tm": "04:10",
+            "vip": 100,
+            "tv": "Prime Video",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -1754,19 +1018,10 @@
             "f": "us",
             "m": "Houston Rockets - Toronto Raptors",
             "dt": "2026-12-02",
-            "tm": "04:30",
+            "tm": "04:40",
             "vip": 100,
-            "tv": "Prime Video, S Sport, S Sport Plus"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NBA",
-            "f": "us",
-            "m": "Phoenix Suns - Los Angeles Clippers",
-            "dt": "2026-12-02",
-            "tm": "05:00",
-            "vip": 100,
-            "tv": "Prime Video"
+            "tv": "Prime Video, S Sport, S Sport Plus",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -1781,10 +1036,21 @@
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
+            "m": "Arizona Wildcats - New Orleans Privateers",
+            "dt": "2026-12-02",
+            "tm": "05:00",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
             "m": "Colorado Buffaloes - UTEP Miners",
             "dt": "2026-12-02",
             "tm": "05:00",
-            "vip": 80
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -1813,7 +1079,7 @@
             "dt": "2026-12-02",
             "tm": "05:00",
             "vip": 80,
-            "tv": "Disney+"
+            "tv": "DAZN"
         },
         {
             "t": "basketbol",
@@ -1856,12 +1122,14 @@
         },
         {
             "t": "basketbol",
-            "l": "AMERİKA - NCAA",
+            "l": "AMERİKA - NBA",
             "f": "us",
-            "m": "Arizona - New Orleans",
+            "m": "Phoenix Suns - Los Angeles Clippers",
             "dt": "2026-12-02",
-            "tm": "05:00",
-            "vip": 80
+            "tm": "05:10",
+            "vip": 100,
+            "tv": "Prime Video",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -1904,13 +1172,13 @@
         },
         {
             "t": "basketbol",
-            "l": "AMERİKA - NBA",
+            "l": "AMERİKA - NCAA",
             "f": "us",
-            "m": "Golden State Warriors - Utah Jazz",
+            "m": "Seattle Redhawks - Norfolk St Spartans",
             "dt": "2026-12-02",
             "tm": "06:00",
-            "vip": 100,
-            "tv": "Prime Video"
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -1924,13 +1192,14 @@
         },
         {
             "t": "basketbol",
-            "l": "AMERİKA - NCAA",
+            "l": "AMERİKA - NBA",
             "f": "us",
-            "m": "Seattle - Norfolk State",
+            "m": "Golden State Warriors - Utah Jazz",
             "dt": "2026-12-02",
-            "tm": "06:00",
-            "vip": 80,
-            "tv": "ESPN+"
+            "tm": "06:10",
+            "vip": 100,
+            "tv": "Prime Video",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -1938,9 +1207,10 @@
             "f": "us",
             "m": "Portland Trail Blazers - Minnesota Timberwolves",
             "dt": "2026-12-02",
-            "tm": "07:00",
+            "tm": "07:10",
             "vip": 100,
-            "tv": "Prime Video"
+            "tv": "Prime Video",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -2017,6 +1287,16 @@
             "dt": "2026-12-02",
             "tm": "21:00",
             "vip": 68
+        },
+        {
+            "t": "basketbol",
+            "l": "AVRUPA - FIBA",
+            "f": "eu",
+            "m": "Manchester Basketball - KB Bashkimi",
+            "dt": "2026-12-02",
+            "tm": "22:00",
+            "vip": 82,
+            "tv": "FIBA TV"
         },
         {
             "t": "futbol",
@@ -2120,6 +1400,410 @@
             "nesine": 1
         },
         {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "New Hampshire Wildcats - Harvard",
+            "dt": "2026-12-03",
+            "tm": "02:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Western Carolina - Piedmont",
+            "dt": "2026-12-03",
+            "tm": "02:00",
+            "vip": 80
+        },
+        {
+            "t": "futbol",
+            "l": "ARJANTİN - ARGENTINA PRIMERA",
+            "f": "ar",
+            "m": "Colon De Santa Fe - T. Suarez",
+            "dt": "2026-12-03",
+            "tm": "02:00",
+            "vip": 66,
+            "tv": "LPF Play"
+        },
+        {
+            "t": "futbol",
+            "l": "ARJANTİN - ARGENTINA PRIMERA",
+            "f": "ar",
+            "m": "Deportivo Madryn - CA Atlanta",
+            "dt": "2026-12-03",
+            "tm": "02:00",
+            "vip": 66,
+            "tv": "LPF Play"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Eastern Michigan - UMass",
+            "dt": "2026-12-03",
+            "tm": "02:30",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Georgetown - UMass Lowell",
+            "dt": "2026-12-03",
+            "tm": "02:30",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "IU Indy - Robert Morris",
+            "dt": "2026-12-03",
+            "tm": "02:30",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Michigan State - Minnesota",
+            "dt": "2026-12-03",
+            "tm": "02:30",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Stony Brook - Md.-East. Shore",
+            "dt": "2026-12-03",
+            "tm": "02:30",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NBA",
+            "f": "us",
+            "m": "Detroit Pistons - Memphis Grizzlies",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 100,
+            "tv": "Prime Video"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NBA",
+            "f": "us",
+            "m": "Philadelphia 76ers - Denver Nuggets",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 100,
+            "tv": "Prime Video"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Akron - Ball State",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Butler - Presbyterian",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Cincinnati - Monmouth",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Cleveland State - Youngstown State",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Davidson - Dartmouth",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Dayton - Loyola Maryland",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80,
+            "tv": "Disney+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Delaware - Bucknell",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Eastern Kentucky - UT Martin",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Florida International - Florida Atlantic",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "High Point - George Mason",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Illinois (Chi.) - Valparaiso",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Indiana State - Siu Edwardsville",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "IPFW - Detroit",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Kent State - Bowling Green",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Lamar - Louisiana Monroe",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Lehigh - Penn State-Scranton",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "LIU Sharks - Cornell",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Longwood - Campbell",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Manhattan - St. Peters",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Marshall - NC Wilmington",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Maryland - American University",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Miami (Ohio) - Central Michigan",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "NJIT - Navy",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Northeastern - Holy Cross",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80,
+            "tv": "ESPN 2"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Oakland - Northern Kentucky",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Ohio - Toledo",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Queens Royals - Coastal Carolina",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "South Carolina St - Winthrop",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Stetson - Trinity Baptist",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Towson - Penn State-York",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "USC Upstate - Georgia Southern",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Western Michigan - Buffalo",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Xavier - Texas Southern",
+            "dt": "2026-12-03",
+            "tm": "03:00",
+            "vip": 80
+        },
+        {
             "t": "futbol",
             "l": "AMERİKA - MLS",
             "f": "us",
@@ -2129,6 +1813,45 @@
             "vip": 65,
             "tv": "Apple TV International",
             "nesine": 1
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Notre Dame - Vanderbilt",
+            "dt": "2026-12-03",
+            "tm": "03:15",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Virginia - Kentucky",
+            "dt": "2026-12-03",
+            "tm": "03:15",
+            "vip": 80,
+            "tv": "S Sport Plus, S Sport 2"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NBA",
+            "f": "us",
+            "m": "Boston Celtics - Charlotte Hornets",
+            "dt": "2026-12-03",
+            "tm": "03:30",
+            "vip": 100,
+            "tv": "Prime Video, S Sport, S Sport Plus"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "UAB - Samford",
+            "dt": "2026-12-03",
+            "tm": "03:30",
+            "vip": 80
         },
         {
             "t": "futbol",
@@ -2240,6 +1963,195 @@
         },
         {
             "t": "futbol",
+            "l": "BREZİLYA - BRAZIL SERIE A",
+            "f": "br",
+            "m": "Athletico-PR - Sao Paulo",
+            "dt": "2026-12-03",
+            "tm": "03:30",
+            "vip": 67,
+            "tv": "Fanatiz"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Morehead State - Bellarmine",
+            "dt": "2026-12-03",
+            "tm": "03:45",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NBA",
+            "f": "us",
+            "m": "Atlanta Hawks - Indiana Pacers",
+            "dt": "2026-12-03",
+            "tm": "04:00",
+            "vip": 100,
+            "tv": "NBA Global League Pass"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NBA",
+            "f": "us",
+            "m": "Dallas Mavericks - Orlando Magic",
+            "dt": "2026-12-03",
+            "tm": "04:00",
+            "vip": 100,
+            "tv": "Prime Video"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NBA",
+            "f": "us",
+            "m": "Milwaukee Bucks - New York Knicks",
+            "dt": "2026-12-03",
+            "tm": "04:00",
+            "vip": 100,
+            "tv": "Prime Video"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NBA",
+            "f": "us",
+            "m": "New Orleans Pelicans - Los Angeles Lakers",
+            "dt": "2026-12-03",
+            "tm": "04:00",
+            "vip": 100,
+            "tv": "Prime Video"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NBA",
+            "f": "us",
+            "m": "Oklahoma City Thunder - Brooklyn Nets",
+            "dt": "2026-12-03",
+            "tm": "04:00",
+            "vip": 100,
+            "tv": "Prime Video"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NBA",
+            "f": "us",
+            "m": "San Antonio Spurs - Toronto Raptors",
+            "dt": "2026-12-03",
+            "tm": "04:00",
+            "vip": 100,
+            "tv": "NBA Global League Pass"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Charlotte - Charleston",
+            "dt": "2026-12-03",
+            "tm": "04:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Eastern Illinois - Illinois State",
+            "dt": "2026-12-03",
+            "tm": "04:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Houston - Central Arkansas",
+            "dt": "2026-12-03",
+            "tm": "04:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Lipscomb - UNC Asheville",
+            "dt": "2026-12-03",
+            "tm": "04:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Louisiana Lafayette - Houston Christian",
+            "dt": "2026-12-03",
+            "tm": "04:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Oklahoma State - Grand Canyon",
+            "dt": "2026-12-03",
+            "tm": "04:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "St. Louis Billikens - Arkansas-Pine Bluff",
+            "dt": "2026-12-03",
+            "tm": "04:00",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Tarleton - Randall University",
+            "dt": "2026-12-03",
+            "tm": "04:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Texas State - Louisiana Tech",
+            "dt": "2026-12-03",
+            "tm": "04:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Tulsa - Haskell",
+            "dt": "2026-12-03",
+            "tm": "04:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Nebraska - Ohio State",
+            "dt": "2026-12-03",
+            "tm": "04:30",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Southern Miss - Tulane",
+            "dt": "2026-12-03",
+            "tm": "04:30",
+            "vip": 80
+        },
+        {
+            "t": "futbol",
             "l": "AMERİKA - MLS",
             "f": "us",
             "m": "St. Louis City SC - Los Angeles FC",
@@ -2248,6 +2160,102 @@
             "vip": 65,
             "tv": "Apple TV International",
             "nesine": 1
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NBA",
+            "f": "us",
+            "m": "Phoenix Suns - Sacramento Kings",
+            "dt": "2026-12-03",
+            "tm": "05:00",
+            "vip": 100,
+            "tv": "Prime Video"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Utah Utes - California",
+            "dt": "2026-12-03",
+            "tm": "05:00",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Wyoming - Austin Peay",
+            "dt": "2026-12-03",
+            "tm": "05:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Miami (FL) - Alabama",
+            "dt": "2026-12-03",
+            "tm": "05:15",
+            "vip": 80,
+            "tv": "ESPN2"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Mississippi St. - Georgia Tech",
+            "dt": "2026-12-03",
+            "tm": "05:15",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Texas A&M - Stanford",
+            "dt": "2026-12-03",
+            "tm": "05:15",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Gonzaga - Eastern Oregon",
+            "dt": "2026-12-03",
+            "tm": "06:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Nevada - Pacific",
+            "dt": "2026-12-03",
+            "tm": "06:00",
+            "vip": 80,
+            "tv": "ESPN 2"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "San Francisco - UNLV",
+            "dt": "2026-12-03",
+            "tm": "06:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Santa Clara - Fresno State",
+            "dt": "2026-12-03",
+            "tm": "06:00",
+            "vip": 80
         },
         {
             "t": "futbol",
@@ -2259,6 +2267,26 @@
             "vip": 65,
             "tv": "Apple TV International",
             "nesine": 1
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NBA",
+            "f": "us",
+            "m": "Los Angeles Clippers - Minnesota Timberwolves",
+            "dt": "2026-12-03",
+            "tm": "06:30",
+            "vip": 100,
+            "tv": "Prime Video"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "USC - Washington",
+            "dt": "2026-12-03",
+            "tm": "06:30",
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -2284,13 +2312,22 @@
         },
         {
             "t": "basketbol",
+            "l": "ALMANYA - BBL",
+            "f": "de",
+            "m": "Frankfurt - Wurzburg",
+            "dt": "2026-12-03",
+            "tm": "20:30",
+            "vip": 75
+        },
+        {
+            "t": "basketbol",
             "l": "AVRUPA - EUROLEAGUE",
             "f": "eu",
             "m": "Fenerbahce SK - KK Crvena zvezda",
             "dt": "2026-12-03",
             "tm": "20:45",
             "vip": 99,
-            "tv": "S Sport Plus"
+            "tv": "S Sport Plus, S Sport"
         },
         {
             "t": "basketbol",
@@ -2370,24 +2407,6 @@
         },
         {
             "t": "futbol",
-            "l": "ARJANTİN - ARGENTINA PRIMERA",
-            "f": "ar",
-            "m": "Deportivo Madryn - CA Atlanta",
-            "dt": "2026-12-04",
-            "tm": "02:00",
-            "vip": 66
-        },
-        {
-            "t": "futbol",
-            "l": "ARJANTİN - ARGENTINA PRIMERA",
-            "f": "ar",
-            "m": "Colon De Santa Fe - T. Suarez",
-            "dt": "2026-12-04",
-            "tm": "03:00",
-            "vip": 66
-        },
-        {
-            "t": "futbol",
             "l": "TÜRKİYE - SÜPER LİG",
             "f": "tr",
             "m": "Galatasaray - Çaykur Rizespor",
@@ -2404,7 +2423,7 @@
             "dt": "2026-12-04",
             "tm": "20:00",
             "vip": 99,
-            "tv": "S Sport Plus"
+            "tv": "S Sport Plus, S Sport"
         },
         {
             "t": "basketbol",
@@ -2454,7 +2473,7 @@
             "dt": "2026-12-04",
             "tm": "22:45",
             "vip": 96,
-            "tv": "S Sport 2, S Sport Plus"
+            "tv": "S Sport Plus, S Sport 2"
         },
         {
             "t": "futbol",
@@ -2521,7 +2540,8 @@
             "m": "Torku Konyaspor - Gazişehir Gaziantep",
             "dt": "2026-12-05",
             "tm": "13:30",
-            "vip": 100
+            "vip": 100,
+            "tv": "beIN Sports 1"
         },
         {
             "t": "futbol",
@@ -2530,7 +2550,8 @@
             "m": "Chelsea - Liverpool",
             "dt": "2026-12-05",
             "tm": "15:30",
-            "vip": 99
+            "vip": 99,
+            "tv": "beIN Sports 3"
         },
         {
             "t": "futbol",
@@ -2539,7 +2560,8 @@
             "m": "Bolton Wanderers - Blackburn Rovers",
             "dt": "2026-12-05",
             "tm": "15:30",
-            "vip": 70
+            "vip": 70,
+            "tv": "ESPN"
         },
         {
             "t": "futbol",
@@ -2548,7 +2570,8 @@
             "m": "Bristol City - Swansea City",
             "dt": "2026-12-05",
             "tm": "15:30",
-            "vip": 70
+            "vip": 70,
+            "tv": "CBS Sports Network"
         },
         {
             "t": "futbol",
@@ -2557,7 +2580,8 @@
             "m": "Middlesbrough - Derby County",
             "dt": "2026-12-05",
             "tm": "15:30",
-            "vip": 70
+            "vip": 70,
+            "tv": "Sky Sports+"
         },
         {
             "t": "futbol",
@@ -2566,7 +2590,8 @@
             "m": "Watford - Millwall",
             "dt": "2026-12-05",
             "tm": "15:30",
-            "vip": 70
+            "vip": 70,
+            "tv": "Sky Sports+"
         },
         {
             "t": "futbol",
@@ -2575,7 +2600,8 @@
             "m": "Amed SK - Alanyaspor",
             "dt": "2026-12-05",
             "tm": "16:00",
-            "vip": 100
+            "vip": 100,
+            "tv": "beIN Sports 1"
         },
         {
             "t": "futbol",
@@ -2584,7 +2610,8 @@
             "m": "Real Racing Club de Santander - Deportivo La Coruña",
             "dt": "2026-12-05",
             "tm": "16:00",
-            "vip": 98
+            "vip": 98,
+            "tv": "S Sport Plus, S Sport"
         },
         {
             "t": "futbol",
@@ -2593,7 +2620,8 @@
             "m": "Monza - Como",
             "dt": "2026-12-05",
             "tm": "17:00",
-            "vip": 96
+            "vip": 96,
+            "tv": "S Sport 2, S Sport Plus"
         },
         {
             "t": "futbol",
@@ -2602,7 +2630,8 @@
             "m": "Augsburg - 1. FC Köln",
             "dt": "2026-12-05",
             "tm": "17:30",
-            "vip": 97
+            "vip": 97,
+            "tv": "S Sport Plus"
         },
         {
             "t": "futbol",
@@ -2611,7 +2640,8 @@
             "m": "Bayer Leverkusen - Borussia Monchengladbach",
             "dt": "2026-12-05",
             "tm": "17:30",
-            "vip": 97
+            "vip": 97,
+            "tv": "S Sport Plus"
         },
         {
             "t": "futbol",
@@ -2620,7 +2650,8 @@
             "m": "RB Leipzig - FSV Mainz 05",
             "dt": "2026-12-05",
             "tm": "17:30",
-            "vip": 97
+            "vip": 97,
+            "tv": "S Sport Plus"
         },
         {
             "t": "futbol",
@@ -2629,7 +2660,8 @@
             "m": "Union Berlin - Hamburger SV",
             "dt": "2026-12-05",
             "tm": "17:30",
-            "vip": 97
+            "vip": 97,
+            "tv": "S Sport Plus"
         },
         {
             "t": "futbol",
@@ -2638,7 +2670,8 @@
             "m": "SC Freiburg - TSG Hoffenheim",
             "dt": "2026-12-05",
             "tm": "17:30",
-            "vip": 97
+            "vip": 97,
+            "tv": "S Sport Plus"
         },
         {
             "t": "futbol",
@@ -2647,7 +2680,8 @@
             "m": "Aston Villa - Crystal Palace",
             "dt": "2026-12-05",
             "tm": "18:00",
-            "vip": 99
+            "vip": 99,
+            "tv": "beIN Connect"
         },
         {
             "t": "futbol",
@@ -2656,7 +2690,8 @@
             "m": "Bournemouth - Hull City",
             "dt": "2026-12-05",
             "tm": "18:00",
-            "vip": 99
+            "vip": 99,
+            "tv": "beIN Connect"
         },
         {
             "t": "futbol",
@@ -2665,7 +2700,8 @@
             "m": "Manchester United - Coventry City",
             "dt": "2026-12-05",
             "tm": "18:00",
-            "vip": 99
+            "vip": 99,
+            "tv": "beIN Connect"
         },
         {
             "t": "futbol",
@@ -2674,7 +2710,8 @@
             "m": "Leeds United - Ipswich Town",
             "dt": "2026-12-05",
             "tm": "18:00",
-            "vip": 99
+            "vip": 99,
+            "tv": "beIN Connect"
         },
         {
             "t": "futbol",
@@ -2683,7 +2720,8 @@
             "m": "Charlton Athletic - Birmingham City",
             "dt": "2026-12-05",
             "tm": "18:00",
-            "vip": 70
+            "vip": 70,
+            "tv": "CBS Sports Network"
         },
         {
             "t": "futbol",
@@ -2692,7 +2730,8 @@
             "m": "Cardiff City - Lincoln City",
             "dt": "2026-12-05",
             "tm": "18:00",
-            "vip": 70
+            "vip": 70,
+            "tv": "Viaplay"
         },
         {
             "t": "futbol",
@@ -2701,7 +2740,8 @@
             "m": "Norwich City - Wrexham AFC",
             "dt": "2026-12-05",
             "tm": "18:00",
-            "vip": 70
+            "vip": 70,
+            "tv": "Paramount+"
         },
         {
             "t": "futbol",
@@ -2710,7 +2750,8 @@
             "m": "Portsmouth - West Bromwich Albion",
             "dt": "2026-12-05",
             "tm": "18:00",
-            "vip": 70
+            "vip": 70,
+            "tv": "Viaplay"
         },
         {
             "t": "futbol",
@@ -2728,25 +2769,8 @@
             "m": "Wolverhampton Wanderers - Southampton",
             "dt": "2026-12-05",
             "tm": "18:00",
-            "vip": 70
-        },
-        {
-            "t": "futbol",
-            "l": "ARJANTİN - ARGENTINA PRIMERA",
-            "f": "ar",
-            "m": "Rosario Central - Boca Juniors",
-            "dt": "2026-12-05",
-            "tm": "18:00",
-            "vip": 66
-        },
-        {
-            "t": "futbol",
-            "l": "ARJANTİN - ARGENTINA PRIMERA",
-            "f": "ar",
-            "m": "River Plate - Independiente",
-            "dt": "2026-12-05",
-            "tm": "18:00",
-            "vip": 66
+            "vip": 70,
+            "tv": "Paramount+"
         },
         {
             "t": "futbol",
@@ -2755,7 +2779,8 @@
             "m": "Rayo Vallecano - Levante",
             "dt": "2026-12-05",
             "tm": "18:15",
-            "vip": 98
+            "vip": 98,
+            "tv": "S Sport Plus, S Sport"
         },
         {
             "t": "futbol",
@@ -2764,7 +2789,8 @@
             "m": "Willem II - Feyenoord",
             "dt": "2026-12-05",
             "tm": "18:30",
-            "vip": 69
+            "vip": 69,
+            "tv": "ESPN 3"
         },
         {
             "t": "futbol",
@@ -2773,7 +2799,8 @@
             "m": "Nacional - Benfica",
             "dt": "2026-12-05",
             "tm": "18:30",
-            "vip": 68
+            "vip": 68,
+            "tv": "beIN Connect"
         },
         {
             "t": "futbol",
@@ -2782,7 +2809,8 @@
             "m": "Basaksehir - Fenerbahce",
             "dt": "2026-12-05",
             "tm": "19:00",
-            "vip": 100
+            "vip": 100,
+            "tv": "beIN Sports 1"
         },
         {
             "t": "futbol",
@@ -2791,7 +2819,8 @@
             "m": "Lille - Auxerre",
             "dt": "2026-12-05",
             "tm": "19:15",
-            "vip": 95
+            "vip": 95,
+            "tv": "beIN Connect"
         },
         {
             "t": "futbol",
@@ -2800,7 +2829,8 @@
             "m": "Frosinone - Inter Milan",
             "dt": "2026-12-05",
             "tm": "20:00",
-            "vip": 96
+            "vip": 96,
+            "tv": "S Sport 2, S Sport Plus"
         },
         {
             "t": "futbol",
@@ -2809,7 +2839,8 @@
             "m": "Nottingham Forest - Brighton and Hove Albion",
             "dt": "2026-12-05",
             "tm": "20:30",
-            "vip": 99
+            "vip": 99,
+            "tv": "beIN Sports 3"
         },
         {
             "t": "futbol",
@@ -2818,7 +2849,8 @@
             "m": "Villarreal - Real Sociedad",
             "dt": "2026-12-05",
             "tm": "20:30",
-            "vip": 98
+            "vip": 98,
+            "tv": "S Sport Plus, S Sport"
         },
         {
             "t": "futbol",
@@ -2827,7 +2859,8 @@
             "m": "Eintracht Frankfurt - Werder Bremen",
             "dt": "2026-12-05",
             "tm": "20:30",
-            "vip": 97
+            "vip": 97,
+            "tv": "S Sport Plus"
         },
         {
             "t": "futbol",
@@ -2836,7 +2869,8 @@
             "m": "Sparta Rotterdam - NEC Nijmegen",
             "dt": "2026-12-05",
             "tm": "20:45",
-            "vip": 69
+            "vip": 69,
+            "tv": "ESPN 3"
         },
         {
             "t": "futbol",
@@ -2845,7 +2879,8 @@
             "m": "Santa Clara - FC Porto",
             "dt": "2026-12-05",
             "tm": "21:00",
-            "vip": 68
+            "vip": 68,
+            "tv": "beIN Connect"
         },
         {
             "t": "futbol",
@@ -2854,7 +2889,8 @@
             "m": "AZ Alkmaar - PSV Eindhoven",
             "dt": "2026-12-05",
             "tm": "22:00",
-            "vip": 69
+            "vip": 69,
+            "tv": "ESPN 2"
         },
         {
             "t": "futbol",
@@ -2863,7 +2899,8 @@
             "m": "Napoli - Lecce",
             "dt": "2026-12-05",
             "tm": "22:45",
-            "vip": 96
+            "vip": 96,
+            "tv": "S Sport 2, S Sport Plus"
         },
         {
             "t": "futbol",
@@ -2872,7 +2909,8 @@
             "m": "AS Monaco - Angers",
             "dt": "2026-12-05",
             "tm": "22:45",
-            "vip": 95
+            "vip": 95,
+            "tv": "beIN Connect"
         },
         {
             "t": "futbol",
@@ -2881,7 +2919,8 @@
             "m": "RC Lens - Le Havre",
             "dt": "2026-12-05",
             "tm": "22:45",
-            "vip": 95
+            "vip": 95,
+            "tv": "beIN Connect"
         },
         {
             "t": "futbol",
@@ -2890,7 +2929,8 @@
             "m": "Paris FC - Le Mans FC",
             "dt": "2026-12-05",
             "tm": "22:45",
-            "vip": 95
+            "vip": 95,
+            "tv": "beIN Connect"
         },
         {
             "t": "futbol",
@@ -2899,7 +2939,8 @@
             "m": "Strasbourg - Lorient",
             "dt": "2026-12-05",
             "tm": "22:45",
-            "vip": 95
+            "vip": 95,
+            "tv": "beIN Connect"
         },
         {
             "t": "futbol",
@@ -2908,7 +2949,8 @@
             "m": "Brentford - Manchester City",
             "dt": "2026-12-05",
             "tm": "23:00",
-            "vip": 99
+            "vip": 99,
+            "tv": "beIN Sports 3"
         },
         {
             "t": "futbol",
@@ -2917,7 +2959,8 @@
             "m": "Barcelona - Celta Vigo",
             "dt": "2026-12-05",
             "tm": "23:00",
-            "vip": 98
+            "vip": 98,
+            "tv": "S Sport Plus, S Sport"
         },
         {
             "t": "futbol",
@@ -2926,7 +2969,8 @@
             "m": "Fortuna Sittard - FC Zwolle",
             "dt": "2026-12-05",
             "tm": "23:00",
-            "vip": 69
+            "vip": 69,
+            "tv": "ESPN"
         },
         {
             "t": "futbol",
@@ -2935,16 +2979,26 @@
             "m": "Braga - Arouca",
             "dt": "2026-12-05",
             "tm": "23:30",
-            "vip": 68
+            "vip": 68,
+            "tv": "Sport TV 2"
         },
         {
             "t": "futbol",
-            "l": "AMERİKA - MLS",
-            "f": "us",
-            "m": "Charlotte FC - FC Cincinnati",
+            "l": "ARJANTİN - ARGENTINA PRIMERA",
+            "f": "ar",
+            "m": "Rosario Central - Boca Juniors",
             "dt": "2026-12-06",
             "tm": "03:00",
-            "vip": 65
+            "vip": 66
+        },
+        {
+            "t": "futbol",
+            "l": "ARJANTİN - ARGENTINA PRIMERA",
+            "f": "ar",
+            "m": "River Plate - Independiente",
+            "dt": "2026-12-06",
+            "tm": "03:00",
+            "vip": 66
         },
         {
             "t": "basketbol",
@@ -3170,6 +3224,15 @@
             "dt": "2026-12-06",
             "tm": "20:00",
             "vip": 96
+        },
+        {
+            "t": "futbol",
+            "l": "AMERİKA - MLS",
+            "f": "us",
+            "m": "Charlotte FC - FC Cincinnati",
+            "dt": "2026-12-06",
+            "tm": "20:00",
+            "vip": 65
         },
         {
             "t": "futbol",
@@ -4100,122 +4163,122 @@
         }
     ],
     "sayac": {
-        "TÜRKİYE - SÜPER LİG": 11,
+        "TÜRKİYE - SÜPER LİG": 9,
         "TÜRKİYE - 1. LİG": 0,
         "İNGİLTERE - PREMIER LEAGUE": 20,
-        "İSPANYA - LA LIGA": 24,
+        "İSPANYA - LA LIGA": 23,
         "ALMANYA - BUNDESLIGA": 18,
-        "İTALYA - SERIE A": 22,
+        "İTALYA - SERIE A": 20,
         "FRANSA - LIGUE 1": 18,
         "UEFA - CHAMPIONS LEAGUE": 18,
         "UEFA - EUROPA LEAGUE": 18,
         "UEFA - CONFERENCE LEAGUE": 18,
         "İNGİLTERE - CHAMPIONSHIP": 12,
         "HOLLANDA - EREDIVISIE": 9,
-        "PORTEKİZ - PRIMEIRA LIGA": 19,
-        "BREZİLYA - BRAZIL SERIE A": 15,
-        "ARJANTİN - ARGENTINA PRIMERA": 6,
+        "PORTEKİZ - PRIMEIRA LIGA": 17,
+        "BREZİLYA - BRAZIL SERIE A": 11,
+        "ARJANTİN - ARGENTINA PRIMERA": 4,
         "AMERİKA - MLS": 4,
-        "AMERİKA - NBA": 29,
+        "AMERİKA - NBA": 30,
         "AVRUPA - EUROLEAGUE": 11,
         "AMERİKA - WNBA": 1,
-        "AMERİKA - NCAA": 126,
+        "AMERİKA - NCAA": 162,
         "TÜRKİYE - BSL": 0,
         "TÜRKİYE - KBSL": 0,
         "İSPANYA - LIGA ACB": 0,
         "İTALYA - LEGA A": 0,
         "FRANSA - LNB PRO A": 0,
-        "ALMANYA - BBL": 0,
+        "ALMANYA - BBL": 1,
         "AVRUPA - EUROCUP": 0,
         "AVRUPA - BCL": 0,
         "RUSYA - VTB": 1,
-        "AVRUPA - FIBA": 18,
+        "AVRUPA - FIBA": 4,
         "AVUSTRALYA - NBL": 2,
-        "JAPONYA - B.LEAGUE": 1,
+        "JAPONYA - B.LEAGUE": 0,
         "TAYVAN - P.LEAGUE+": 0,
         "FİLİPİNLER - PBA": 0,
-        "FİLİPİNLER - MPBL": 2
+        "FİLİPİNLER - MPBL": 1
     },
     "logs": [
-        "[2026-11-30 22:50:57] LİG TAMAMLANDI | UEFA - EUROPA LEAGUE | 18 maç",
-        "[2026-11-30 22:50:58] LİG TARAMA BAŞLADI | UEFA - CONFERENCE LEAGUE",
-        "[2026-11-30 22:50:58] OK soccer_uefa_europa_conference_league | key#3 | remaining=269 used=231",
-        "[2026-11-30 22:50:58] LİG TAMAMLANDI | UEFA - CONFERENCE LEAGUE | 18 maç",
-        "[2026-11-30 22:50:59] LİG TARAMA BAŞLADI | İNGİLTERE - CHAMPIONSHIP",
-        "[2026-11-30 22:50:59] OK soccer_efl_champ | key#3 | remaining=268 used=232",
-        "[2026-11-30 22:50:59] LİG TAMAMLANDI | İNGİLTERE - CHAMPIONSHIP | 12 maç",
-        "[2026-11-30 22:50:59] LİG TARAMA BAŞLADI | HOLLANDA - EREDIVISIE",
-        "[2026-11-30 22:50:59] OK soccer_netherlands_eredivisie | key#3 | remaining=267 used=233",
-        "[2026-11-30 22:50:59] LİG TAMAMLANDI | HOLLANDA - EREDIVISIE | 9 maç",
-        "[2026-11-30 22:51:00] LİG TARAMA BAŞLADI | PORTEKİZ - PRIMEIRA LIGA",
-        "[2026-11-30 22:51:00] OK soccer_portugal_primeira_liga | key#3 | remaining=266 used=234",
-        "[2026-11-30 22:51:00] LİG TAMAMLANDI | PORTEKİZ - PRIMEIRA LIGA | 11 maç",
-        "[2026-11-30 22:51:01] LİG TARAMA BAŞLADI | BREZİLYA - BRAZIL SERIE A",
-        "[2026-11-30 22:51:01] OK soccer_brazil_campeonato | key#3 | remaining=265 used=235",
-        "[2026-11-30 22:51:01] LİG TAMAMLANDI | BREZİLYA - BRAZIL SERIE A | 10 maç",
-        "[2026-11-30 22:51:01] LİG TARAMA BAŞLADI | ARJANTİN - ARGENTINA PRIMERA",
-        "[2026-11-30 22:51:01] OK soccer_argentina_primera_division | key#3 | remaining=264 used=236",
-        "[2026-11-30 22:51:01] LİG TAMAMLANDI | ARJANTİN - ARGENTINA PRIMERA | 2 maç",
-        "[2026-11-30 22:51:02] LİG TARAMA BAŞLADI | AMERİKA - MLS",
-        "[2026-11-30 22:51:02] OK soccer_usa_mls | key#3 | remaining=263 used=237",
-        "[2026-11-30 22:51:02] LİG TAMAMLANDI | AMERİKA - MLS | 4 maç",
-        "[2026-11-30 22:51:02] LİG TARAMA BAŞLADI | AMERİKA - NBA",
-        "[2026-11-30 22:51:03] OK basketball_nba | key#3 | remaining=262 used=238",
-        "[2026-11-30 22:51:03] LİG TAMAMLANDI | AMERİKA - NBA | 11 maç",
-        "[2026-11-30 22:51:03] LİG TARAMA BAŞLADI | AVRUPA - EUROLEAGUE",
-        "[2026-11-30 22:51:03] OK basketball_euroleague | key#3 | remaining=261 used=239",
-        "[2026-11-30 22:51:03] LİG TAMAMLANDI | AVRUPA - EUROLEAGUE | 10 maç",
-        "[2026-11-30 22:51:04] LİG TARAMA BAŞLADI | AMERİKA - WNBA",
-        "[2026-11-30 22:51:04] OK basketball_wnba | key#3 | remaining=261 used=239",
-        "[2026-11-30 22:51:04] LİG TAMAMLANDI | AMERİKA - WNBA | 0 maç",
-        "[2026-11-30 22:51:04] LİG TARAMA BAŞLADI | AMERİKA - NCAA",
-        "[2026-11-30 22:51:04] OK basketball_ncaab | key#3 | remaining=260 used=240",
-        "[2026-11-30 22:51:04] LİG TAMAMLANDI | AMERİKA - NCAA | 47 maç",
-        "[2026-11-30 22:51:05] LİG TARAMA BAŞLADI | TÜRKİYE - BSL",
-        "[2026-11-30 22:51:05] API HATA basketball_turkey_bsl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-11-30 22:51:05] LİG TAMAMLANDI | TÜRKİYE - BSL | 0 maç",
-        "[2026-11-30 22:51:06] LİG TARAMA BAŞLADI | TÜRKİYE - KBSL",
-        "[2026-11-30 22:51:06] API HATA basketball_turkey_kbsl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-11-30 22:51:06] LİG TAMAMLANDI | TÜRKİYE - KBSL | 0 maç",
-        "[2026-11-30 22:51:06] LİG TARAMA BAŞLADI | İSPANYA - LIGA ACB",
-        "[2026-11-30 22:51:06] API HATA basketball_spain_liga_endesa | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-11-30 22:51:06] LİG TAMAMLANDI | İSPANYA - LIGA ACB | 0 maç",
-        "[2026-11-30 22:51:07] LİG TARAMA BAŞLADI | İTALYA - LEGA A",
-        "[2026-11-30 22:51:07] API HATA basketball_italy_lega_a | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-11-30 22:51:07] LİG TAMAMLANDI | İTALYA - LEGA A | 0 maç",
-        "[2026-11-30 22:51:08] LİG TARAMA BAŞLADI | FRANSA - LNB PRO A",
-        "[2026-11-30 22:51:08] API HATA basketball_france_lnb_pro_a | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-11-30 22:51:08] LİG TAMAMLANDI | FRANSA - LNB PRO A | 0 maç",
-        "[2026-11-30 22:51:08] LİG TARAMA BAŞLADI | ALMANYA - BBL",
-        "[2026-11-30 22:51:08] API HATA basketball_germany_bbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-11-30 22:51:08] LİG TAMAMLANDI | ALMANYA - BBL | 0 maç",
-        "[2026-11-30 22:51:09] LİG TARAMA BAŞLADI | AVRUPA - EUROCUP",
-        "[2026-11-30 22:51:09] API HATA basketball_eurocup | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-11-30 22:51:09] LİG TAMAMLANDI | AVRUPA - EUROCUP | 0 maç",
-        "[2026-11-30 22:51:10] LİG TARAMA BAŞLADI | AVRUPA - BCL",
-        "[2026-11-30 22:51:10] API HATA basketball_champions_league | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-11-30 22:51:10] LİG TAMAMLANDI | AVRUPA - BCL | 0 maç",
-        "[2026-11-30 22:51:10] LİG TARAMA BAŞLADI | RUSYA - VTB",
-        "[2026-11-30 22:51:10] API HATA basketball_vtb_united_league | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-11-30 22:51:10] LİG TAMAMLANDI | RUSYA - VTB | 0 maç",
-        "[2026-11-30 22:51:11] LİG TARAMA BAŞLADI | AVRUPA - FIBA",
-        "[2026-11-30 22:51:11] API HATA basketball_fiba | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-11-30 22:51:11] LİG TAMAMLANDI | AVRUPA - FIBA | 0 maç",
-        "[2026-11-30 22:51:12] LİG TARAMA BAŞLADI | AVUSTRALYA - NBL",
-        "[2026-11-30 22:51:12] API HATA basketball_australia_nbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-11-30 22:51:12] LİG TAMAMLANDI | AVUSTRALYA - NBL | 0 maç",
-        "[2026-11-30 22:51:12] LİG TARAMA BAŞLADI | JAPONYA - B.LEAGUE",
-        "[2026-11-30 22:51:12] API HATA basketball_japan_bleague | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-11-30 22:51:12] LİG TAMAMLANDI | JAPONYA - B.LEAGUE | 0 maç",
-        "[2026-11-30 22:51:13] LİG TARAMA BAŞLADI | TAYVAN - P.LEAGUE+",
-        "[2026-11-30 22:51:13] API HATA basketball_taiwan_pleague | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-11-30 22:51:13] LİG TAMAMLANDI | TAYVAN - P.LEAGUE+ | 0 maç",
-        "[2026-11-30 22:51:13] LİG TARAMA BAŞLADI | FİLİPİNLER - PBA",
-        "[2026-11-30 22:51:13] API HATA basketball_philippines_pba | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-11-30 22:51:13] LİG TAMAMLANDI | FİLİPİNLER - PBA | 0 maç",
-        "[2026-11-30 22:51:14] LİG TARAMA BAŞLADI | FİLİPİNLER - MPBL",
-        "[2026-11-30 22:51:14] API HATA basketball_philippines_mpbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-11-30 22:51:14] LİG TAMAMLANDI | FİLİPİNLER - MPBL | 0 maç",
-        "[2026-11-30 22:51:22] FLASHSCORE TV | TR: 96 | Yabancı: 548 | Skor: 316"
+        "[2026-12-01 16:13:44] LİG TAMAMLANDI | UEFA - EUROPA LEAGUE | 18 maç",
+        "[2026-12-01 16:13:44] LİG TARAMA BAŞLADI | UEFA - CONFERENCE LEAGUE",
+        "[2026-12-01 16:13:44] OK soccer_uefa_europa_conference_league | key#1 | remaining=489 used=11",
+        "[2026-12-01 16:13:44] LİG TAMAMLANDI | UEFA - CONFERENCE LEAGUE | 18 maç",
+        "[2026-12-01 16:13:45] LİG TARAMA BAŞLADI | İNGİLTERE - CHAMPIONSHIP",
+        "[2026-12-01 16:13:45] OK soccer_efl_champ | key#1 | remaining=488 used=12",
+        "[2026-12-01 16:13:45] LİG TAMAMLANDI | İNGİLTERE - CHAMPIONSHIP | 12 maç",
+        "[2026-12-01 16:13:46] LİG TARAMA BAŞLADI | HOLLANDA - EREDIVISIE",
+        "[2026-12-01 16:13:46] OK soccer_netherlands_eredivisie | key#1 | remaining=487 used=13",
+        "[2026-12-01 16:13:46] LİG TAMAMLANDI | HOLLANDA - EREDIVISIE | 9 maç",
+        "[2026-12-01 16:13:46] LİG TARAMA BAŞLADI | PORTEKİZ - PRIMEIRA LIGA",
+        "[2026-12-01 16:13:46] OK soccer_portugal_primeira_liga | key#1 | remaining=486 used=14",
+        "[2026-12-01 16:13:46] LİG TAMAMLANDI | PORTEKİZ - PRIMEIRA LIGA | 9 maç",
+        "[2026-12-01 16:13:47] LİG TARAMA BAŞLADI | BREZİLYA - BRAZIL SERIE A",
+        "[2026-12-01 16:13:47] OK soccer_brazil_campeonato | key#1 | remaining=485 used=15",
+        "[2026-12-01 16:13:47] LİG TAMAMLANDI | BREZİLYA - BRAZIL SERIE A | 10 maç",
+        "[2026-12-01 16:13:48] LİG TARAMA BAŞLADI | ARJANTİN - ARGENTINA PRIMERA",
+        "[2026-12-01 16:13:48] OK soccer_argentina_primera_division | key#1 | remaining=484 used=16",
+        "[2026-12-01 16:13:48] LİG TAMAMLANDI | ARJANTİN - ARGENTINA PRIMERA | 2 maç",
+        "[2026-12-01 16:13:49] LİG TARAMA BAŞLADI | AMERİKA - MLS",
+        "[2026-12-01 16:13:49] OK soccer_usa_mls | key#1 | remaining=483 used=17",
+        "[2026-12-01 16:13:49] LİG TAMAMLANDI | AMERİKA - MLS | 4 maç",
+        "[2026-12-01 16:13:49] LİG TARAMA BAŞLADI | AMERİKA - NBA",
+        "[2026-12-01 16:13:49] OK basketball_nba | key#1 | remaining=482 used=18",
+        "[2026-12-01 16:13:49] LİG TAMAMLANDI | AMERİKA - NBA | 12 maç",
+        "[2026-12-01 16:13:50] LİG TARAMA BAŞLADI | AVRUPA - EUROLEAGUE",
+        "[2026-12-01 16:13:50] OK basketball_euroleague | key#1 | remaining=481 used=19",
+        "[2026-12-01 16:13:50] LİG TAMAMLANDI | AVRUPA - EUROLEAGUE | 10 maç",
+        "[2026-12-01 16:13:51] LİG TARAMA BAŞLADI | AMERİKA - WNBA",
+        "[2026-12-01 16:13:51] OK basketball_wnba | key#1 | remaining=481 used=19",
+        "[2026-12-01 16:13:51] LİG TAMAMLANDI | AMERİKA - WNBA | 0 maç",
+        "[2026-12-01 16:13:52] LİG TARAMA BAŞLADI | AMERİKA - NCAA",
+        "[2026-12-01 16:13:52] OK basketball_ncaab | key#1 | remaining=480 used=20",
+        "[2026-12-01 16:13:52] LİG TAMAMLANDI | AMERİKA - NCAA | 52 maç",
+        "[2026-12-01 16:13:52] LİG TARAMA BAŞLADI | TÜRKİYE - BSL",
+        "[2026-12-01 16:13:53] API HATA basketball_turkey_bsl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-01 16:13:53] LİG TAMAMLANDI | TÜRKİYE - BSL | 0 maç",
+        "[2026-12-01 16:13:53] LİG TARAMA BAŞLADI | TÜRKİYE - KBSL",
+        "[2026-12-01 16:13:53] API HATA basketball_turkey_kbsl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-01 16:13:53] LİG TAMAMLANDI | TÜRKİYE - KBSL | 0 maç",
+        "[2026-12-01 16:13:54] LİG TARAMA BAŞLADI | İSPANYA - LIGA ACB",
+        "[2026-12-01 16:13:54] API HATA basketball_spain_liga_endesa | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-01 16:13:54] LİG TAMAMLANDI | İSPANYA - LIGA ACB | 0 maç",
+        "[2026-12-01 16:13:55] LİG TARAMA BAŞLADI | İTALYA - LEGA A",
+        "[2026-12-01 16:13:55] API HATA basketball_italy_lega_a | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-01 16:13:55] LİG TAMAMLANDI | İTALYA - LEGA A | 0 maç",
+        "[2026-12-01 16:13:55] LİG TARAMA BAŞLADI | FRANSA - LNB PRO A",
+        "[2026-12-01 16:13:55] API HATA basketball_france_lnb_pro_a | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-01 16:13:55] LİG TAMAMLANDI | FRANSA - LNB PRO A | 0 maç",
+        "[2026-12-01 16:13:56] LİG TARAMA BAŞLADI | ALMANYA - BBL",
+        "[2026-12-01 16:13:56] API HATA basketball_germany_bbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-01 16:13:56] LİG TAMAMLANDI | ALMANYA - BBL | 0 maç",
+        "[2026-12-01 16:13:57] LİG TARAMA BAŞLADI | AVRUPA - EUROCUP",
+        "[2026-12-01 16:13:57] API HATA basketball_eurocup | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-01 16:13:57] LİG TAMAMLANDI | AVRUPA - EUROCUP | 0 maç",
+        "[2026-12-01 16:13:58] LİG TARAMA BAŞLADI | AVRUPA - BCL",
+        "[2026-12-01 16:13:58] API HATA basketball_champions_league | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-01 16:13:58] LİG TAMAMLANDI | AVRUPA - BCL | 0 maç",
+        "[2026-12-01 16:13:58] LİG TARAMA BAŞLADI | RUSYA - VTB",
+        "[2026-12-01 16:13:58] API HATA basketball_vtb_united_league | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-01 16:13:58] LİG TAMAMLANDI | RUSYA - VTB | 0 maç",
+        "[2026-12-01 16:13:59] LİG TARAMA BAŞLADI | AVRUPA - FIBA",
+        "[2026-12-01 16:13:59] API HATA basketball_fiba | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-01 16:13:59] LİG TAMAMLANDI | AVRUPA - FIBA | 0 maç",
+        "[2026-12-01 16:14:00] LİG TARAMA BAŞLADI | AVUSTRALYA - NBL",
+        "[2026-12-01 16:14:00] API HATA basketball_australia_nbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-01 16:14:00] LİG TAMAMLANDI | AVUSTRALYA - NBL | 0 maç",
+        "[2026-12-01 16:14:00] LİG TARAMA BAŞLADI | JAPONYA - B.LEAGUE",
+        "[2026-12-01 16:14:00] API HATA basketball_japan_bleague | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-01 16:14:00] LİG TAMAMLANDI | JAPONYA - B.LEAGUE | 0 maç",
+        "[2026-12-01 16:14:01] LİG TARAMA BAŞLADI | TAYVAN - P.LEAGUE+",
+        "[2026-12-01 16:14:01] API HATA basketball_taiwan_pleague | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-01 16:14:01] LİG TAMAMLANDI | TAYVAN - P.LEAGUE+ | 0 maç",
+        "[2026-12-01 16:14:02] LİG TARAMA BAŞLADI | FİLİPİNLER - PBA",
+        "[2026-12-01 16:14:02] API HATA basketball_philippines_pba | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-01 16:14:02] LİG TAMAMLANDI | FİLİPİNLER - PBA | 0 maç",
+        "[2026-12-01 16:14:03] LİG TARAMA BAŞLADI | FİLİPİNLER - MPBL",
+        "[2026-12-01 16:14:03] API HATA basketball_philippines_mpbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-01 16:14:03] LİG TAMAMLANDI | FİLİPİNLER - MPBL | 0 maç",
+        "[2026-12-01 16:14:16] FLASHSCORE TV | TR: 148 | Yabancı: 933 | Skor: 144"
     ]
 }
