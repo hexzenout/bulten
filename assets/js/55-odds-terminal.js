@@ -1393,7 +1393,7 @@
       lines: "all-sites"
     };
     safe.tab = tabMap[safe.tab] || safe.tab || DEFAULT_TAB;
-    if (!["opportunities", "markets", "all-sites", "drops", "sources", "bot", "intel", "nba-props"].includes(safe.tab)) safe.tab = DEFAULT_TAB;
+    if (!["opportunities", "markets", "all-sites", "drops", "bot", "intel", "nba-props"].includes(safe.tab)) safe.tab = DEFAULT_TAB;
     if (safe.sport === "polymarket") {
       safe.marketCategory = "all";
       safe.marketId = "all";
@@ -7515,7 +7515,15 @@
             <span style="color:#38bdf8;font-weight:700;font-size:13px;">${cnt.toLocaleString("tr-TR")} oran</span>
           </div>`).join("") || `<div style="color:#94a3b8;font-size:13px;">Snapshot kayıtları yüklendi (${srcList.length} tanımlı kaynak).</div>`}
         </div>
-        ${renderSourceOverviewPanel()}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
+          ${srcList.map(src => `<div style="padding:12px 14px;border-radius:12px;background:#0d121d;border:1px solid rgba(255,255,255,.06);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <strong style="display:block;color:#f1f5f9;font-size:13px;">${escapeHtml(src.name || src.id || "Kaynak")}</strong>
+              <small style="color:#64748b;font-size:11px;">${escapeHtml(src.type || src.group || "bookmaker")}</small>
+            </div>
+            <span style="padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:${src.enabled === false ? "rgba(148,163,184,.12)" : "rgba(16,185,129,.14)"};color:${src.enabled === false ? "#94a3b8" : "#34d399"};">${src.enabled === false ? "Pasif" : "Aktif"}</span>
+          </div>`).join("")}
+        </div>
       </div>
     </section>`;
   }
