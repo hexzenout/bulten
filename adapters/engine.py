@@ -263,7 +263,7 @@ class MultiSourceDataEngine:
     def __init__(self) -> None:
         self.mapper = CatalogMarketMapper()
         self.adapters = [
-            XBetAdapter(mapper=self.mapper, max_football=18, max_basketball=10),
+            XBetAdapter(mapper=self.mapper, max_football=50, max_basketball=25),
             IddaaAdapter(mapper=self.mapper),
             PolymarketAdapter(mapper=self.mapper),
             StakeAdapter(mapper=self.mapper),
