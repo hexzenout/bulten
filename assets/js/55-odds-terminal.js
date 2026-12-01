@@ -5770,10 +5770,12 @@
     const list = Array.isArray(recordsInput) ? recordsInput : (recordsInput ? [recordsInput] : []);
     const mergedUrls = {};
     const orderedNames = [];
+    const FAKE_BOOK_RE = /holigan|betsmove|turkbet|betsat|tempobet|metawin|rainbet|shuffle/i;
     for (const item of list) {
       if (!item || typeof item !== "object") continue;
       const urls = item.bookUrls && typeof item.bookUrls === "object" ? item.bookUrls : {};
-      const names = Array.isArray(item.openBooks) && item.openBooks.length ? item.openBooks : Object.keys(urls);
+      const rawNames = Array.isArray(item.openBooks) && item.openBooks.length ? item.openBooks : Object.keys(urls);
+      const names = rawNames.filter(n => !FAKE_BOOK_RE.test(String(n || "")));
       for (const name of names) {
         if (!name) continue;
         if (!orderedNames.includes(name)) orderedNames.push(name);
@@ -5880,7 +5882,7 @@
               <span>${escapeHtml(buildHotValueReason(r, edge))}</span>
               ${timeLine ? `<small><i class="fa-regular fa-clock"></i> ${escapeHtml(timeLine)}</small>` : ""}
             </div>
-            <div class="v546-site-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;"><span>Açık Bürolar (${(r.openBooks || []).length || 1}):</span>${renderRecordOpenBooks(r, r.bookmaker || r.source)}</div>
+            <div class="v546-site-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;"><span>Verisi Doğrulanan Bürolar:</span>${renderRecordOpenBooks(r, r.bookmaker || r.source)}</div>
             <div class="v546-hot-foot">
               <span class="stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
               <div class="v546-hot-btns">

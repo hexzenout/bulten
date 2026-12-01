@@ -141,15 +141,19 @@ def _enrich_cross_book_edges(records: List[Dict[str, Any]], prev_snapshot_path: 
         odds_vals = [float(x.get("current") or x.get("odds") or 0) for x in grp if float(x.get("current") or x.get("odds") or 0) > 1.0]
         if len(odds_vals) < 2:
             continue
+        SHARP_BOOKS = {"pinnacle", "stake", "gamdom"}
         pin_vals = [float(x.get("current") or x.get("odds") or 0) for x in grp if x.get("bookmaker") == "pinnacle" and float(x.get("current") or x.get("odds") or 0) > 1.0]
         for r in grp:
             cur = float(r.get("current") or r.get("odds") or 0)
             if cur <= 1.0:
                 continue
-            others = [float(x.get("current") or x.get("odds") or 0) for x in grp if x.get("bookmaker") != r.get("bookmaker") and float(x.get("current") or x.get("odds") or 0) > 1.0]
-            if not others:
+            # Keskin referans yalnizca gercek keskin burolardan (Pinnacle, Stake, Gamdom) alinir; Iddaa asla referans olmaz
+            sharp_others = [float(x.get("current") or x.get("odds") or 0) for x in grp if x.get("bookmaker") in SHARP_BOOKS and x.get("bookmaker") != r.get("bookmaker") and float(x.get("current") or x.get("odds") or 0) > 1.0]
+            if not sharp_others:
                 continue
-            ref = pin_vals[0] if (pin_vals and r.get("bookmaker") != "pinnacle") else (sum(others) / len(others))
+            sharp_others.sort()
+            med_sharp = sharp_others[len(sharp_others) // 2]
+            ref = pin_vals[0] if (pin_vals and r.get("bookmaker") != "pinnacle") else med_sharp
             if ref > 1.0:
                 edge = ((cur / ref) - 1.0) * 100.0
                 if 0 < edge <= 65.0 and edge > float(r.get("evPct") or 0):
@@ -226,14 +230,9 @@ def _attach_all_bookmaker_coverage(records: List[Dict[str, Any]]) -> List[Dict[s
         if "pinnacle" in present:
             books_map["Pinnacle"] = present["pinnacle"] or "https://www.pinnacle.com"
 
-        # Ortak kripto & TR altyapı havuzundan eşleşen ek bürolar
-        if any(k in present for k in ("stake", "gamdom", "1xbet")):
-            books_map["MetaWin / Rainbet"] = f"https://metawin.com/sports/{sp}"
-            books_map["Rainbet / Shuffle"] = f"https://rainbet.com/sports/{sp}"
-        if any(k in present for k in ("iddaa", "1xbet", "stake", "gamdom")):
-            books_map["Holigan / Betsmove"] = f"{hl_base}/sports"
-            books_map["Turkbet / Betsat"] = f"{tb_base}/tr/sports"
-            books_map["Tempobet"] = tp_base
+        # Yalnizca o macta gercekten verisi cekilen burolar listelenir (tahmini TR/kripto buro eklenmez)
+        if "iddaa" in present:
+            books_map["İddaa / Nesine"] = present["iddaa"] or "https://www.nesine.com" 
 
         r["openBooks"] = list(books_map.keys())
         r["bookUrls"] = books_map
