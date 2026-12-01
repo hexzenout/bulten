@@ -237,7 +237,7 @@ async function omega_InitializeEngine() {
                     changed = true;
                     const msg = `MAÇ BAŞLIYOR: ${entry.m} (${entry.tm})`;
                     omega_ShowMatchAlarmBalloon(entry);
-                    if (window.V26AlarmAudio?.play) {
+                    if (window.V26AlarmAudio?.play && navigator.userActivation?.hasBeenActive) {
                         try { window.V26AlarmAudio.play(msg); } catch (_) {}
                     }
                 }

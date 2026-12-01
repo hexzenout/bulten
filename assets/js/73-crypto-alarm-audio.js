@@ -390,7 +390,7 @@
 
   window.V26AlarmAudio = {
     play: playAlarm,
-    testSelected: async () => playAlarm("Alarm sesi test edildi."),
+    testSelected: async () => playAlarm("Alarm sesi test edildi.", true),
     stop: stopAlarm,
     isRinging: () => isRinging,
     unlock: () => {
