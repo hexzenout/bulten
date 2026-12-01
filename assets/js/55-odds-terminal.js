@@ -6641,7 +6641,7 @@
       const pillKey = `${bkKey}|${mKey}|${r.line ?? ""}|${r.outcome}`;
       if (!grp.odds.some(o => `${String(o.bookmaker || o.source || "").toLowerCase()}|${o.matchedMarketId || o.marketId || o.market || ""}|${o.line ?? ""}|${o.outcome}` === pillKey)) {
         grp.odds.push(r);
-        if (/corner|korner|card|kart|1_15|ilk_5|ceyrek|faul|race|sayiya/.test(mKey)) {
+        if (/corner|korner|card|kart|streak|1_15|ilk_5|ceyrek|faul|race|sayiya/.test(mKey)) {
           grp.deepCount += 1;
         }
       }
@@ -6683,7 +6683,7 @@
           const settleSub = engine === "basketball" ? "Uzatmalar dahil maç sonunda sonuçlanır" : "90 dk normal süre sonunda sonuçlanır";
           // Prioritize statistical/streak alerts & deep sub-markets (Korner, Kart, Faul, İlk 5 Dk, 1. Çeyrek) over plain MS 1/X/2
           const statOdds = m.odds.filter(o => o.statAlert || Number(o.evPct || 0) >= 3 || Number(o.lineGap || 0) >= 1.5);
-          const deepOdds = m.odds.filter(o => !statOdds.includes(o) && /corner|korner|card|kart|foul|faul|1_15|ilk_5|ceyrek|race|sayiya|karsilikli|total_/.test(String(o.matchedMarketId || o.marketId || o.market || "")));
+          const deepOdds = m.odds.filter(o => !statOdds.includes(o) && /corner|korner|card|kart|streak|foul|faul|1_15|ilk_5|ceyrek|race|sayiya|karsilikli|total_/.test(String(o.matchedMarketId || o.marketId || o.market || "")));
           const mainOdds = m.odds.filter(o => !statOdds.includes(o) && !deepOdds.includes(o));
           const displayOdds = hasMarketFilter ? m.odds.slice(0, 8) : [...statOdds.slice(0, 4), ...deepOdds.slice(0, 4), ...mainOdds.slice(0, 3)].slice(0, 8);
           const firstOdd = m.odds[0] || {};
