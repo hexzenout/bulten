@@ -7498,31 +7498,31 @@
       const b = String(r.bookmaker || "diğer").toLowerCase();
       byBook[b] = (byBook[b] || 0) + 1;
     });
-    const activeBooks = Object.entries(byBook).sort((a, b) => b[1] - a[1]);
-    return `<section class="v565-source-configuration v640-source-configuration" aria-label="Kaynak Yapılandırması">
-      <div class="v640-user-final sources ready" style="padding:18px;border-radius:16px;background:rgba(19,24,36,.92);border:1px solid rgba(255,255,255,.08);">
-        <div class="v640-user-head" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+    const updatedRaw = state.snapshot?.generatedAt || state.snapshot?.updatedAt || state.lastLoadedAt;
+    const updatedTxt = updatedRaw ? formatSourceUpdatedAt(updatedRaw) : "Az önce";
+
+    return `<section class="v565-source-configuration" aria-label="Büro ve Veri Durumu">
+      <div style="padding:20px;border-radius:16px;background:rgba(19,24,36,.92);border:1px solid rgba(255,255,255,.08);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
           <div>
-            <span style="font-size:11px;letter-spacing:.08em;color:#38bdf8;font-weight:700;">KAYNAKLAR & VERİ MOTORU</span>
-            <h3 style="margin:4px 0;font-size:18px;color:#f8fafc;">Canlı Veri Kaynakları Aktif (${snapRecs.length.toLocaleString("tr-TR")} Kayıt)</h3>
-            <p style="margin:0;font-size:13px;color:#94a3b8;">Motor hafif modda çalışır; tüm büro dağılımı anlık önbellekten sıfır gecikmeyle gösterilir.</p>
+            <h3 style="margin:0 0 4px;font-size:18px;color:#f8fafc;">Büro & Veri Durumu</h3>
+            <p style="margin:0;font-size:13px;color:#94a3b8;">Toplam ${snapRecs.length.toLocaleString("tr-TR")} aktif oran · Son güncelleme: ${escapeHtml(String(updatedTxt))}</p>
           </div>
-          <span style="padding:6px 12px;border-radius:999px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35);color:#34d399;font-size:12px;font-weight:700;">● Anlık Senkron</span>
+          <span style="padding:6px 12px;border-radius:999px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35);color:#34d399;font-size:12px;font-weight:700;">● Sistem Aktif</span>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px;">
-          ${activeBooks.map(([k, cnt]) => `<div style="padding:12px 14px;border-radius:12px;background:#111622;border:1px solid rgba(255,255,255,.07);display:flex;justify-content:space-between;align-items:center;">
-            <strong style="color:#e2e8f0;text-transform:uppercase;font-size:12px;">${escapeHtml(k)}</strong>
-            <span style="color:#38bdf8;font-weight:700;font-size:13px;">${cnt.toLocaleString("tr-TR")} oran</span>
-          </div>`).join("") || `<div style="color:#94a3b8;font-size:13px;">Snapshot kayıtları yüklendi (${srcList.length} tanımlı kaynak).</div>`}
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
-          ${srcList.map(src => `<div style="padding:12px 14px;border-radius:12px;background:#0d121d;border:1px solid rgba(255,255,255,.06);display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div>
-              <strong style="display:block;color:#f1f5f9;font-size:13px;">${escapeHtml(src.name || src.id || "Kaynak")}</strong>
-              <small style="color:#64748b;font-size:11px;">${escapeHtml(src.type || src.group || "bookmaker")}</small>
-            </div>
-            <span style="padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:${src.enabled === false ? "rgba(148,163,184,.12)" : "rgba(16,185,129,.14)"};color:${src.enabled === false ? "#94a3b8" : "#34d399"};">${src.enabled === false ? "Pasif" : "Aktif"}</span>
-          </div>`).join("")}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+          ${srcList.map(src => {
+            const sid = String(src.id || "").toLowerCase();
+            const count = byBook[sid] || 0;
+            const isActive = count > 0 || src.enabled !== false;
+            return `<div style="padding:14px 16px;border-radius:12px;background:#111622;border:1px solid rgba(255,255,255,.07);display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <div>
+                <strong style="display:block;color:#f1f5f9;font-size:14px;">${escapeHtml(src.name || src.id || "Büro")}</strong>
+                <span style="color:#38bdf8;font-size:12px;font-weight:600;">${count > 0 ? count.toLocaleString("tr-TR") + " oran yayında" : "Beklemede"}</span>
+              </div>
+              <span style="padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;background:${count > 0 ? "rgba(16,185,129,.14)" : "rgba(148,163,184,.12)"};color:${count > 0 ? "#34d399" : "#94a3b8"};">${count > 0 ? "Aktif" : (isActive ? "Hazır" : "Pasif")}</span>
+            </div>`;
+          }).join("")}
         </div>
       </div>
     </section>`;
