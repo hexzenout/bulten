@@ -43,7 +43,7 @@
   ];
 
   const uiState = {
-    subTab: "directory", // "directory" | "feed" | "reporters" | "nba"
+    subTab: "feed", // "feed" | "nba"
     sport: "all",
     region: "Tümü",
     lang: "all",        // "all" | "tr" | "global"
@@ -518,62 +518,29 @@
   }
 
   function renderHubHtml(oddsMatches = []) {
-    if (!directoryData && !feedData) {
-      return `<div class="si-empty-box"><i class="fa-solid fa-spinner fa-spin"></i> Global & Türk spor istihbarat merkezi yükleniyor...</div>`;
+    if (!feedData && !directoryData) {
+      return `<div class="si-empty-box"><i class="fa-solid fa-spinner fa-spin"></i> Canlı sakatlık ve kadro haberleri yükleniyor...</div>`;
     }
 
-    const dirStats = directoryData?.stats || {};
-    const totalLeagues = dirStats.totalLeagues || 217;
-    const totalReps = dirStats.totalReporters || 149;
+    if (uiState.subTab !== "nba") uiState.subTab = "feed";
     const totalItems = feedData?.totalItems || 0;
-    const activeFeeds = feedData?.activeFeedsCount || 0;
     const nbaCount = (feedData?.nbaInjuries || []).filter(inj => !inj.role || inj.role === "star" || inj.role === "rotation").length;
-    const injAlertsCount = (feedData?.countsByCategory?.injury || 0) + (feedData?.countsByCategory?.suspension || 0);
-    const activeMatchCounts = countActiveMatchesByEntry(oddsMatches);
 
-    let bodyHtml = "";
-    if (uiState.subTab === "directory") bodyHtml = renderDirectoryView(activeMatchCounts);
-    else if (uiState.subTab === "feed") bodyHtml = renderFeedView();
-    else if (uiState.subTab === "reporters") bodyHtml = renderReportersView();
-    else if (uiState.subTab === "nba") bodyHtml = renderNbaInjuriesView();
+    let bodyHtml = uiState.subTab === "nba" ? renderNbaInjuriesView() : renderFeedView();
 
     return `
-      <section class="si-v1309-hub" data-si-hub="1" aria-label="Global ve Türk Spor İstihbarat Merkezi">
-        <div class="si-v1309-hero">
-          <div class="si-v1309-hero-title">
-            <span class="si-v1309-kicker"><i class="fa-solid fa-earth-europe"></i> GLOBAL & TÜRK SPOR İSTİHBARAT MERKEZİ</span>
-            <h2>Tüm Ligler İçin Resmi Kaynaklar, Güvenilir Muhabirler & Canlı Sakatlık Akışı</h2>
-            <p>Futbol (153 lig), Basketbol (32 lig), Tenis (10 tur) ve Voleybol (22 lig) genelinde ülke ülke taranmış resmi federasyonlar, sakatlık/ilk 11 merkezleri, yerel araştırmacılar ve canlı haber akışı tek ekranda.</p>
-          </div>
-          <div class="si-v1309-hero-actions">
-            <span class="si-v1309-live-pill"><span class="si-v1309-live-dot"></span> ${activeFeeds} Canlı Kaynak Aktif${uiState.lastUpdated ? " · " + esc(fmtTimeAgo(uiState.lastUpdated)) : ""}</span>
-            <button type="button" class="si-v1309-refresh-btn" data-si-refresh="1">
-              <i class="fa-solid ${uiState.loading ? "fa-spinner fa-spin" : "fa-rotate"}"></i> Canlı Tara
+      <section class="si-v1309-hub" data-si-hub="1" aria-label="Canlı Sakatlık ve Haber Akışı">
+        <div class="si-v1309-subtabs" role="tablist" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="si-v1309-subtab ${uiState.subTab === "feed" ? "active" : ""}" data-si-subtab="feed">
+              <i class="fa-solid fa-bolt"></i> Canlı Haber & Sakatlık Akışı <span class="cnt">${totalItems}</span>
+            </button>
+            <button type="button" class="si-v1309-subtab ${uiState.subTab === "nba" ? "active" : ""}" data-si-subtab="nba">
+              <i class="fa-solid fa-kit-medical"></i> Canlı NBA Sakatlık Raporu <span class="cnt">${nbaCount}</span>
             </button>
           </div>
-        </div>
-
-        <div class="si-v1309-kpis">
-          <div class="si-v1309-kpi accent"><span>Kapsanan Lig & Tur</span><b>${totalLeagues}</b><small>Futbol ${dirStats.leaguesBySport?.football || 153} · Basket ${dirStats.leaguesBySport?.basketball || 32} · Tenis/Vol ${(dirStats.leaguesBySport?.tennis || 10) + (dirStats.leaguesBySport?.volleyball || 22)}</small></div>
-          <div class="si-v1309-kpi gold"><span>Doğrulanmış Muhabir</span><b>${totalReps}</b><small>Ülke bazlı Tier-1 & Türk araştırmacılar</small></div>
-          <div class="si-v1309-kpi warn"><span>Sakat / Cezalı Uyarısı</span><b>${injAlertsCount}</b><small>Canlı + ${nbaCount} resmi NBA sakatlık kaydı</small></div>
-          <div class="si-v1309-kpi good"><span>Resmi & Analiz Kaynağı</span><b>${(dirStats.totalOfficialSources || 106) + (dirStats.totalInjuryTrackers || 99) + (dirStats.totalMediaOutlets || 146)}</b><small>Federasyon, sakatlık tablosu & medya</small></div>
-        </div>
-
-        ${uiState.subTab === "directory" ? renderTicker() : ""}
-
-        <div class="si-v1309-subtabs" role="tablist">
-          <button type="button" class="si-v1309-subtab ${uiState.subTab === "directory" ? "active" : ""}" data-si-subtab="directory">
-            <i class="fa-solid fa-globe"></i> Ülke & Lig Rehberi <span class="cnt">${totalLeagues}</span>
-          </button>
-          <button type="button" class="si-v1309-subtab ${uiState.subTab === "feed" ? "active" : ""}" data-si-subtab="feed">
-            <i class="fa-solid fa-bolt"></i> Canlı Haber & Sakatlık Akışı <span class="cnt">${totalItems}</span>
-          </button>
-          <button type="button" class="si-v1309-subtab ${uiState.subTab === "reporters" ? "active" : ""}" data-si-subtab="reporters">
-            <i class="fa-solid fa-user-tie"></i> Güvenilir Muhabirler & X <span class="cnt">${totalReps}</span>
-          </button>
-          <button type="button" class="si-v1309-subtab ${uiState.subTab === "nba" ? "active" : ""}" data-si-subtab="nba">
-            <i class="fa-solid fa-kit-medical"></i> Canlı NBA Sakatlık Raporu <span class="cnt">${nbaCount}</span>
+          <button type="button" class="si-v1309-refresh-btn" data-si-refresh="1">
+            <i class="fa-solid ${uiState.loading ? "fa-spinner fa-spin" : "fa-rotate"}"></i> Canlı Tara
           </button>
         </div>
 
