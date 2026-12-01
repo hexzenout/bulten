@@ -7533,6 +7533,58 @@
           "dataMode": "catalog_static"
         }
       ]
+    },
+    {
+      "id": "streak_goals",
+      "title": "Art Arda Gol / Seri Gol",
+      "subtitle": "Evet / Hayır sonucuyla art arda gol serisi marketleri",
+      "markets": [
+        {
+          "id": "football.streak.home_2plus",
+          "label": "Ev Sahibi Art Arda 2 Gol Atar",
+          "group": "Gol"
+        },
+        {
+          "id": "football.streak.home_3plus",
+          "label": "Ev Sahibi Art Arda 3 Gol Atar",
+          "group": "Gol"
+        },
+        {
+          "id": "football.streak.home_4plus",
+          "label": "Ev Sahibi Art Arda 4 Gol Atar",
+          "group": "Gol"
+        },
+        {
+          "id": "football.streak.away_2plus",
+          "label": "Deplasman Art Arda 2 Gol Atar",
+          "group": "Gol"
+        },
+        {
+          "id": "football.streak.away_3plus",
+          "label": "Deplasman Art Arda 3 Gol Atar",
+          "group": "Gol"
+        },
+        {
+          "id": "football.streak.away_4plus",
+          "label": "Deplasman Art Arda 4 Gol Atar",
+          "group": "Gol"
+        },
+        {
+          "id": "football.streak.any_2plus",
+          "label": "Herhangi Bir Takım Art Arda 2 Gol Atar",
+          "group": "Gol"
+        },
+        {
+          "id": "football.streak.any_3plus",
+          "label": "Herhangi Bir Takım Art Arda 3 Gol Atar",
+          "group": "Gol"
+        },
+        {
+          "id": "football.streak.any_4plus",
+          "label": "Herhangi Bir Takım Art Arda 4 Gol Atar",
+          "group": "Gol"
+        }
+      ]
     }
   ],
   "basketballCategories": [

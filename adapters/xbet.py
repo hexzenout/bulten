@@ -37,6 +37,29 @@ XBET_MIRRORS = [
 ]
 
 
+
+def _parse_streak_goal_event(ev: dict) -> tuple[str, str, str] | None:
+    raw_txt = " ".join(str(ev.get(k) or "") for k in ("name", "marketName", "groupName", "desc", "title")).lower()
+    if not any(k in raw_txt for k in ("consecutive", "streak", "art arda", "pes peşe", "pes pese", "seri halinde", "seri gol")):
+        return None
+    n_val = 2
+    for n in (4, 3, 2):
+        if f" {n} " in f" {raw_txt} " or f"art arda {n}" in raw_txt or f"{n} veya daha fazla" in raw_txt:
+            n_val = n
+            break
+    if any(k in raw_txt for k in ("takım 1", "takim 1", "ev sahibi", "team 1", "home")):
+        side = "home"
+        side_tr = "Ev Sahibi"
+    elif any(k in raw_txt for k in ("takım 2", "takim 2", "deplasman", "team 2", "away")):
+        side = "away"
+        side_tr = "Deplasman"
+    else:
+        side = "any"
+        side_tr = "Herhangi Bir Takım"
+    mid = f"football.streak.{side}_{n_val}plus"
+    lbl = f"{side_tr} Art Arda {n_val} Gol Atar"
+    return mid, lbl, str(n_val)
+
 class XBetAdapter(BaseOddsAdapter):
     source_id = "1xbet"
     source_name = "1xBet"
@@ -231,6 +254,10 @@ class XBetAdapter(BaseOddsAdapter):
                 for ev in evs:
                     t = ev.get("type")
                     if t == 1:
+                        streak_info = _parse_streak_goal_event(ev)
+                        if streak_info:
+                            s_mid, s_lbl, s_line = streak_info
+                            self._emit_record(rows, base_meta, s_mid, s_lbl, s_line, str(ev.get("name") or ev.get("outcome") or "Evet/Hayır"), ev)
                         self._emit_record(rows, base_meta, "football.result.full_time_1x2", "Maç Sonucu", None, "1", ev.get("cf"))
                     elif t == 2:
                         self._emit_record(rows, base_meta, "football.result.full_time_1x2", "Maç Sonucu", None, "X", ev.get("cf"))

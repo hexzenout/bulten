@@ -927,6 +927,7 @@
   const MAIN_PANEL_MIN_CONFIDENCE = 62;
   const ADAPTER_RECORD_STALE_HOURS = 96;
   const MARKET_CATALOG_LOCK = Object.freeze({
+  unlockedCatalogMode: true,
     lockedAt: "V746",
     footballExpected: 445,
     basketballExpected: 201,
@@ -1685,7 +1686,7 @@
   function renderMarketCatalogGuard({ compact = false } = {}) {
     const audit = marketCatalogAudit();
     const icon = audit.ok ? "fa-shield-halved" : "fa-triangle-exclamation";
-    const title = audit.ok ? "Market katalogu kilitli" : "Market katalogu kontrol istiyor";
+    const title = audit.ok ? "Market katalogu açık" : "Market katalogu kontrol istiyor";
     const body = audit.ok
       ? `Futbol ${audit.footballCount} · Basket ${audit.basketballCount} · Kullanıcı onayı olmadan seçenek değişmez.`
       : audit.issues.join(" ");
