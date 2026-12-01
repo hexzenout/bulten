@@ -156,7 +156,7 @@ function parseLockupViewModel(lvm) {
   const idMatch = raw.match(/"(?:contentId|videoId|addedVideoId|animationActivationTargetId)":"([A-Za-z0-9_-]{11})"/);
   const videoId = lvm.contentId || (idMatch ? idMatch[1] : "");
   if (!videoId || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
-  const isLive = raw.includes("THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE") || raw.includes('"imageName":"LIVE"');
+  const isLive = raw.includes("THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE") || raw.includes("BADGE_STYLE_TYPE_LIVE_NOW") || raw.includes('"imageName":"LIVE"') || /"text":"(?:LIVE|CANLI)"/i.test(raw) || /\b(?:watching|izliyor)\b/i.test(raw);
   if (!isLive) return null;
   const titleObj = lvm?.metadata?.lockupMetadataViewModel?.title;
   const accMatch = raw.match(/"accessibilityText":"([^"]{10,180})"/);
@@ -205,7 +205,13 @@ function collectLiveVideos(node, meta, out, seen, strictChannelMatch = false) {
   if (vr && isLiveRenderer(vr) && !seen.has(vr.videoId)) {
     const browseId = getBrowseId(vr);
     if (strictChannelMatch) {
-      const matchedCh = CHANNEL_BY_ID.get(browseId);
+      const vrRawLow = JSON.stringify(vr).toLowerCase();
+      const chTxtLow = String(vr?.ownerText?.runs?.[0]?.text || vr?.longBylineText?.runs?.[0]?.text || "").toLowerCase();
+      const matchedCh = CHANNEL_BY_ID.get(browseId) || CHANNELS.find(c =>
+        vrRawLow.includes(c.channelId.toLowerCase()) ||
+        (c.handle && vrRawLow.includes(c.handle.toLowerCase())) ||
+        chTxtLow === c.name.toLowerCase()
+      );
       if (matchedCh) {
         seen.add(vr.videoId);
         out.push(makeStreamEntry(vr.videoId, getTitleText(vr), matchedCh, matchedCh.name));
@@ -227,7 +233,10 @@ function collectLiveVideos(node, meta, out, seen, strictChannelMatch = false) {
 async function scanChannelDirect(ch) {
   const out = [];
   const seen = new Set();
-  const liveHtml = await fetchText(`https://www.youtube.com/channel/${ch.channelId}/live`, 4000);
+  const [liveHtml, streamsHtml] = await Promise.all([
+    fetchText(`https://www.youtube.com/channel/${ch.channelId}/live`, 4000),
+    fetchText(`https://www.youtube.com/channel/${ch.channelId}/streams`, 4500)
+  ]);
   if (liveHtml) {
     const pr = extractBalancedJson(liveHtml, "var ytInitialPlayerResponse = ");
     const ps = pr?.playabilityStatus || {};
@@ -236,6 +245,10 @@ async function scanChannelDirect(ch) {
       seen.add(vd.videoId);
       out.push(makeStreamEntry(vd.videoId, vd.title || ch.name, ch, ch.name));
     }
+  }
+  if (streamsHtml) {
+    const sData = extractBalancedJson(streamsHtml, ["var ytInitialData = ", 'window["ytInitialData"] = ', "ytInitialData = "]);
+    if (sData) collectLiveVideos(sData, ch, out, seen, false);
   }
   return out;
 }
