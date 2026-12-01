@@ -5857,7 +5857,14 @@
           const calc = computeSmartStake(edge, r.current);
           const engine = r.sport === "basketball" ? "basketball" : "football";
           const engineLabel = engine === "basketball" ? "Basketbol" : "Futbol";
-          const pick = `${r.marketLabel || "Pazar"}: ${r.outcome}${r.line != null ? " (" + r.line + ")" : ""}`;
+          const outcomeText = `${r.outcome}${r.line != null ? " (" + r.line + ")" : ""}`;
+          const pick = `${r.marketLabel || "Pazar"}: ${outcomeText}`;
+          const outLow = String(r.outcome || "").toLowerCase();
+          const pickBadgeStyle = outLow.includes("alt") || outLow.includes("under")
+            ? "display:inline-block;padding:1px 7px;border-radius:5px;background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.55);color:#7dd3fc;font-weight:800;"
+            : outLow.includes("üst") || outLow.includes("ust") || outLow.includes("over") || outLow === "var"
+            ? "display:inline-block;padding:1px 7px;border-radius:5px;background:rgba(16,185,129,.18);border:1px solid rgba(16,185,129,.55);color:#6ee7b7;font-weight:800;"
+            : "display:inline-block;padding:1px 7px;border-radius:5px;background:rgba(250,204,21,.18);border:1px solid rgba(250,204,21,.55);color:#fde047;font-weight:800;";
           const timeLine = formatTrKickoffLine(r.kickoff, r.sport, r.isLive, r.score, r.minute);
           return `<article class="v546-hot-card sport">
             <div class="v546-hot-top">
@@ -5866,7 +5873,7 @@
             </div>
             <b>${escapeHtml(r.match)}</b>
             <div class="v546-hot-meta">
-              <span>Seçim: <b>${escapeHtml(pick)}</b></span>
+              <span>Seçim: <span style="color:#cbd5e1;">${escapeHtml(r.marketLabel || "Pazar")}:</span> <span style="${pickBadgeStyle}">${escapeHtml(outcomeText)}</span></span>
               <span>Oran: <b>${money(r.current)}</b>${r.referenceOdd ? ` (Keskin Ref ${money(r.referenceOdd)})` : ""}</span>
             </div>
             <div class="v546-tr-explain">
