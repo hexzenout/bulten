@@ -6325,12 +6325,20 @@
             <i class="fa-solid fa-thumbtack"></i>
           </button>
         </div>
-        ${open ? `<div class="v537-market-list">
-          ${markets.length ? markets.map(m => `<button type="button" class="v537-market-item omega-market-card" data-market-pick="${escapeAttr(m.id)}" data-category-pick="${escapeAttr(cat.id)}">
-            <b class="omega-market-card-title">${escapeHtml(m.name)}</b>
-            <small class="omega-market-card-desc">${escapeHtml(cat.name)}</small>
-          </button>`).join("") : `<div class="v537-market-empty">Bu başlıkta aramaya uygun market yok.</div>`}
-        </div>` : ""}
+        ${open ? (() => {
+          const pool = (typeof state === "object" && Array.isArray(state.records)) ? state.records : (Array.isArray(window.omega_OddsRecords) ? window.omega_OddsRecords : []);
+          const countFor = id => pool.filter(r => (r.matchedMarketId || r.marketId || r.market) === id).length;
+          return `<div class="v537-market-list">
+            ${markets.length ? markets.map(m => {
+              const cnt = countFor(m.id);
+              const badge = cnt > 0 ? ` <span class="v546-mkt-live-badge" style="display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(16,185,129,.18);border:1px solid rgba(16,185,129,.45);color:#6ee7b7;font-size:11px;font-weight:700;">canlı: ${cnt}</span>` : "";
+              return `<button type="button" class="v537-market-item omega-market-card" data-market-pick="${escapeAttr(m.id)}" data-category-pick="${escapeAttr(cat.id)}">
+                <b class="omega-market-card-title">${escapeHtml(m.name)}${badge}</b>
+                <small class="omega-market-card-desc">${escapeHtml(cat.name)}</small>
+              </button>`;
+            }).join("") : `<div class="v537-market-empty">Bu başlıkta aramaya uygun market yok.</div>`}
+          </div>`;
+        })() : ""}
       </section>`;
     }).join("")}</div>`;
   }
