@@ -103,8 +103,43 @@ def _extract_line(spec: Any, oferta_name: str) -> Optional[float]:
     return None
 
 
+def _resolve_stat_market_hint(mk: str, sport: str):
+    if sport != "football":
+        return None
+    if any(k in mk for k in ("corner", "korner")):
+        if any(p in mk for p in ("1st half", "first half", "ilk yarı", "1. yarı")):
+            return "football.corners.ilk_yari_korner_alt_ust", "İlk Yarı Korner Alt / Üst"
+        if any(h in mk for h in ("home", "ev sahibi", "team 1")):
+            return "football.corners.ev_sahibi_korner_alt_ust", "Ev Sahibi Korner Alt / Üst"
+        if any(a in mk for a in ("away", "deplasman", "team 2")):
+            return "football.corners.deplasman_korner_alt_ust", "Deplasman Korner Alt / Üst"
+        return "football.corners.toplam_korner_alt_ust", "Toplam Korner Alt / Üst"
+    if any(k in mk for k in ("card", "kart", "booking")):
+        if any(r in mk for r in ("red card", "kırmızı kart")):
+            return "football.cards.kirmizi_kart_olur_olmaz", "Kırmızı Kart Olur / Olmaz"
+        if any(h in mk for h in ("home", "ev sahibi", "team 1")):
+            return "football.cards.ev_sahibi_kart_alt_ust", "Ev Sahibi Kart Alt / Üst"
+        if any(a in mk for a in ("away", "deplasman", "team 2")):
+            return "football.cards.deplasman_kart_alt_ust", "Deplasman Kart Alt / Üst"
+        return "football.cards.toplam_kart_alt_ust", "Toplam Kart Alt / Üst"
+    if any(k in mk for k in ("shot on target", "shots on target", "kaleyi bulan şut", "isabetli şut")):
+        return "football.stats.toplam_isabetli_sut_alt_ust", "Toplam İsabetli Şut Alt / Üst"
+    if any(k in mk for k in ("total shots", "shots", "şut")):
+        return "football.stats.toplam_sut_alt_ust", "Toplam Şut Alt / Üst"
+    if any(k in mk for k in ("foul", "faul")):
+        return "football.stats.toplam_faul_alt_ust", "Toplam Faul Alt / Üst"
+    if any(k in mk for k in ("offside", "ofsayt")):
+        return "football.stats.toplam_ofsayt_alt_ust", "Toplam Ofsayt Alt / Üst"
+    if any(k in mk for k in ("throw", "taç")):
+        return "football.stats.toplam_tac_alt_ust", "Toplam Taç Alt / Üst"
+    return None
+
+
 def _map_metawin_market(mod_name: str, sport: str) -> Tuple[str, str]:
     mk = mod_name.lower()
+    stat_hit = _resolve_stat_market_hint(mk, sport)
+    if stat_hit:
+        return stat_hit
     if any(k in mk for k in ("1x2", "winner", "moneyline", "match result")):
         if sport == "football" and "1x2" in mk:
             return "match_winner", "Maç Sonucu"

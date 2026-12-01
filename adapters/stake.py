@@ -249,8 +249,9 @@ class StakeAdapter(BaseOddsAdapter):
                     for tmpl in grp.get("templates") or []:
                         for mk in tmpl.get("markets") or []:
                             mk_name = str(mk.get("name") or tmpl.get("name") or "").lower()
-                            market_id = "match_winner"
-                            market_name = "Maç Sonucu" if sport == "football" else "Maç Kazananı"
+                            stat_hit = _resolve_stat_market_hint(mk_name, sport)
+                            market_id = stat_hit[0] if stat_hit else "match_winner"
+                            market_name = stat_hit[1] if stat_hit else ("Maç Sonucu" if sport == "football" else "Maç Kazananı")
                             if any(k in mk_name for k in ("toplam", "total", "alt", "üst", "over", "under")):
                                 market_id = "total_points_over_under" if sport == "basketball" else "total_goals_over_under"
                                 market_name = "Toplam Sayı Alt/Üst" if sport == "basketball" else "Toplam Gol Alt/Üst"
