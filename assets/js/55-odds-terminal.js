@@ -174,6 +174,17 @@
     }
     if (tone === "ok" && msg) {
       walletMsgClearTimer = setTimeout(() => {
+  try {
+    const rawSaved = localStorage.getItem("v546_odds_terminal_state");
+    if (rawSaved) {
+      const parsed = JSON.parse(rawSaved);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        localStorage.removeItem("v546_odds_terminal_state");
+      }
+    }
+  } catch (e) {
+    try { localStorage.removeItem("v546_odds_terminal_state"); } catch (_) {}
+  }
         if (state.wallet.statusTone === "ok") {
           state.wallet.statusMsg = "";
           const oddsBlock = document.getElementById("omega-odds-block");
