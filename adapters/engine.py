@@ -274,7 +274,7 @@ class MultiSourceDataEngine:
             try:
                 prev = json.loads(SNAPSHOT_PATH.read_text(encoding="utf-8"))
                 prev_rows = prev.get("records") or []
-                for sid in ("stake", "gamdom", "1xbet", "iddaa"):
+                for sid in ("stake", "gamdom", "1xbet", "iddaa", "polymarket"):
                     if not by_source.get(sid):
                         kept = [
                             r for r in prev_rows
