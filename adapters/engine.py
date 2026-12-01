@@ -257,16 +257,25 @@ class MultiSourceDataEngine:
         by_source: Dict[str, List[Dict[str, Any]]] = {}
         counts: Dict[str, int] = {}
 
-        with ThreadPoolExecutor(max_workers=len(self.adapters)) as pool:
-            futs = {pool.submit(ad.fetch_records): ad.source_id for ad in self.adapters}
-            for fut in as_completed(futs):
+        pool = ThreadPoolExecutor(max_workers=len(self.adapters))
+        futs = {pool.submit(ad.fetch_records): ad.source_id for ad in self.adapters}
+        try:
+            for fut in as_completed(futs, timeout=25):
                 sid = futs[fut]
                 try:
-                    rows = fut.result() or []
+                    rows = fut.result(timeout=1) or []
                 except Exception:
                     rows = []
                 by_source[sid] = rows
                 counts[sid] = len(rows)
+        except Exception:
+            pass
+        for fut, sid in futs.items():
+            if sid not in by_source:
+                fut.cancel()
+                by_source[sid] = []
+                counts[sid] = 0
+        pool.shutdown(wait=False, cancel_futures=True)
 
         # Fallback: if a live bookmaker temporarily returned 0 due to rate-limit, preserve non-expired rows from existing snapshot
         if SNAPSHOT_PATH.exists():
