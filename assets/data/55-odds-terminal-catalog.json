@@ -7366,8 +7366,8 @@
       "markets": [
         {
           "id": "football.streak.home_2plus",
-          "name": "Ev Sahibi Art Arda 2 Gol Atar",
-          "label": "Ev Sahibi Art Arda 2 Gol Atar",
+          "name": "Ev Sahibi Art Arda 2 Gol Atar / Atmaz",
+          "label": "Ev Sahibi Art Arda 2 Gol Atar / Atmaz",
           "desc": "",
           "tags": [
             "art arda gol",
@@ -7382,8 +7382,8 @@
         },
         {
           "id": "football.streak.home_3plus",
-          "name": "Ev Sahibi Art Arda 3 Gol Atar",
-          "label": "Ev Sahibi Art Arda 3 Gol Atar",
+          "name": "Ev Sahibi Art Arda 3 Gol Atar / Atmaz",
+          "label": "Ev Sahibi Art Arda 3 Gol Atar / Atmaz",
           "desc": "",
           "tags": [
             "art arda gol",
@@ -7398,8 +7398,8 @@
         },
         {
           "id": "football.streak.home_4plus",
-          "name": "Ev Sahibi Art Arda 4 Gol Atar",
-          "label": "Ev Sahibi Art Arda 4 Gol Atar",
+          "name": "Ev Sahibi Art Arda 4 Gol Atar / Atmaz",
+          "label": "Ev Sahibi Art Arda 4 Gol Atar / Atmaz",
           "desc": "",
           "tags": [
             "art arda gol",
@@ -7414,8 +7414,8 @@
         },
         {
           "id": "football.streak.away_2plus",
-          "name": "Deplasman Art Arda 2 Gol Atar",
-          "label": "Deplasman Art Arda 2 Gol Atar",
+          "name": "Deplasman Art Arda 2 Gol Atar / Atmaz",
+          "label": "Deplasman Art Arda 2 Gol Atar / Atmaz",
           "desc": "",
           "tags": [
             "art arda gol",
@@ -7430,8 +7430,8 @@
         },
         {
           "id": "football.streak.away_3plus",
-          "name": "Deplasman Art Arda 3 Gol Atar",
-          "label": "Deplasman Art Arda 3 Gol Atar",
+          "name": "Deplasman Art Arda 3 Gol Atar / Atmaz",
+          "label": "Deplasman Art Arda 3 Gol Atar / Atmaz",
           "desc": "",
           "tags": [
             "art arda gol",
@@ -7446,8 +7446,8 @@
         },
         {
           "id": "football.streak.away_4plus",
-          "name": "Deplasman Art Arda 4 Gol Atar",
-          "label": "Deplasman Art Arda 4 Gol Atar",
+          "name": "Deplasman Art Arda 4 Gol Atar / Atmaz",
+          "label": "Deplasman Art Arda 4 Gol Atar / Atmaz",
           "desc": "",
           "tags": [
             "art arda gol",
@@ -7462,8 +7462,8 @@
         },
         {
           "id": "football.streak.any_2plus",
-          "name": "Herhangi Bir Takım Art Arda 2 Gol Atar",
-          "label": "Herhangi Bir Takım Art Arda 2 Gol Atar",
+          "name": "Herhangi Bir Takım Art Arda 2 Gol Atar / Atmaz",
+          "label": "Herhangi Bir Takım Art Arda 2 Gol Atar / Atmaz",
           "desc": "",
           "tags": [
             "art arda gol",
@@ -7478,8 +7478,8 @@
         },
         {
           "id": "football.streak.any_3plus",
-          "name": "Herhangi Bir Takım Art Arda 3 Gol Atar",
-          "label": "Herhangi Bir Takım Art Arda 3 Gol Atar",
+          "name": "Herhangi Bir Takım Art Arda 3 Gol Atar / Atmaz",
+          "label": "Herhangi Bir Takım Art Arda 3 Gol Atar / Atmaz",
           "desc": "",
           "tags": [
             "art arda gol",
@@ -7494,8 +7494,8 @@
         },
         {
           "id": "football.streak.any_4plus",
-          "name": "Herhangi Bir Takım Art Arda 4 Gol Atar",
-          "label": "Herhangi Bir Takım Art Arda 4 Gol Atar",
+          "name": "Herhangi Bir Takım Art Arda 4 Gol Atar / Atmaz",
+          "label": "Herhangi Bir Takım Art Arda 4 Gol Atar / Atmaz",
           "desc": "",
           "tags": [
             "art arda gol",
@@ -7541,47 +7541,47 @@
       "markets": [
         {
           "id": "football.streak.home_2plus",
-          "label": "Ev Sahibi Art Arda 2 Gol Atar",
+          "label": "Ev Sahibi Art Arda 2 Gol Atar / Atmaz",
           "group": "Gol"
         },
         {
           "id": "football.streak.home_3plus",
-          "label": "Ev Sahibi Art Arda 3 Gol Atar",
+          "label": "Ev Sahibi Art Arda 3 Gol Atar / Atmaz",
           "group": "Gol"
         },
         {
           "id": "football.streak.home_4plus",
-          "label": "Ev Sahibi Art Arda 4 Gol Atar",
+          "label": "Ev Sahibi Art Arda 4 Gol Atar / Atmaz",
           "group": "Gol"
         },
         {
           "id": "football.streak.away_2plus",
-          "label": "Deplasman Art Arda 2 Gol Atar",
+          "label": "Deplasman Art Arda 2 Gol Atar / Atmaz",
           "group": "Gol"
         },
         {
           "id": "football.streak.away_3plus",
-          "label": "Deplasman Art Arda 3 Gol Atar",
+          "label": "Deplasman Art Arda 3 Gol Atar / Atmaz",
           "group": "Gol"
         },
         {
           "id": "football.streak.away_4plus",
-          "label": "Deplasman Art Arda 4 Gol Atar",
+          "label": "Deplasman Art Arda 4 Gol Atar / Atmaz",
           "group": "Gol"
         },
         {
           "id": "football.streak.any_2plus",
-          "label": "Herhangi Bir Takım Art Arda 2 Gol Atar",
+          "label": "Herhangi Bir Takım Art Arda 2 Gol Atar / Atmaz",
           "group": "Gol"
         },
         {
           "id": "football.streak.any_3plus",
-          "label": "Herhangi Bir Takım Art Arda 3 Gol Atar",
+          "label": "Herhangi Bir Takım Art Arda 3 Gol Atar / Atmaz",
           "group": "Gol"
         },
         {
           "id": "football.streak.any_4plus",
-          "label": "Herhangi Bir Takım Art Arda 4 Gol Atar",
+          "label": "Herhangi Bir Takım Art Arda 4 Gol Atar / Atmaz",
           "group": "Gol"
         }
       ]
