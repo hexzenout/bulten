@@ -1,0 +1,20 @@
+{
+  "assets/js/55-odds-terminal.js": [
+    {
+      "line": 1055,
+      "code": "? [\"football.result\", \"football.goals\", \"football.handicap\", \"football.corners\", \"football.team_goals\"]"
+    },
+    {
+      "line": 1870,
+      "code": "if (sport === \"football\" && norm.includes(\"ilk yari\") && norm.includes(\"ev sahibi\") && norm.includes(\"faul\") && norm.includes(\"alt ust\")) return \"football.stats"
+    },
+    {
+      "line": 6684,
+      "code": "const statOdds = m.odds.filter(o => o.statAlert || Number(o.evPct || 0) >= 3 || Number(o.lineGap || 0) >= 1.5);"
+    },
+    {
+      "line": 6693,
+      "code": "const snapIntelText = !liveIntel ? (m.odds.find(o => o.intelAlert)?.intelAlert || \"\") : \"\";"
+    }
+  ]
+}
