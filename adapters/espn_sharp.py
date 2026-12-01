@@ -144,8 +144,10 @@ class EspnReferenceAdapter(BaseOddsAdapter):
                 if ou is not None:
                     try:
                         ou_val = float(ou)
-                        o_odd = _american_to_decimal(odds_obj.get("overOdds")) or 1.91
-                        u_odd = _american_to_decimal(odds_obj.get("underOdds")) or 1.91
+                        o_odd = _american_to_decimal(odds_obj.get("overOdds"))
+                        u_odd = _american_to_decimal(odds_obj.get("underOdds"))
+                        if not o_odd or not u_odd:
+                            continue
                         s_ou = (1.0 / o_odd) + (1.0 / u_odd)
                         raw_mid = (
                             "basket.total_points_ou"

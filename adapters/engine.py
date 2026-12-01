@@ -305,6 +305,7 @@ class MultiSourceDataEngine:
             + by_source.get("pinnacle", [])
         )
 
+        sports_rows = [r for r in sports_rows if " srl" not in f" {str(r.get('match') or '').lower()} "]
         for row in sports_rows:
             fn = str(row.get("fixtureNorm") or "")
             sp = str(row.get("sport") or "football")
