@@ -6326,7 +6326,12 @@
           </button>
         </div>
         ${open ? (() => {
-          const pool = (typeof state === "object" && Array.isArray(state.records)) ? state.records : (Array.isArray(window.omega_OddsRecords) ? window.omega_OddsRecords : []);
+          const pool = [
+            ...(typeof state === "object" && Array.isArray(state.liveSportsOdds) ? state.liveSportsOdds : []),
+            ...(typeof state === "object" && Array.isArray(state.snapshot) ? state.snapshot : []),
+            ...(typeof state === "object" && state.snapshot && Array.isArray(state.snapshot.records) ? state.snapshot.records : []),
+            ...(Array.isArray(window.omega_OddsRecords) ? window.omega_OddsRecords : [])
+          ];
           const countFor = id => pool.filter(r => (r.matchedMarketId || r.marketId || r.market) === id).length;
           return `<div class="v537-market-list">
             ${markets.length ? markets.map(m => {
