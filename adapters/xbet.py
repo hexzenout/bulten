@@ -60,6 +60,16 @@ def _parse_streak_goal_event(ev: dict) -> tuple[str, str, str] | None:
     lbl = f"{side_tr} Art Arda {n_val} Gol Atar"
     return mid, lbl, str(n_val)
 
+
+STREAK_GID_TYPE_MAP = {
+    10037: ("football.streak.home_2plus", "Ev Sahibi Art Arda 2 Gol Atar", "2", {486: "Evet", 487: "Hayır"}),
+    10038: ("football.streak.away_2plus", "Deplasman Art Arda 2 Gol Atar", "2", {488: "Evet", 489: "Hayır"}),
+    10032: ("football.streak.home_3plus", "Ev Sahibi Art Arda 3 Gol Atar", "3", {496: "Evet", 497: "Hayır"}),
+    10033: ("football.streak.away_3plus", "Deplasman Art Arda 3 Gol Atar", "3", {498: "Evet", 499: "Hayır"}),
+    10046: ("football.streak.any_3plus", "Herhangi Bir Takım Art Arda 3 Gol Atar", "3", {508: "Evet", 509: "Hayır"}),
+    10047: ("football.streak.any_4plus", "Herhangi Bir Takım Art Arda 4 Gol Atar", "4", {510: "Evet", 511: "Hayır"}),
+}
+
 class XBetAdapter(BaseOddsAdapter):
     source_id = "1xbet"
     source_name = "1xBet"
@@ -250,6 +260,12 @@ class XBetAdapter(BaseOddsAdapter):
         for eg in ev_data.get("eventGroups") or []:
             gid = eg.get("groupId")
             evs = self._flatten_group_events(eg)
+            if gid in STREAK_GID_TYPE_MAP:
+                s_mid, s_lbl, s_line, t_map = STREAK_GID_TYPE_MAP[gid]
+                for ev in evs:
+                    out_lbl = t_map.get(ev.get("type"))
+                    if out_lbl and ev.get("cf") is not None:
+                        self._emit_record(rows, base_meta, s_mid, s_lbl, s_line, out_lbl, ev.get("cf"))
             if gid == 1:  # 1X2
                 for ev in evs:
                     t = ev.get("type")
