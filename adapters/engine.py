@@ -244,7 +244,7 @@ def _attach_all_bookmaker_coverage(records: List[Dict[str, Any]]) -> List[Dict[s
         if "stake" in present:
             books_map["Stake"] = present["stake"] or "https://stake.com/tr/sports"
         if "gamdom" in present:
-            books_map["Gamdom"] = present["gamdom"] or "https://gamdom.com/sports"
+            books_map["Gamdom"] = present["gamdom"] or "https://gamdom80018.com/sports"
         if "metawin" in present:
             books_map["MetaWin"] = present["metawin"] or "https://metawin.com/sports"
 

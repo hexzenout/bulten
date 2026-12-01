@@ -5853,9 +5853,12 @@
         } else if (/betandyou|melbet/i.test(name)) {
           name = "Betandyou";
           u = "https://betandyou-82417.top/tr";
+        } else if (/gamdom/i.test(name)) {
+          name = "Gamdom";
+          if (!u || /gamdom\.com/i.test(u)) u = "https://gamdom80018.com/sports";
         }
         if (!openNames.includes(name)) openNames.push(name);
-        if (u && (!mergedUrls[name] || /nesine\.com|betandyou\.com/i.test(mergedUrls[name]))) {
+        if (u && (!mergedUrls[name] || /nesine\.com|betandyou\.com|gamdom\.com/i.test(mergedUrls[name]))) {
           mergedUrls[name] = u;
         }
       }
@@ -5868,7 +5871,7 @@
       ["1xBet", findSiteUrl("1xbet", "https://1xbet.com/tr/live")],
       ["Betandyou", findSiteUrl("betandyou", "https://betandyou-82417.top/tr")],
       ["Stake", findSiteUrl("stake", "https://stake.com/sports")],
-      ["Gamdom", findSiteUrl("gamdom", "https://gamdom.com/sports")],
+      ["Gamdom", findSiteUrl("gamdom", "https://gamdom80018.com/sports")],
       ["MetaWin", findSiteUrl("metawin", "https://metawin.com/sports")],
       ["Rainbet", findSiteUrl("rainbet", "https://rainbet.com/sports")],
       ["Shuffle", findSiteUrl("shuffle", "https://shuffle.com/sports")],
