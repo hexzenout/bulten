@@ -32,7 +32,7 @@ function decodeHtmlEntities(str) {
     .replace(/&#x27;/g, "'");
 }
 
-const FAKE_STREAM_RE = /\b(live score(?:board|s)?|match tracker|score updates|press conference|2k2[4567]|nba 2k|simulation)\b/i;
+const FAKE_STREAM_RE = /\b(live score(?:board|s)?|match tracker|score updates|press conference|2k2[4567]|nba 2k|simulation|24\/7|replay|highlights|full game|podcast|talk show|draw ceremony|reaction|watchalong)\b/i;
 
 function makeStreamEntry(videoId, title, meta, channelText) {
   return {
@@ -185,10 +185,7 @@ function collectLiveVideos(node, meta, out, seen, strictChannelMatch = false) {
         const metaText = (parsed.channelText || "").toLowerCase();
         const matchedCh = CHANNEL_BY_ID.get(parsed.browseId) || CHANNELS.find(c =>
           rawLower.includes(c.channelId.toLowerCase()) ||
-          (c.handle && rawLower.includes(c.handle.toLowerCase())) ||
-          metaText === c.name.toLowerCase() ||
-          metaText.startsWith(c.name.toLowerCase() + " ") ||
-          rawLower.includes('"content":"' + c.name.toLowerCase())
+          (c.handle && c.handle.startsWith("@") && rawLower.includes(c.handle.toLowerCase()))
         );
         if (matchedCh) {
           seen.add(parsed.videoId);
@@ -211,8 +208,7 @@ function collectLiveVideos(node, meta, out, seen, strictChannelMatch = false) {
       const chTxtLow = String(vr?.ownerText?.runs?.[0]?.text || vr?.longBylineText?.runs?.[0]?.text || "").toLowerCase();
       const matchedCh = CHANNEL_BY_ID.get(browseId) || CHANNELS.find(c =>
         vrRawLow.includes(c.channelId.toLowerCase()) ||
-        (c.handle && vrRawLow.includes(c.handle.toLowerCase())) ||
-        chTxtLow === c.name.toLowerCase()
+        (c.handle && c.handle.startsWith("@") && vrRawLow.includes(c.handle.toLowerCase()))
       );
       if (matchedCh) {
         seen.add(vr.videoId);
