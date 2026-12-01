@@ -47,10 +47,14 @@ class XBetAdapter(BaseOddsAdapter):
         mapper: Optional[CatalogMarketMapper] = None,
         max_football: int = 18,
         max_basketball: int = 12,
+        max_tennis: int = 10,
+        max_volleyball: int = 10,
     ) -> None:
         super().__init__(mapper=mapper)
         self.max_football = max_football
         self.max_basketball = max_basketball
+        self.max_tennis = max_tennis
+        self.max_volleyball = max_volleyball
         self._api_headers = {
             "X-Svc-Source": "__BETTING_APP__",
             "X-app-n": "__BETTING_APP__",
@@ -556,7 +560,7 @@ class XBetAdapter(BaseOddsAdapter):
         self, base_url: str, gr: int, ref: int, fc: int, game: Dict[str, Any], updated_hm: str
     ) -> List[Dict[str, Any]]:
         gid = game["id"]
-        sport = "basketball" if game["sportId"] == 3 else "football"
+        sport = {1: "football", 3: "basketball", 4: "tennis", 6: "volleyball"}.get(int(game.get("sportId") or 1), "football")
         info_url = (
             f"{base_url}/service-api/main-line-feed/v3/gameInfo"
             f"?country={fc}&fcountry={fc}&gameId={gid}&gr={gr}&lng=tr&ref={ref}"
@@ -600,7 +604,45 @@ class XBetAdapter(BaseOddsAdapter):
         }
         if sport == "basketball":
             return self._parse_basketball_game(base_meta, info_data, ev_data)
+        if sport in ("tennis", "volleyball"):
+            return self._parse_two_way_game(base_meta, ev_data)
         return self._parse_football_game(base_meta, info_data, ev_data)
+
+    def _parse_two_way_game(
+        self,
+        base_meta: Dict[str, Any],
+        ev_data: Dict[str, Any],
+    ) -> List[Dict[str, Any]]:
+        rows: List[Dict[str, Any]] = []
+        sp = base_meta["sport"]
+        win_mid = f"{sp}.match_winner"
+        tot_mid = "tennis.total_sets_ou" if sp == "tennis" else "volleyball.total_points_ou"
+        tot_lbl = "Toplam Set Alt / Üst" if sp == "tennis" else "Toplam Sayı Alt / Üst"
+        hcp_mid = "tennis.game_handicap" if sp == "tennis" else "volleyball.set_handicap"
+        hcp_lbl = "Oyun Handikabı" if sp == "tennis" else "Set Handikabı"
+
+        for eg in ev_data.get("eventGroups") or []:
+            gid = eg.get("groupId")
+            evs = self._flatten_group_events(eg)
+            if gid in (101, 1):
+                for ev in evs:
+                    t = ev.get("type")
+                    if t in (401, 1):
+                        self._emit_record(rows, base_meta, win_mid, "Maç Kazananı", None, "1", ev.get("cf"))
+                    elif t in (402, 3):
+                        self._emit_record(rows, base_meta, win_mid, "Maç Kazananı", None, "2", ev.get("cf"))
+            elif gid == 17:
+                for ev in evs:
+                    if ev.get("isCenter") and ev.get("parameter") is not None and ev.get("type") in (9, 10):
+                        out_lbl = "Üst" if ev.get("type") == 9 else "Alt"
+                        self._emit_record(rows, base_meta, tot_mid, tot_lbl, ev.get("parameter"), out_lbl, ev.get("cf"))
+            elif gid == 2:
+                for ev in evs:
+                    if ev.get("isCenter") and ev.get("parameter") is not None and ev.get("type") in (7, 8):
+                        p = ev.get("parameter")
+                        out_lbl = f"1 ({p})" if ev.get("type") == 7 else f"2 ({p})"
+                        self._emit_record(rows, base_meta, hcp_mid, hcp_lbl, p, out_lbl, ev.get("cf"))
+        return rows
 
     def fetch_records(self) -> List[Dict[str, Any]]:
         base_url, gr, ref, fc = self._discover_mirror()
@@ -622,7 +664,14 @@ class XBetAdapter(BaseOddsAdapter):
                     bk_games.append(g)
                     seen_bk.add(g["id"])
 
-        selected = fb_games[: self.max_football] + bk_games[: self.max_basketball]
+        tn_games = self._fetch_topgames_v3(base_url, gr, ref, fc, sport_id=4, count=self.max_tennis)
+        vb_games = self._fetch_topgames_v3(base_url, gr, ref, fc, sport_id=6, count=self.max_volleyball)
+        selected = (
+            fb_games[: self.max_football]
+            + bk_games[: self.max_basketball]
+            + tn_games[: self.max_tennis]
+            + vb_games[: self.max_volleyball]
+        )
         if not selected:
             return []
 

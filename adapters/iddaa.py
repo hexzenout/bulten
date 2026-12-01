@@ -81,9 +81,11 @@ class IddaaAdapter(BaseOddsAdapter):
             "https://sportsbookv2.iddaa.com/sportsbook/competitions",
             "https://sportsbookv2.iddaa.com/sportsbook/events?st=1&type=0&version=0",
             "https://sportsbookv2.iddaa.com/sportsbook/events?st=2&type=0&version=0",
+            "https://sportsbookv2.iddaa.com/sportsbook/events?st=5&type=0&version=0",
+            "https://sportsbookv2.iddaa.com/sportsbook/events?st=6&type=0&version=0",
         ]
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            comp_data, fb_data, bk_data = list(pool.map(lambda u: http_get_json(u, timeout=8.5), urls))
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            comp_data, fb_data, bk_data, tn_data, vb_data = list(pool.map(lambda u: http_get_json(u, timeout=8.5), urls))
 
         comp_map: Dict[Any, str] = {}
         for c in (comp_data or {}).get("data") or []:
@@ -106,7 +108,7 @@ class IddaaAdapter(BaseOddsAdapter):
                 away = str(ev.get("an") or "").strip()
                 if not home or not away:
                     continue
-                league = comp_map.get(ev.get("ci")) or ("Futbol" if sport == "football" else "Basketbol")
+                league = comp_map.get(ev.get("ci")) or {"football": "Futbol", "basketball": "Basketbol", "tennis": "Tenis", "volleyball": "Voleybol"}.get(sport, "Spor")
                 if re.search(r"amatör|u19|u20|u21|rezerv", league, re.I):
                     continue
                 kickoff_iso = datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
@@ -149,9 +151,10 @@ class IddaaAdapter(BaseOddsAdapter):
                             self._emit(rows, base_meta, "football.team_goals.karsilikli_gol_var", "Karşılıklı Gol Var", None, "Var", outcomes[0].get("odd"), outcomes[0].get("w"))
                             self._emit(rows, base_meta, "football.team_goals.karsilikli_gol_yok", "Karşılıklı Gol Yok", None, "Yok", outcomes[1].get("odd"), outcomes[1].get("w"))
                     else:
+                        win_id = "basket.match_winner" if sport == "basketball" else f"{sport}.match_winner"
                         if mt in (1, 2) and len(outcomes) == 2:
-                            self._emit(rows, base_meta, "basket.match_winner", "Maç Sonucu", None, "1", outcomes[0].get("odd"), outcomes[0].get("w"))
-                            self._emit(rows, base_meta, "basket.match_winner", "Maç Sonucu", None, "2", outcomes[1].get("odd"), outcomes[1].get("w"))
+                            self._emit(rows, base_meta, win_id, "Maç Kazananı" if sport != "basketball" else "Maç Sonucu", None, "1", outcomes[0].get("odd"), outcomes[0].get("w"))
+                            self._emit(rows, base_meta, win_id, "Maç Kazananı" if sport != "basketball" else "Maç Sonucu", None, "2", outcomes[1].get("odd"), outcomes[1].get("w"))
                         elif sov and len(outcomes) == 2:
                             try:
                                 lv = float(sov)
@@ -163,4 +166,6 @@ class IddaaAdapter(BaseOddsAdapter):
 
         process_events(((fb_data or {}).get("data") or {}).get("events"), "football")
         process_events(((bk_data or {}).get("data") or {}).get("events"), "basketball")
+        process_events(((tn_data or {}).get("data") or {}).get("events"), "tennis")
+        process_events(((vb_data or {}).get("data") or {}).get("events"), "volleyball")
         return rows

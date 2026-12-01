@@ -39,6 +39,7 @@ GAMDOM_FEEDS: List[Tuple[str, int, int, str]] = [
     ("basketball", 8, 20, "T"),
     ("tennis", 200, 20, "V"),
     ("tennis", 200, 20, "T"),
+    ("volleyball", 190, 20, "V"),
     ("volleyball", 190, 20, "T"),
 ]
 
