@@ -128,6 +128,37 @@ class IddaaAdapter(BaseOddsAdapter):
                     "awayTeam": away,
                     "updatedAt": updated_hm,
                 }
+
+                eid_str = str(ev.get("i") or "")
+                if sport == "football" and eid_str in iddaa_deep_map:
+                    st_map = {
+                        48: ("football.corners.toplam_korner_alt_ust", "Toplam Korner Alt / Üst"),
+                        49: ("football.corners.ilk_yari_korner_alt_ust", "İlk Yarı Korner Alt / Üst"),
+                        822: ("football.corners.ev_sahibi_korner_alt_ust", "Ev Sahibi Korner Alt / Üst"),
+                        823: ("football.corners.deplasman_korner_alt_ust", "Deplasman Korner Alt / Üst"),
+                    }
+                    for dm in iddaa_deep_map[eid_str]:
+                        if not isinstance(dm, dict) or dm.get("t") != 2:
+                            continue
+                        st_code = dm.get("st")
+                        outs = dm.get("o") or []
+                        if st_code in st_map and len(outs) >= 2:
+                            try:
+                                lv = float(dm.get("sov"))
+                            except Exception:
+                                continue
+                            mid, lbl = st_map[st_code]
+                            for o in outs:
+                                sel = str(o.get("n") or "").strip()
+                                if sel in ("Alt", "Üst"):
+                                    self._emit(rows, base_meta, mid, lbl, lv, sel, o.get("odd"), o.get("w"))
+                        elif st_code == 861 and len(outs) >= 2:
+                            for o in outs:
+                                sel = str(o.get("n") or "").strip()
+                                if sel in ("Evet", "Hayır"):
+                                    lbl_out = "Olur" if sel == "Evet" else "Olmaz"
+                                    self._emit(rows, base_meta, "football.cards.kirmizi_kart_olur_olmaz", "Kırmızı Kart Olur / Olmaz", None, lbl_out, o.get("odd"), o.get("w"))
+
                 for m in ev.get("m") or []:
                     mt = m.get("t")
                     sov = str(m.get("sov") or "").strip()
@@ -163,6 +194,27 @@ class IddaaAdapter(BaseOddsAdapter):
                                     self._emit(rows, base_meta, "basket.total_points_ou", "Toplam Sayı Alt / Üst", lv, "Üst", outcomes[1].get("odd"), outcomes[1].get("w"))
                             except Exception:
                                 pass
+
+
+        fb_events = ((fb_data or {}).get("data") or {}).get("events") or []
+        detail_candidates = [
+            str(e.get("i")) for e in fb_events
+            if isinstance(e, dict) and e.get("i") and len(e.get("m") or []) >= 25
+        ][:45]
+        iddaa_deep_map: Dict[str, List[Dict[str, Any]]] = {}
+        if detail_candidates:
+            def _fetch_iddaa_detail(eid: str) -> List[Dict[str, Any]]:
+                det = http_get_json(f"https://sportsbookv2.iddaa.com/sportsbook/event/{eid}", timeout=6.5) or {}
+                return ((det.get("data") or {}).get("m") or [])
+            with ThreadPoolExecutor(max_workers=8) as dpool:
+                futs = {dpool.submit(_fetch_iddaa_detail, eid): eid for eid in detail_candidates}
+                for fut, eid in futs.items():
+                    try:
+                        res = fut.result(timeout=7.5) or []
+                        if res:
+                            iddaa_deep_map[eid] = res
+                    except Exception:
+                        pass
 
         process_events(((fb_data or {}).get("data") or {}).get("events"), "football")
         process_events(((bk_data or {}).get("data") or {}).get("events"), "basketball")

@@ -431,6 +431,53 @@ class XBetAdapter(BaseOddsAdapter):
                                 out_lbl = "Üst" if ev.get("type") == 11 else "Alt"
                                 self._emit_record(rows, base_meta, "football.stats.first_half_team1_fouls_ou", "İlk Yarı Ev Sahibi Faul Alt / Üst", ev.get("parameter"), out_lbl, ev.get("cf"))
 
+
+            # F2) Deep Match Stats (Shots, Shots on Target, Fouls, Offsides, Throw-ins)
+            stat_kind = None
+            sg_low = sg_name.lower()
+            if "isabetli şut" in sg_low or "kaleyi bulan şut" in sg_low or "shots on target" in sg_low:
+                stat_kind = ("isabetli_sut", "İsabetli Şut")
+            elif "şut" in sg_low or "shots" in sg_low:
+                stat_kind = ("sut", "Şut")
+            elif "faul" in sg_low or "foul" in sg_low or game_type_id == 14:
+                stat_kind = ("faul", "Faul")
+            elif "ofsayt" in sg_low or "offside" in sg_low:
+                stat_kind = ("ofsayt", "Ofsayt")
+            elif "taç" in sg_low or "throw" in sg_low:
+                stat_kind = ("tac", "Taç")
+
+            if stat_kind:
+                k_slug, k_lbl = stat_kind
+                p_prefix = "ilk_yari_" if period == 1 else ("ikinci_yari_" if period == 2 else "")
+                p_lbl = "İlk Yarı " if period == 1 else ("İkinci Yarı " if period == 2 else "")
+                for eg in sg.get("eventGroups") or []:
+                    gid = eg.get("groupId")
+                    evs = self._flatten_group_events(eg)
+                    if gid == 17:  # Total Over/Under
+                        mid = f"football.stats.{p_prefix}toplam_{k_slug}_alt_ust"
+                        lbl = f"{p_lbl}Toplam {k_lbl} Alt / Üst"
+                        for ev in evs:
+                            if ev.get("isCenter") and ev.get("parameter") is not None:
+                                out_lbl = "Üst" if ev.get("type") == 9 else "Alt" if ev.get("type") == 10 else ""
+                                if out_lbl:
+                                    self._emit_record(rows, base_meta, mid, lbl, ev.get("parameter"), out_lbl, ev.get("cf"), info=f"1xBet {lbl} derin alt marketi.")
+                    elif gid == 15:  # Team 1 (Home) Over/Under
+                        mid = f"football.stats.{p_prefix}ev_sahibi_{k_slug}_alt_ust"
+                        lbl = f"{p_lbl}Ev Sahibi {k_lbl} Alt / Üst"
+                        for ev in evs:
+                            if ev.get("isCenter") and ev.get("parameter") is not None:
+                                out_lbl = "Üst" if ev.get("type") == 11 else "Alt" if ev.get("type") == 12 else ""
+                                if out_lbl:
+                                    self._emit_record(rows, base_meta, mid, lbl, ev.get("parameter"), out_lbl, ev.get("cf"), info=f"1xBet {lbl} derin alt marketi.")
+                    elif gid == 62:  # Team 2 (Away) Over/Under
+                        mid = f"football.stats.{p_prefix}deplasman_{k_slug}_alt_ust"
+                        lbl = f"{p_lbl}Deplasman {k_lbl} Alt / Üst"
+                        for ev in evs:
+                            if ev.get("isCenter") and ev.get("parameter") is not None:
+                                out_lbl = "Üst" if ev.get("type") == 13 else "Alt" if ev.get("type") == 14 else ""
+                                if out_lbl:
+                                    self._emit_record(rows, base_meta, mid, lbl, ev.get("parameter"), out_lbl, ev.get("cf"), info=f"1xBet {lbl} derin alt marketi.")
+
             # G) Fast Events / First 5 Minutes (Hızlı etkinlikler gameTypeId=43)
             elif game_type_id == 43 or "Hızlı" in sg_name:
                 for eg in sg.get("eventGroups") or []:
