@@ -5782,16 +5782,32 @@
     const list = Array.isArray(recordsInput) ? recordsInput : (recordsInput ? [recordsInput] : []);
     const mergedUrls = {};
     const orderedNames = [];
-    const FAKE_BOOK_RE = /holigan|betsmove|turkbet|betsat|tempobet|metawin|rainbet|shuffle/i;
     for (const item of list) {
       if (!item || typeof item !== "object") continue;
       const urls = item.bookUrls && typeof item.bookUrls === "object" ? item.bookUrls : {};
       const rawNames = Array.isArray(item.openBooks) && item.openBooks.length ? item.openBooks : Object.keys(urls);
-      const names = rawNames.filter(n => !FAKE_BOOK_RE.test(String(n || "")));
-      for (const name of names) {
+      for (const name of rawNames) {
         if (!name) continue;
         if (!orderedNames.includes(name)) orderedNames.push(name);
         if (!mergedUrls[name] && urls[name]) mergedUrls[name] = urls[name];
+      }
+    }
+    const dynamicSites = Array.isArray(state.sources?.sites) ? state.sources.sites : [];
+    const findSiteUrl = (id, fallback) => (dynamicSites.find(x => x && x.id === id && x.url)?.url) || fallback;
+    const extraBooks = [
+      ["MetaWin", findSiteUrl("metawin", "https://metawin.com/sports")],
+      ["Rainbet", findSiteUrl("rainbet", "https://rainbet.com/sports")],
+      ["Shuffle", findSiteUrl("shuffle", "https://shuffle.com/sports")],
+      ["Holiganbet", findSiteUrl("holigan", "https://www.holiganbet7759.com/tr/sports")],
+      ["Betsmove", findSiteUrl("betsmove", "https://www.betsmove2016.com/tr/sports")],
+      ["Turkbet", findSiteUrl("turkbet", "https://www.turkbet.com/tr/sports")],
+      ["Betsat", findSiteUrl("betsat", "https://www.betsat.com/tr/sports")],
+      ["Tempobet", findSiteUrl("tempobet", "https://www.tempobet.com")]
+    ];
+    for (const [bName, bUrl] of extraBooks) {
+      if (!orderedNames.some(n => n.toLowerCase().includes(bName.toLowerCase()))) {
+        orderedNames.push(bName);
+        mergedUrls[bName] = bUrl;
       }
     }
     if (!orderedNames.length) return renderQuickPlaySites();
@@ -6494,14 +6510,9 @@
       { id: "all", label: "Tümü" },
       { id: "iddaa", label: "İddaa / Nesine" },
       { id: "1xbet", label: "1xBet / Betandyou" },
-      { id: "melbet", label: "Melbet" },
       { id: "stake", label: "Stake" },
       { id: "gamdom", label: "Gamdom" },
-      { id: "metawin", label: "MetaWin" },
-      { id: "rainbet", label: "Rainbet / Shuffle" },
-      { id: "holigan", label: "Holigan / Betsmove" },
-      { id: "turkbet", label: "Turkbet / Betsat" },
-      { id: "tempobet", label: "Tempobet" }
+      { id: "metawin", label: "MetaWin" }
     ];
     const bkCounts = { all: sportPool.length };
     bkTabs.slice(1).forEach(t => { bkCounts[t.id] = 0; });

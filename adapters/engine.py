@@ -29,6 +29,7 @@ from adapters.iddaa import IddaaAdapter
 from adapters.polymarket import PolymarketAdapter
 from adapters.stake import StakeAdapter
 from adapters.gamdom import GamdomAdapter
+from adapters.metawin import MetaWinAdapter
 from adapters.stats_radar import StatsRadarEnricher
 from adapters.sports_intel import SportsIntelCollector, enrich_records_with_intel
 from adapters.nba_props import NbaPlayerPropsCollector
@@ -244,6 +245,8 @@ def _attach_all_bookmaker_coverage(records: List[Dict[str, Any]]) -> List[Dict[s
             books_map["Stake"] = present["stake"] or "https://stake.com/tr/sports"
         if "gamdom" in present:
             books_map["Gamdom"] = present["gamdom"] or "https://gamdom.com/sports"
+        if "metawin" in present:
+            books_map["MetaWin"] = present["metawin"] or "https://metawin.com/sports"
 
         # Yalnizca o macta gercekten verisi cekilen burolar listelenir (tahmini TR/kripto buro eklenmez)
         if "iddaa" in present:
@@ -265,6 +268,7 @@ class MultiSourceDataEngine:
             PolymarketAdapter(mapper=self.mapper),
             StakeAdapter(mapper=self.mapper),
             GamdomAdapter(mapper=self.mapper),
+            MetaWinAdapter(mapper=self.mapper),
         ]
 
     def collect_all(self) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
@@ -296,7 +300,7 @@ class MultiSourceDataEngine:
             try:
                 prev = json.loads(SNAPSHOT_PATH.read_text(encoding="utf-8"))
                 prev_rows = prev.get("records") or []
-                for sid in ("stake", "gamdom", "1xbet", "iddaa", "polymarket"):
+                for sid in ("stake", "gamdom", "metawin", "1xbet", "iddaa", "polymarket"):
                     if not by_source.get(sid):
                         kept = [
                             r for r in prev_rows
@@ -315,6 +319,7 @@ class MultiSourceDataEngine:
             by_source.get("1xbet", [])
             + by_source.get("stake", [])
             + by_source.get("gamdom", [])
+            + by_source.get("metawin", [])
             + by_source.get("iddaa", [])
             + by_source.get("pinnacle", [])
         )
@@ -342,7 +347,7 @@ class MultiSourceDataEngine:
             if r.get("line") is not None:
                 sharp_lines[(r["matchId"], r["marketId"])] = float(r["line"])
 
-        for r in by_source.get("1xbet", []) + by_source.get("stake", []) + by_source.get("gamdom", []) + by_source.get("iddaa", []):
+        for r in by_source.get("1xbet", []) + by_source.get("stake", []) + by_source.get("gamdom", []) + by_source.get("metawin", []) + by_source.get("iddaa", []):
             ref = sharp_lookup.get((r["matchId"], r["marketId"], r["outcome"]))
             if ref and ref.get("fairProb"):
                 fp = float(ref["fairProb"])
@@ -362,11 +367,11 @@ class MultiSourceDataEngine:
                     r["signalType"] = "Barem Farkı"
 
         # Prioritize 1xBet deep/main records, Pinnacle sharp reference, cross-matched İddaa, and top upcoming İddaa
-        matched_ids = {r["matchId"] for r in by_source.get("1xbet", []) + by_source.get("stake", []) + by_source.get("gamdom", []) + by_source.get("pinnacle", [])}
+        matched_ids = {r["matchId"] for r in by_source.get("1xbet", []) + by_source.get("stake", []) + by_source.get("gamdom", []) + by_source.get("metawin", []) + by_source.get("pinnacle", [])}
         iddaa_all = by_source.get("iddaa", [])
         iddaa_priority = [r for r in iddaa_all if r["matchId"] in matched_ids]
         iddaa_other = [r for r in iddaa_all if r["matchId"] not in matched_ids][:500]
-        prioritized_sports = by_source.get("1xbet", []) + by_source.get("stake", []) + by_source.get("gamdom", []) + by_source.get("pinnacle", []) + iddaa_priority + iddaa_other
+        prioritized_sports = by_source.get("1xbet", []) + by_source.get("stake", []) + by_source.get("gamdom", []) + by_source.get("metawin", []) + by_source.get("pinnacle", []) + iddaa_priority + iddaa_other
 
         # Statistical form, streak & deep-market line alerts (corners, cards, fouls, goals, quarters)
         try:
