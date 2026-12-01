@@ -1,0 +1,37 @@
+name: Update Odds Snapshot
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-odds:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Repository indir
+        uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Paketleri kur
+        run: pip install -r requirements.txt
+
+      - name: Odds motorunu çalıştır
+        run: python -m adapters.engine
+
+      - name: Güncel snapshot'ı commit et
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add assets/data/odds-snapshot.json
+          git commit -m "Auto update odds snapshot" || echo "No changes"
+          git pull --rebase origin main
+          git push
