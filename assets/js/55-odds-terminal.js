@@ -5800,8 +5800,36 @@
     return sites.map(s => `<a class="v546-site-btn" href="${escapeAttr(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.name)}</a>`).join("");
   }
 
+  function buildHotValueReason(r, edge) {
+    const cur = Number(r.current || 0);
+    const ref = Number(r.referenceOdd || 0);
+    const open = Number(r.opening || 0);
+    const book = String(r.bookmaker || r.source || "Büro").toUpperCase();
+    const booksCnt = (r.openBooks || []).length || 1;
+    const parts = [];
+    if (ref > 1 && cur > 1) {
+      const refProb = (100 / ref).toFixed(1);
+      const bookProb = (100 / cur).toFixed(1);
+      parts.push(`Keskin piyasa bu seçime %${refProb} ihtimal (${money(ref)}) biçerken ${book} %${bookProb} fiyatlayarak ${money(cur)} oranında geride kalmış (+%${edge.toFixed(1)} matematiksel değer).`);
+    } else if (r.info) {
+      parts.push(String(r.info));
+    }
+    if (open > 1 && Math.abs(open - cur) >= 0.05) {
+      const dir = cur < open ? "düştü" : "yükseldi";
+      parts.push(`Açılış ${money(open)} → güncel ${money(cur)} (${dir}).`);
+    } else if (ref > 1 && cur > ref) {
+      parts.push(`Global düzeltmeye rağmen ${book} henüz oranı aşağı çekmemiş (${booksCnt} büroda açık).`);
+    }
+    return parts.join(" ") || String(r.info || "");
+  }
+
   function renderLiveHotDeck() {
-    const rawSports = allSportsPool().filter(r => Number(r.evPct || 0) >= 2.5 || Number(r.lineGap || 0) >= 1.5 || Number(r.dropPct || 0) >= 6);
+    const rawSports = allSportsPool().filter(r => {
+      const ev = Number(r.evPct || 0);
+      if (ev > 55) return false;
+      if (r.referenceOdd && Number(r.current || 0) > Number(r.referenceOdd) * 1.55) return false;
+      return ev >= 2.5 || Number(r.lineGap || 0) >= 1.5 || Number(r.dropPct || 0) >= 6;
+    });
     const seenHotMatches = new Map();
     const sports = [];
     for (const r of rawSports) {
@@ -5842,7 +5870,7 @@
               <span>Oran: <b>${money(r.current)}</b>${r.referenceOdd ? ` (Keskin Ref ${money(r.referenceOdd)})` : ""}</span>
             </div>
             <div class="v546-tr-explain">
-              ${r.info ? `<span>${escapeHtml(r.info)}</span>` : ""}
+              <span>${escapeHtml(buildHotValueReason(r, edge))}</span>
               ${timeLine ? `<small><i class="fa-regular fa-clock"></i> ${escapeHtml(timeLine)}</small>` : ""}
             </div>
             <div class="v546-site-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;"><span>Açık Bürolar (${(r.openBooks || []).length || 1}):</span>${renderRecordOpenBooks(r, r.bookmaker || r.source)}</div>

@@ -137,11 +137,14 @@ class IddaaAdapter(BaseOddsAdapter):
                             for idx, lbl in enumerate(["1", "X", "2"]):
                                 o = outcomes[idx]
                                 self._emit(rows, base_meta, "football.result.full_time_1x2", "Maç Sonucu", None, lbl, o.get("odd"), o.get("w"))
-                        elif mt == 2 and sov in ("1.5", "2.5", "3.5") and len(outcomes) >= 2:
-                            line_num = float(sov)
-                            mid = f"football.goals.total_{sov.replace('.', '_')}_ou"
-                            self._emit(rows, base_meta, mid, f"{sov} Gol Alt / Üst", line_num, "Alt", outcomes[0].get("odd"), outcomes[0].get("w"))
-                            self._emit(rows, base_meta, mid, f"{sov} Gol Alt / Üst", line_num, "Üst", outcomes[1].get("odd"), outcomes[1].get("w"))
+                        elif mt == 2 and m.get("st") == 101 and sov in ("1.5", "2.5", "3.5") and len(outcomes) >= 2:
+                            n0 = str(outcomes[0].get("n") or "").strip()
+                            n1 = str(outcomes[1].get("n") or "").strip()
+                            if n0 == "Alt" and n1 == "Üst":
+                                line_num = float(sov)
+                                mid = f"football.goals.total_{sov.replace('.', '_')}_ou"
+                                self._emit(rows, base_meta, mid, f"{sov} Gol Alt / Üst", line_num, "Alt", outcomes[0].get("odd"), outcomes[0].get("w"))
+                                self._emit(rows, base_meta, mid, f"{sov} Gol Alt / Üst", line_num, "Üst", outcomes[1].get("odd"), outcomes[1].get("w"))
                         elif mt == 6 and len(outcomes) >= 2:
                             self._emit(rows, base_meta, "football.team_goals.karsilikli_gol_var", "Karşılıklı Gol Var", None, "Var", outcomes[0].get("odd"), outcomes[0].get("w"))
                             self._emit(rows, base_meta, "football.team_goals.karsilikli_gol_yok", "Karşılıklı Gol Yok", None, "Yok", outcomes[1].get("odd"), outcomes[1].get("w"))
