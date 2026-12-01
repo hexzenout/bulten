@@ -244,8 +244,6 @@ def _attach_all_bookmaker_coverage(records: List[Dict[str, Any]]) -> List[Dict[s
             books_map["Stake"] = present["stake"] or "https://stake.com/tr/sports"
         if "gamdom" in present:
             books_map["Gamdom"] = present["gamdom"] or "https://gamdom.com/sports"
-        if "pinnacle" in present:
-            books_map["Pinnacle"] = present["pinnacle"] or "https://www.pinnacle.com"
 
         # Yalnizca o macta gercekten verisi cekilen burolar listelenir (tahmini TR/kripto buro eklenmez)
         if "iddaa" in present:
@@ -264,7 +262,6 @@ class MultiSourceDataEngine:
         self.adapters = [
             XBetAdapter(mapper=self.mapper, max_football=18, max_basketball=10),
             IddaaAdapter(mapper=self.mapper),
-            EspnReferenceAdapter(mapper=self.mapper),
             PolymarketAdapter(mapper=self.mapper),
             StakeAdapter(mapper=self.mapper),
             GamdomAdapter(mapper=self.mapper),

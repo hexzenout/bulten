@@ -6501,8 +6501,7 @@
       { id: "rainbet", label: "Rainbet / Shuffle" },
       { id: "holigan", label: "Holigan / Betsmove" },
       { id: "turkbet", label: "Turkbet / Betsat" },
-      { id: "tempobet", label: "Tempobet" },
-      { id: "pinnacle", label: "Pinnacle (Ref)" }
+      { id: "tempobet", label: "Tempobet" }
     ];
     const bkCounts = { all: sportPool.length };
     bkTabs.slice(1).forEach(t => { bkCounts[t.id] = 0; });
@@ -6548,7 +6547,7 @@
     const tier = getKasaChallengeRiskTier(state.bankroll || 200);
     const baseStake = Number((Math.max(1, Number(state.bankroll || 200)) * tier.ratio).toFixed(2));
 
-    const bkTagLabel = bk => ({ gamdom: "GAMDOM", stake: "STAKE", "1xbet": "1X", iddaa: "İDDAA", pinnacle: "REF" }[String(bk || "").toLowerCase()] || String(bk || "").toUpperCase());
+    const bkTagLabel = bk => ({ gamdom: "GAMDOM", stake: "STAKE", "1xbet": "1X", iddaa: "İDDAA" }[String(bk || "").toLowerCase()] || String(bk || "").toUpperCase());
     return `<section class="v546-live-sports-deck" aria-label="Canlı Spor Oranları">
       <div class="v546-hot-head">
         <div>

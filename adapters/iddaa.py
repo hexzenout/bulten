@@ -82,7 +82,7 @@ class IddaaAdapter(BaseOddsAdapter):
             "https://sportsbookv2.iddaa.com/sportsbook/events?st=1&type=0&version=0",
             "https://sportsbookv2.iddaa.com/sportsbook/events?st=2&type=0&version=0",
             "https://sportsbookv2.iddaa.com/sportsbook/events?st=5&type=0&version=0",
-            "https://sportsbookv2.iddaa.com/sportsbook/events?st=6&type=0&version=0",
+            "https://sportsbookv2.iddaa.com/sportsbook/events?st=23&type=0&version=0",
         ]
         with ThreadPoolExecutor(max_workers=5) as pool:
             comp_data, fb_data, bk_data, tn_data, vb_data = list(pool.map(lambda u: http_get_json(u, timeout=8.5), urls))
