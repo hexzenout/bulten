@@ -57,17 +57,41 @@ def _parse_streak_goal_event(ev: dict) -> tuple[str, str, str] | None:
         side = "any"
         side_tr = "Herhangi Bir Takım"
     mid = f"football.streak.{side}_{n_val}plus"
-    lbl = f"{side_tr} Art Arda {n_val} Gol Atar"
+    lbl = f"{side_tr} Art Arda {n_val} Gol Atar / Atmaz"
     return mid, lbl, str(n_val)
 
 
+
+def _resolve_streak_outcome(ev: dict, t_map: dict, group_evs: list | None = None) -> str | None:
+    mapped = t_map.get(ev.get("type"))
+    if mapped:
+        return mapped
+    txt = " ".join(
+        str(ev.get(k) or "")
+        for k in ("name", "outcome", "title", "desc", "label", "T", "C")
+    ).strip().lower()
+    if any(k in txt for k in ("hayır", "hayir", "atmaz", "no ", " no", "under", "olmaz")):
+        return "Hayır"
+    if any(k in txt for k in ("evet", "atar", "yes", "over", "olur")):
+        return "Evet"
+    if group_evs and len(group_evs) == 2:
+        try:
+            idx = next((i for i, item in enumerate(group_evs) if item is ev), -1)
+            if idx == 0:
+                return "Evet"
+            if idx == 1:
+                return "Hayır"
+        except Exception:
+            pass
+    return None
+
 STREAK_GID_TYPE_MAP = {
-    10037: ("football.streak.home_2plus", "Ev Sahibi Art Arda 2 Gol Atar", "2", {486: "Evet", 487: "Hayır"}),
-    10038: ("football.streak.away_2plus", "Deplasman Art Arda 2 Gol Atar", "2", {488: "Evet", 489: "Hayır"}),
-    10032: ("football.streak.home_3plus", "Ev Sahibi Art Arda 3 Gol Atar", "3", {496: "Evet", 497: "Hayır"}),
-    10033: ("football.streak.away_3plus", "Deplasman Art Arda 3 Gol Atar", "3", {498: "Evet", 499: "Hayır"}),
-    10046: ("football.streak.any_3plus", "Herhangi Bir Takım Art Arda 3 Gol Atar", "3", {508: "Evet", 509: "Hayır"}),
-    10047: ("football.streak.any_4plus", "Herhangi Bir Takım Art Arda 4 Gol Atar", "4", {510: "Evet", 511: "Hayır"}),
+    10037: ("football.streak.home_2plus", "Ev Sahibi Art Arda 2 Gol Atar / Atmaz", "2", {486: "Evet", 487: "Hayır"}),
+    10038: ("football.streak.away_2plus", "Deplasman Art Arda 2 Gol Atar / Atmaz", "2", {488: "Evet", 489: "Hayır"}),
+    10032: ("football.streak.home_3plus", "Ev Sahibi Art Arda 3 Gol Atar / Atmaz", "3", {496: "Evet", 497: "Hayır"}),
+    10033: ("football.streak.away_3plus", "Deplasman Art Arda 3 Gol Atar / Atmaz", "3", {498: "Evet", 499: "Hayır"}),
+    10046: ("football.streak.any_3plus", "Herhangi Bir Takım Art Arda 3 Gol Atar / Atmaz", "3", {508: "Evet", 509: "Hayır"}),
+    10047: ("football.streak.any_4plus", "Herhangi Bir Takım Art Arda 4 Gol Atar / Atmaz", "4", {510: "Evet", 511: "Hayır"}),
 }
 
 class XBetAdapter(BaseOddsAdapter):
@@ -263,7 +287,7 @@ class XBetAdapter(BaseOddsAdapter):
             if gid in STREAK_GID_TYPE_MAP:
                 s_mid, s_lbl, s_line, t_map = STREAK_GID_TYPE_MAP[gid]
                 for ev in evs:
-                    out_lbl = t_map.get(ev.get("type"))
+                    out_lbl = _resolve_streak_outcome(ev, t_map, evs)
                     if out_lbl and ev.get("cf") is not None:
                         self._emit_record(rows, base_meta, s_mid, s_lbl, s_line, out_lbl, ev.get("cf"))
             if gid == 1:  # 1X2
