@@ -32,6 +32,8 @@ function decodeHtmlEntities(str) {
     .replace(/&#x27;/g, "'");
 }
 
+const FAKE_STREAM_RE = /\b(live score(?:board|s)?|match tracker|score updates|press conference|2k2[4567]|nba 2k|simulation)\b/i;
+
 function makeStreamEntry(videoId, title, meta, channelText) {
   return {
     videoId,
@@ -177,7 +179,7 @@ function collectLiveVideos(node, meta, out, seen, strictChannelMatch = false) {
   // 2026 YouTube lockupViewModel support
   if (node.lockupViewModel) {
     const parsed = parseLockupViewModel(node.lockupViewModel);
-    if (parsed && !seen.has(parsed.videoId)) {
+    if (parsed && !seen.has(parsed.videoId) && !FAKE_STREAM_RE.test(parsed.title || "")) {
       if (strictChannelMatch) {
         const rawLower = JSON.stringify(node.lockupViewModel).toLowerCase();
         const metaText = (parsed.channelText || "").toLowerCase();
@@ -202,7 +204,7 @@ function collectLiveVideos(node, meta, out, seen, strictChannelMatch = false) {
 
   // Legacy videoRenderer support
   const vr = node.videoRenderer || node.gridVideoRenderer || node.videoWithContextRenderer || node.richItemRenderer?.content?.videoRenderer;
-  if (vr && isLiveRenderer(vr) && !seen.has(vr.videoId)) {
+  if (vr && isLiveRenderer(vr) && !seen.has(vr.videoId) && !FAKE_STREAM_RE.test(getTitleText(vr))) {
     const browseId = getBrowseId(vr);
     if (strictChannelMatch) {
       const vrRawLow = JSON.stringify(vr).toLowerCase();
