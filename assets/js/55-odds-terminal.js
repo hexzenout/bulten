@@ -5843,10 +5843,21 @@
       if (!item || typeof item !== "object") continue;
       const urls = item.bookUrls && typeof item.bookUrls === "object" ? item.bookUrls : {};
       const rawNames = Array.isArray(item.openBooks) && item.openBooks.length ? item.openBooks : Object.keys(urls);
-      for (const name of rawNames) {
-        if (!name) continue;
+      for (const rawName of rawNames) {
+        if (!rawName) continue;
+        let name = String(rawName).trim();
+        let u = urls[rawName] || "";
+        if (/nesine/i.test(name)) {
+          name = "İddaa";
+          if (!u || /nesine\.com/i.test(u)) u = "https://www.iddaa.com";
+        } else if (/betandyou|melbet/i.test(name)) {
+          name = "Betandyou";
+          u = "https://betandyou-82417.top/tr";
+        }
         if (!openNames.includes(name)) openNames.push(name);
-        if (!mergedUrls[name] && urls[name]) mergedUrls[name] = urls[name];
+        if (u && (!mergedUrls[name] || /nesine\.com|betandyou\.com/i.test(mergedUrls[name]))) {
+          mergedUrls[name] = u;
+        }
       }
     }
 
@@ -5855,7 +5866,7 @@
     const allCatalogBooks = [
       ["İddaa", findSiteUrl("iddaa", "https://www.iddaa.com")],
       ["1xBet", findSiteUrl("1xbet", "https://1xbet.com/tr/live")],
-      ["Betandyou", findSiteUrl("betandyou", "https://betandyou.com/tr/live")],
+      ["Betandyou", findSiteUrl("betandyou", "https://betandyou-82417.top/tr")],
       ["Stake", findSiteUrl("stake", "https://stake.com/sports")],
       ["Gamdom", findSiteUrl("gamdom", "https://gamdom.com/sports")],
       ["MetaWin", findSiteUrl("metawin", "https://metawin.com/sports")],
@@ -5906,7 +5917,7 @@
   function renderQuickPlaySites() {
     const sites = (state.sources?.sites || []).filter(s => s.url && ["betandyou", "gamdom", "stake", "1xbet", "betsmove", "holigan", "turkbet", "nesine"].includes(s.id)).slice(0, 5);
     if (!sites.length) {
-      return `<a class="v546-site-btn" href="https://www.nesine.com" target="_blank" rel="noopener noreferrer">Nesine</a>`;
+      return `<a class="v546-site-btn" href="https://www.iddaa.com" target="_blank" rel="noopener noreferrer">Nesine</a>`;
     }
     return sites.map(s => `<a class="v546-site-btn" href="${escapeAttr(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.name)}</a>`).join("");
   }

@@ -236,11 +236,11 @@ def _attach_all_bookmaker_coverage(records: List[Dict[str, Any]]) -> List[Dict[s
 
         books_map: Dict[str, str] = {}
         if "iddaa" in present:
-            books_map["İddaa / Nesine"] = present["iddaa"] or "https://www.iddaa.com/program"
+            books_map["İddaa"] = present["iddaa"] or "https://www.iddaa.com/program"
         if "1xbet" in present:
             u1x = present["1xbet"] or f"https://1xbet.com/tr/line/{sp_b2b}"
             books_map["1xBet / Betandyou"] = u1x
-            books_map["Betandyou / Melbet"] = u1x.replace("1xbet.com", "betandyou.com")
+            books_map["Betandyou"] = "https://betandyou-82417.top/tr"
         if "stake" in present:
             books_map["Stake"] = present["stake"] or "https://stake.com/tr/sports"
         if "gamdom" in present:
@@ -250,7 +250,7 @@ def _attach_all_bookmaker_coverage(records: List[Dict[str, Any]]) -> List[Dict[s
 
         # Yalnizca o macta gercekten verisi cekilen burolar listelenir (tahmini TR/kripto buro eklenmez)
         if "iddaa" in present:
-            books_map["İddaa / Nesine"] = present["iddaa"] or "https://www.nesine.com" 
+            books_map["İddaa"] = present["iddaa"] or "https://www.iddaa.com" 
 
         r["openBooks"] = list(books_map.keys())
         r["bookUrls"] = books_map
