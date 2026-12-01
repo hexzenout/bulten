@@ -1000,8 +1000,62 @@
     const nextBasketball = runtimeArray(data.basketballCategories);
     // Market katalogu kritik alandır: JSON yüklenemezse veya yanlış format gelirse
     // mevcut dolu katalog boş listeyle ezilmez. Böylece Marketler sekmesi kaybolmaz.
-    if (nextFootball.length || !MARKET_CATALOG_FOOTBALL_CATEGORIES.length) MARKET_CATALOG_FOOTBALL_CATEGORIES = nextFootball;
-    if (nextBasketball.length || !MARKET_CATALOG_BASKETBALL_CATEGORIES.length) MARKET_CATALOG_BASKETBALL_CATEGORIES = nextBasketball;
+    function enrichCatalogDualMarkets(categories) {
+      return runtimeArray(categories).map(cat => {
+        const markets = runtimeArray(cat?.markets).map(m => {
+          const item = runtimeObject(m);
+          const idStr = String(item.id || "");
+          const baseName = String(item.name || item.label || "").trim();
+          const baseLabel = String(item.label || item.name || "").trim();
+          const combined = `${idStr} ${baseName} ${baseLabel}`.toLowerCase();
+          const aliases = Array.from(new Set(runtimeArray(item.aliases).map(String).filter(Boolean)));
+
+          let nextName = baseName;
+          let nextLabel = baseLabel;
+
+          // 1) Atar / Atmaz otomatik tamamlama (seri gol, gol atma, vb.)
+          const isScorerOrStreak = /(\batar\b|\bgol\b|streak|goal)/.test(combined);
+          if (isScorerOrStreak && !/atmaz/i.test(combined)) {
+            if (/\batar$/i.test(nextName) && !/atar\s*\/\s*atmaz/i.test(nextName)) {
+              nextName = `${nextName} / Atmaz`;
+            }
+            if (/\batar$/i.test(nextLabel) && !/atar\s*\/\s*atmaz/i.test(nextLabel)) {
+              nextLabel = `${nextLabel} / Atmaz`;
+            }
+            if (nextName && !/atmaz/i.test(nextName.toLowerCase())) {
+              aliases.push(`${nextName} atmaz`);
+            }
+            if (nextLabel && !/atmaz/i.test(nextLabel.toLowerCase())) {
+              aliases.push(`${nextLabel} atmaz`);
+            }
+          }
+
+          // 2) Alt / Üst çift yönlü arama ve etiket uyumu (şut, korner, kart, faul, sayı, vb.)
+          const isOverUnderStat = /(\balt\b|\büst\b|over|under|şut|korner|corner|kart|card|faul|foul|sayı|points)/.test(combined);
+          if (isOverUnderStat) {
+            if (nextName && !/alt\s*\/\s*üst/i.test(nextName)) {
+              aliases.push(`${nextName} alt`, `${nextName} üst`);
+            }
+            if (nextLabel && !/alt\s*\/\s*üst/i.test(nextLabel)) {
+              aliases.push(`${nextLabel} alt`, `${nextLabel} üst`);
+            }
+          }
+
+          return {
+            ...item,
+            name: nextName || item.name,
+            label: nextLabel || item.label,
+            aliases: Array.from(new Set(aliases.filter(Boolean)))
+          };
+        });
+        return { ...runtimeObject(cat), markets };
+      });
+    }
+
+    const enrichedFootball = enrichCatalogDualMarkets(nextFootball);
+    const enrichedBasketball = enrichCatalogDualMarkets(nextBasketball);
+    if (enrichedFootball.length || !MARKET_CATALOG_FOOTBALL_CATEGORIES.length) MARKET_CATALOG_FOOTBALL_CATEGORIES = enrichedFootball;
+    if (enrichedBasketball.length || !MARKET_CATALOG_BASKETBALL_CATEGORIES.length) MARKET_CATALOG_BASKETBALL_CATEGORIES = enrichedBasketball;
     MARKET_CATALOG_POLY_FILTERS = runtimeArray(data.polyFilters).length ? runtimeArray(data.polyFilters) : FALLBACK_MARKET_CATALOG.polyFilters;
     TEAM_NAME_ALIASES = runtimeObject(data.teamNameAliases);
     LEAGUE_NAME_ALIASES = runtimeObject(data.leagueNameAliases);
