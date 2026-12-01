@@ -86,12 +86,9 @@ def _resolve_streak_outcome(ev: dict, t_map: dict, group_evs: list | None = None
     return None
 
 STREAK_GID_TYPE_MAP = {
-    10037: ("football.streak.home_2plus", "Ev Sahibi Art Arda 2 Gol Atar / Atmaz", "2", {486: "Evet", 487: "Hayır"}),
-    10038: ("football.streak.away_2plus", "Deplasman Art Arda 2 Gol Atar / Atmaz", "2", {488: "Evet", 489: "Hayır"}),
-    10032: ("football.streak.home_3plus", "Ev Sahibi Art Arda 3 Gol Atar / Atmaz", "3", {496: "Evet", 497: "Hayır"}),
-    10033: ("football.streak.away_3plus", "Deplasman Art Arda 3 Gol Atar / Atmaz", "3", {498: "Evet", 499: "Hayır"}),
-    10046: ("football.streak.any_3plus", "Herhangi Bir Takım Art Arda 3 Gol Atar / Atmaz", "3", {508: "Evet", 509: "Hayır"}),
-    10047: ("football.streak.any_4plus", "Herhangi Bir Takım Art Arda 4 Gol Atar / Atmaz", "4", {510: "Evet", 511: "Hayır"}),
+    2880: ("home", "Ev Sahibi", {1125: "Evet", 1126: "Hayır"}),
+    2882: ("away", "Deplasman", {1127: "Evet", 1128: "Hayır"}),
+    3493: ("any", "Herhangi Bir Takım", {4852: "Evet", 4853: "Hayır"}),
 }
 
 class XBetAdapter(BaseOddsAdapter):
@@ -285,19 +282,22 @@ class XBetAdapter(BaseOddsAdapter):
             gid = eg.get("groupId")
             evs = self._flatten_group_events(eg)
             if gid in STREAK_GID_TYPE_MAP:
-                s_mid, s_lbl, s_line, t_map = STREAK_GID_TYPE_MAP[gid]
+                side_key, side_tr, t_map = STREAK_GID_TYPE_MAP[gid]
                 for ev in evs:
-                    out_lbl = _resolve_streak_outcome(ev, t_map, evs)
-                    if out_lbl and ev.get("cf") is not None:
-                        self._emit_record(rows, base_meta, s_mid, s_lbl, s_line, out_lbl, ev.get("cf"))
+                    out_lbl = _resolve_streak_outcome(ev, t_map, None)
+                    raw_param = ev.get("parameter") if ev.get("parameter") is not None else ev.get("param")
+                    try:
+                        n_val = int(round(float(raw_param)))
+                    except (TypeError, ValueError):
+                        continue
+                    if out_lbl and n_val in (2, 3, 4, 5) and ev.get("cf") is not None:
+                        s_mid = f"football.streak.{side_key}_{n_val}plus"
+                        s_lbl = f"{side_tr} Art Arda {n_val} Gol Atar / Atmaz"
+                        self._emit_record(rows, base_meta, s_mid, s_lbl, str(n_val), out_lbl, ev.get("cf"))
             if gid == 1:  # 1X2
                 for ev in evs:
                     t = ev.get("type")
                     if t == 1:
-                        streak_info = _parse_streak_goal_event(ev)
-                        if streak_info:
-                            s_mid, s_lbl, s_line = streak_info
-                            self._emit_record(rows, base_meta, s_mid, s_lbl, s_line, str(ev.get("name") or ev.get("outcome") or "Evet/Hayır"), ev)
                         self._emit_record(rows, base_meta, "football.result.full_time_1x2", "Maç Sonucu", None, "1", ev.get("cf"))
                     elif t == 2:
                         self._emit_record(rows, base_meta, "football.result.full_time_1x2", "Maç Sonucu", None, "X", ev.get("cf"))
