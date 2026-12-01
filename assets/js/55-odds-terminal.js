@@ -5625,6 +5625,14 @@
     return `<i class="fa-solid fa-basketball"></i>`;
   }
 
+  function volleyballMenuIconHtml() {
+    return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 2.5c2.6 3.2 3.8 6.8 3.5 11.2"/><path d="M3.6 15.8c3.9-1.1 7.6-.8 11.9 1.6"/><path d="M19.8 6.8c-3.8 1.5-6.9 4.2-9 8.7"/></svg>`;
+  }
+
+  function tennisMenuIconHtml() {
+    return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M5.4 5.4c3.4 3.4 3.4 9.8 0 13.2"/><path d="M18.6 5.4c-3.4 3.4-3.4 9.8 0 13.2"/></svg>`;
+  }
+
   function polyMarkSvg() {
     return `<svg class="v544-poly-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
       <path class="v544-poly-outline" d="M13 11 53 4c4-.7 7 2.2 7 6.2v43.6c0 4-3 6.9-7 6.2l-40-7c-3.5-.6-6-3.5-6-7V18c0-3.5 2.5-6.4 6-7Z"/>
@@ -5641,10 +5649,12 @@
   }
 
   function marketSearchPlaceholder() {
-    if (state.sport === "football") return "Futbol ara: takım veya market...";
-    if (state.sport === "basketball") return "Basketbol ara: NBA takımı veya barem...";
+    if (state.sport === "football") return "Futbol ara: takım, lig veya market...";
+    if (state.sport === "basketball") return "Basketbol ara: NBA, EuroLeague veya barem...";
+    if (state.sport === "volleyball") return "Voleybol ara: Sultanlar Ligi, CEV veya set baremi...";
+    if (state.sport === "tennis") return "Tenis ara: ATP, WTA, set veya oyun baremi...";
     if (state.sport === "polymarket") return "Ara: Bitcoin, Barcelona, Lakers...";
-    return "Maç veya fırsat ara...";
+    return "Maç, spor veya fırsat ara...";
   }
 
   function renderCategoryRow() {
@@ -5654,6 +5664,8 @@
       ${categoryButton("all", "TÜMÜ")}
       ${categoryButton("football", "FUTBOL", footballMenuIconHtml())}
       ${categoryButton("basketball", "BASKETBOL", basketballMenuIconHtml())}
+      ${categoryButton("volleyball", "VOLEYBOL", volleyballMenuIconHtml())}
+      ${categoryButton("tennis", "TENİS", tennisMenuIconHtml())}
       ${categoryButton("polymarket", "POLYMARKET", polyMarkSvg())}
       <button type="button" class="odds-cat-button bot-main-btn ${botActive} ${botRunning}" data-odds-main-bot="1">
         <span class="odds-cat-icon"><i class="fa-solid fa-robot"></i></span>
@@ -7479,26 +7491,32 @@
   }
 
   function renderSources() {
-    const report = buildV617MegaConsolidationReport({ force: true });
-    const decisionReport = buildV651CheckpointDecisionReport(report);
-    return `<section class="v565-source-configuration v584-source-configuration v597-source-configuration v604-source-configuration v608-source-configuration v612-source-configuration v616-source-configuration v628-source-configuration v640-source-configuration" aria-label="Kaynak Yapılandırması">
-      ${renderV641SourcesFinal(report)}
-      ${renderDeveloperCollapse("Runtime Asset / Market Koruma Denetimi", `
-        ${renderRuntimeAssetAuditPanel()}
-      `, "Market katalogu, runtime data, snapshot, kaynak listesi ve CSS modül yükleri")}
-      ${renderDeveloperCollapse("Checkpoint ve kaynak teknik arşivi", `
-        ${renderV651SourcesSlimArchive(decisionReport)}
-      `, "Eski checkpoint, connector ve panel denetim kartları tek özet altında tutulur.")}
-      ${renderDeveloperCollapse("Kaynak Ayarları ve Özet", `
+    const srcList = Array.isArray(state.sources?.sources) ? state.sources.sources : [];
+    const snapRecs = Array.isArray(state.snapshot?.records) ? state.snapshot.records : [];
+    const byBook = {};
+    snapRecs.forEach(r => {
+      const b = String(r.bookmaker || "diğer").toLowerCase();
+      byBook[b] = (byBook[b] || 0) + 1;
+    });
+    const activeBooks = Object.entries(byBook).sort((a, b) => b[1] - a[1]);
+    return `<section class="v565-source-configuration v640-source-configuration" aria-label="Kaynak Yapılandırması">
+      <div class="v640-user-final sources ready" style="padding:18px;border-radius:16px;background:rgba(19,24,36,.92);border:1px solid rgba(255,255,255,.08);">
+        <div class="v640-user-head" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <div>
+            <span style="font-size:11px;letter-spacing:.08em;color:#38bdf8;font-weight:700;">KAYNAKLAR & VERİ MOTORU</span>
+            <h3 style="margin:4px 0;font-size:18px;color:#f8fafc;">Canlı Veri Kaynakları Aktif (${snapRecs.length.toLocaleString("tr-TR")} Kayıt)</h3>
+            <p style="margin:0;font-size:13px;color:#94a3b8;">Motor hafif modda çalışır; tüm büro dağılımı anlık önbellekten sıfır gecikmeyle gösterilir.</p>
+          </div>
+          <span style="padding:6px 12px;border-radius:999px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35);color:#34d399;font-size:12px;font-weight:700;">● Anlık Senkron</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px;">
+          ${activeBooks.map(([k, cnt]) => `<div style="padding:12px 14px;border-radius:12px;background:#111622;border:1px solid rgba(255,255,255,.07);display:flex;justify-content:space-between;align-items:center;">
+            <strong style="color:#e2e8f0;text-transform:uppercase;font-size:12px;">${escapeHtml(k)}</strong>
+            <span style="color:#38bdf8;font-weight:700;font-size:13px;">${cnt.toLocaleString("tr-TR")} oran</span>
+          </div>`).join("") || `<div style="color:#94a3b8;font-size:13px;">Snapshot kayıtları yüklendi (${srcList.length} tanımlı kaynak).</div>`}
+        </div>
         ${renderSourceOverviewPanel()}
-        ${renderSourceSettingsPanel()}
-        ${renderLiveReadinessPanel()}
-      `, "Kaynak skorları, adapter kapısı ve canlı geçiş kontrolü")}
-      ${renderDeveloperCollapse("Dry-run / Adapter Laboratuvarı", `
-        ${renderV597DryRunCompactPanel()}
-        ${renderDryRunPayloadPanel()}
-        ${renderDeveloperDetailsPanel()}
-      `, "JSON testleri, ham eşleşme tabloları ve teknik kaynak detayları")}
+      </div>
     </section>`;
   }
 

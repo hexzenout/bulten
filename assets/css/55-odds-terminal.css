@@ -7083,3 +7083,76 @@
   color: #86efac !important;
   font-weight: 850 !important;
 }
+
+
+/* === Sport & Sub-Tab Crisp Active/Inactive Polish === */
+.omega-tab-odds .v544-category-row {
+    padding: 8px 10px !important;
+    border-radius: 18px !important;
+    background: rgba(13, 17, 26, 0.85) !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+    gap: 8px !important;
+}
+.omega-tab-odds .v544-category-row button.odds-cat-button {
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    background: rgba(24, 29, 42, 0.72) !important;
+    color: #94a3b8 !important;
+    box-shadow: none !important;
+    opacity: 0.84 !important;
+    transition: all 0.16s ease !important;
+}
+.omega-tab-odds .v544-category-row button.odds-cat-button:hover {
+    opacity: 1 !important;
+    color: #f1f5f9 !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+    background: rgba(34, 41, 58, 0.92) !important;
+}
+.omega-tab-odds .v544-category-row button.football .odds-cat-icon { color: #10b981 !important; }
+.omega-tab-odds .v544-category-row button.basketball .odds-cat-icon { color: #f97316 !important; }
+.omega-tab-odds .v544-category-row button.volleyball .odds-cat-icon { color: #38bdf8 !important; }
+.omega-tab-odds .v544-category-row button.tennis .odds-cat-icon { color: #a3e635 !important; }
+
+/* Aktif Secili Spor / Mod Net Vurgusu */
+.omega-tab-odds .v544-category-row button.odds-cat-button.active {
+    opacity: 1 !important;
+    color: #ffffff !important;
+    transform: translateY(-1px) !important;
+}
+.omega-tab-odds .v544-category-row button.all.active {
+    background: linear-gradient(180deg, #334155, #1e293b) !important;
+    border: 1.5px solid #e2e8f0 !important;
+    box-shadow: 0 0 18px rgba(226, 232, 240, 0.22) !important;
+}
+.omega-tab-odds .v544-category-row button.football.active {
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.34), rgba(6, 78, 59, 0.65)) !important;
+    border: 1.5px solid #34d399 !important;
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.32) !important;
+}
+.omega-tab-odds .v544-category-row button.basketball.active {
+    background: linear-gradient(180deg, rgba(249, 115, 22, 0.34), rgba(124, 45, 18, 0.65)) !important;
+    border: 1.5px solid #fb923c !important;
+    box-shadow: 0 0 20px rgba(249, 115, 22, 0.32) !important;
+}
+.omega-tab-odds .v544-category-row button.volleyball.active {
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.34), rgba(12, 74, 110, 0.65)) !important;
+    border: 1.5px solid #38bdf8 !important;
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.32) !important;
+}
+.omega-tab-odds .v544-category-row button.tennis.active {
+    background: linear-gradient(180deg, rgba(163, 230, 53, 0.30), rgba(54, 83, 20, 0.65)) !important;
+    border: 1.5px solid #a3e635 !important;
+    box-shadow: 0 0 20px rgba(163, 230, 53, 0.30) !important;
+}
+.omega-tab-odds .v544-category-row button.polymarket {
+    opacity: 0.92 !important;
+    border: 1px solid rgba(59, 130, 246, 0.45) !important;
+    background: linear-gradient(180deg, #1d4ed8 0%, #1e3a8a 100%) !important;
+    color: #dbeafe !important;
+}
+.omega-tab-odds .v544-category-row button.polymarket.active {
+    opacity: 1 !important;
+    border: 1.5px solid #93c5fd !important;
+    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 22px rgba(59, 130, 246, 0.48) !important;
+}
