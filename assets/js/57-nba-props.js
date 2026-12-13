@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1347";
+  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1348";
   const LIVE_API_URL = "/api/nba-props";
   const LIVE_FB_API_URL = "/api/football-props";
 
@@ -334,7 +334,7 @@
       ? [...baseMatches.filter(m => m.leagueShort !== "NBA"), ...liveMatches]
       : [...baseMatches];
 
-    // Canlı Futbol oyuncu bahislerini (İddaa canlı tarama) mevcut kartlarla birebir baremde birleştir, yeni günün maçlarını otomatik ekle
+    // Canlı Futbol oyuncu bahislerini (İddaa + 1xBet/Betandyou canlı tarama) mevcut kartlarla birebir baremde birleştir, yeni günün maçlarını otomatik ekle
     const liveFbProps = Array.isArray(liveFb?.props) ? liveFb.props.map(normalizePropItem) : [];
     const liveFbMatches = Array.isArray(liveFb?.matches) ? liveFb.matches.map(normalizeMatchItem) : [];
     if (liveFbProps.length) {
@@ -359,10 +359,11 @@
         const fk = `${norm(fp.player)}|${fp.marketKey}|${Number(fp.line || 0).toFixed(1)}`;
         const existing = fbExactMap.get(fk);
         if (existing) {
-          const liveIddaa = (fp.books || []).find(b => b.book === "İddaa" && b.status === "live_prop");
-          if (liveIddaa) {
-            const others = (existing.books || []).filter(b => b.book !== "İddaa");
-            const nextBooks = [...others, liveIddaa].sort((a, b) => (Number(b.status === "live_prop") - Number(a.status === "live_prop")) || (Number(b.targetOdd || 0) - Number(a.targetOdd || 0)));
+          const freshLiveBooks = (fp.books || []).filter(b => b && b.status === "live_prop" && b.book);
+          if (freshLiveBooks.length) {
+            const freshNames = new Set(freshLiveBooks.map(b => b.book));
+            const others = (existing.books || []).filter(b => !freshNames.has(b.book));
+            const nextBooks = [...others, ...freshLiveBooks].sort((a, b) => (Number(b.status === "live_prop") - Number(a.status === "live_prop")) || (Number(b.targetOdd || b.overOdd || 0) - Number(a.targetOdd || a.overOdd || 0)));
             existing.books = nextBooks;
             existing.openBookNames = nextBooks.map(b => b.book);
             const topL = nextBooks.find(b => b.status === "live_prop" && Number(b.overOdd || 0) > 1);
@@ -371,7 +372,7 @@
               existing.bestBookOdd = topL.targetOdd || topL.overOdd;
               existing.bestBookUrl = topL.url || existing.bestBookUrl;
               existing.overOdd = topL.overOdd;
-              existing.underOdd = topL.underOdd ?? null;
+              existing.underOdd = topL.underOdd ?? existing.underOdd ?? null;
             }
           }
         } else {

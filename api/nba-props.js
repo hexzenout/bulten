@@ -97,11 +97,116 @@ export default async function handler(req, res) {
       return map;
     }
 
-    const [sb, dirData, injData, iddaaNbaMap] = await Promise.all([
+    const XBET_HEADERS = {
+      "User-Agent": UA,
+      "X-Svc-Source": "__BETTING_APP__",
+      "X-app-n": "__BETTING_APP__",
+      "Accept": "application/json, text/plain, */*"
+    };
+    const XBET_MIRRORS = [
+      { base: "https://afropari.com", gr: 2470, ref: 300, fc: 190 },
+      { base: "https://melbet.com", gr: 8, ref: 8, fc: 190 },
+      { base: "https://linebet.com", gr: 65, ref: 65, fc: 190 }
+    ];
+    const XBET_BK_GT52 = {
+      850: ["points", "param", 1807, 1806],
+      3355: ["points", "int_plus", 4649, null],
+      749: ["rebounds", "param", 1489, 1490],
+      751: ["assists", "param", 1491, 1492],
+      755: ["threes", "param", 1495, 1496],
+      11293: ["threes", "int_plus", 15979, null],
+      7035: ["pts_reb", "param", 5671, 5672],
+      7037: ["pts_ast", "param", 5673, 5674],
+      8073: ["ast_reb", "param", 7141, 7142],
+      11481: ["pra", "param", 16427, 16428],
+      11473: ["steals", "param", 16415, 16416],
+      11477: ["blocks", "param", 16421, 16422],
+      11475: ["stl_blk", "param", 16418, 16419],
+      8057: ["dd", 0.5, 7115, null],
+      9124: ["td", 0.5, 9298, null]
+    };
+
+    async function fetchXbetNbaProps() {
+      const map = new Map();
+      try {
+        let activeMir = null;
+        let items = [];
+        for (const mir of XBET_MIRRORS) {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 3000);
+          try {
+            const r = await fetch(`${mir.base}/service-api/main-line-feed/v3/topgames1x2?cfView=3&count=60&country=${mir.fc}&fcountry=${mir.fc}&gr=${mir.gr}&grMode=4&lng=tr&ref=${mir.ref}&sportIds=3`, { headers: XBET_HEADERS, signal: ctrl.signal });
+            if (r.ok) {
+              const d = await r.json();
+              const arr = Array.isArray(d) ? d : (d?.items || d?.data || []);
+              if (arr.length) { activeMir = mir; items = arr; break; }
+            }
+          } catch (_) {} finally { clearTimeout(t); }
+        }
+        if (!activeMir) return map;
+        const nbaGames = items.filter(it => /nba/i.test(String(it?.liga?.name || it?.L || ""))).slice(0, 12);
+        await Promise.all(nbaGames.map(async g => {
+          const gid = g?.id || g?.I;
+          if (!gid) return;
+          const fetchXb = async (url, ms) => {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), ms);
+            try {
+              const r = await fetch(url, { headers: XBET_HEADERS, signal: ctrl.signal });
+              return r.ok ? await r.json() : null;
+            } catch (_) { return null; } finally { clearTimeout(t); }
+          };
+          const [info, evd] = await Promise.all([
+            fetchXb(`${activeMir.base}/service-api/main-line-feed/v3/gameInfo?country=${activeMir.fc}&fcountry=${activeMir.fc}&gameId=${gid}&gr=${activeMir.gr}&lng=tr&ref=${activeMir.ref}`, 3000),
+            fetchXb(`${activeMir.base}/service-api/main-line-feed/v3/gameEvents?cfView=3&countEvents=1200&country=${activeMir.fc}&fcountry=${activeMir.fc}&gameId=${gid}&gr=${activeMir.gr}&grMode=4&lng=tr&marketType=1&ref=${activeMir.ref}`, 3200)
+          ]);
+          if (!info || !evd) return;
+          const sgMeta = new Map((info.subGamesForMainGame || []).filter(s => s?.id).map(s => [Number(s.id), s]));
+          for (const sg of (evd.subGamesForMainGame || [])) {
+            const meta = sgMeta.get(Number(sg?.id || 0));
+            if (!meta || meta.gameTypeId !== 52 || meta.period) continue;
+            for (const eg of (sg.eventGroups || [])) {
+              const spec = XBET_BK_GT52[eg?.groupId];
+              if (!spec) continue;
+              const [mkey, lineMode, overT, underT] = spec;
+              const flatEvs = (eg.events || []).flatMap(c => Array.isArray(c) ? c : [c]).filter(Boolean);
+              for (const ev of flatEvs) {
+                const evT = ev?.type;
+                if (evT !== overT && evT !== underT) continue;
+                let pname = String(ev?.playerName || ev?.player?.name || "").replace(/\(.*?\)/g, "").trim();
+                if (!pname || pname.includes("/")) continue;
+                if (pname.includes(",")) {
+                  const ps = pname.split(",").map(x => x.trim()).filter(Boolean);
+                  if (ps.length === 2) pname = `${ps[1]} ${ps[0]}`;
+                }
+                const cf = Number(ev?.cf);
+                if (!Number.isFinite(cf) || cf < 1.03 || cf > 25) continue;
+                let lval;
+                if (typeof lineMode === "number") lval = Number(lineMode.toFixed(1));
+                else {
+                  const rawP = Number(ev?.parameter);
+                  if (!Number.isFinite(rawP)) continue;
+                  lval = Number((lineMode === "int_plus" ? rawP - 0.5 : rawP).toFixed(1));
+                }
+                const k = `${norm(pname)}|${mkey}|${lval.toFixed(1)}`;
+                const prev = map.get(k) || { overOdd: null, underOdd: null };
+                if (evT === overT) prev.overOdd = Number(cf.toFixed(2));
+                else if (evT === underT) prev.underOdd = Number(cf.toFixed(2));
+                map.set(k, prev);
+              }
+            }
+          }
+        }));
+      } catch (_) {}
+      return map;
+    }
+
+    const [sb, dirData, injData, iddaaNbaMap, xbetNbaMap] = await Promise.all([
       fetchJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard", 5000),
       fetchJson("https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=false&page=1&limit=350&sort=general.avgMinutes:desc", 5000),
       fetchJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries", 5000),
-      fetchIddaaNbaProps()
+      fetchIddaaNbaProps(),
+      fetchXbetNbaProps()
     ]);
 
     const events = (sb?.events || []).filter(e => e?.competitions?.[0]?.status?.type?.state !== "post");
@@ -270,7 +375,9 @@ export default async function handler(req, res) {
       if (starsOut.length && recSide === "Üst" && !playerOut) edgeScore = Math.min(99, edgeScore + 6);
 
       const pnorm = norm(ainfo.name);
-      const exactIddaaOdd = iddaaNbaMap.get(`${pnorm}|${p.marketKey}|${Number(p.line.toFixed(1))}`);
+      const lineStr = Number(p.line.toFixed(1));
+      const exactIddaaOdd = iddaaNbaMap.get(`${pnorm}|${p.marketKey}|${lineStr}`);
+      const exactXbet = xbetNbaMap.get(`${pnorm}|${p.marketKey}|${lineStr.toFixed(1)}`);
       const books = [];
       if (Number.isFinite(p.overOdd) && p.overOdd > 1.01) {
         const stakeTarget = (recSide === "Alt" && p.underOdd) ? p.underOdd : p.overOdd;
@@ -291,6 +398,17 @@ export default async function handler(req, res) {
           underOdd: null,
           targetOdd: exactIddaaOdd,
           url: "https://www.iddaa.com/program/basketbol"
+        });
+      }
+      if (exactXbet && (exactXbet.overOdd || exactXbet.underOdd)) {
+        const xbTarget = (recSide === "Alt" && exactXbet.underOdd) ? exactXbet.underOdd : (exactXbet.overOdd || exactXbet.underOdd);
+        books.push({
+          book: "1xBet / Betandyou",
+          status: "live_prop",
+          overOdd: exactXbet.overOdd || exactXbet.underOdd,
+          underOdd: exactXbet.underOdd ?? null,
+          targetOdd: xbTarget,
+          url: "/api/book-redirect?book=1xbet"
         });
       }
       books.sort((a, b) => (Number(b.targetOdd || 0) - Number(a.targetOdd || 0)));

@@ -1,5 +1,8 @@
 // Live Football Player Props API (/api/football-props)
-// Automatically pulls today's & upcoming live Football player props from Iddaa (Goals, Shots 1+/2+/3+, SOT 1+/2+, Assists, Cards)
+// Automatically pulls today's & upcoming live Football player props from BOTH:
+//   1) İddaa (Goals, Shots 1+/2+/3+, SOT 1+/2+, Assists, Cards)
+//   2) 1xBet / Betandyou (BetB2B V3 gameTypeId=52: Goals, 2+ Goals, Shots, SOT, Assists, Cards)
+// Merges exact player + market + line for live multi-bookmaker odds comparison.
 // Cached 15 min at Vercel edge so Football Player Props stay fresh every day with zero manual runs.
 
 export default async function handler(req, res) {
@@ -9,12 +12,24 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(200).end();
 
   const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+  const XBET_HEADERS = {
+    "User-Agent": UA,
+    "X-Svc-Source": "__BETTING_APP__",
+    "X-app-n": "__BETTING_APP__",
+    "Accept": "application/json, text/plain, */*"
+  };
+  const XBET_MIRRORS = [
+    { base: "https://afropari.com", domain: "afropari.com", gr: 2470, ref: 300, fc: 190 },
+    { base: "https://melbet.com", domain: "melbet.com", gr: 8, ref: 8, fc: 190 },
+    { base: "https://linebet.com", domain: "linebet.com", gr: 65, ref: 65, fc: 190 }
+  ];
 
-  async function fetchJson(url, timeoutMs = 4500) {
+  async function fetchJson(url, timeoutMs = 4200, extraHeaders = null) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const r = await fetch(url, { headers: { "User-Agent": UA, "Accept": "application/json" }, signal: ctrl.signal });
+      const headers = extraHeaders || { "User-Agent": UA, "Accept": "application/json" };
+      const r = await fetch(url, { headers, signal: ctrl.signal });
       if (!r.ok) return null;
       return await r.json();
     } catch (_) {
@@ -32,35 +47,107 @@ export default async function handler(req, res) {
       .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   }
 
+  function cleanPlayerName(raw) {
+    let s = String(raw || "").replace(/\(.*?\)/g, "").trim();
+    if (s.includes(",")) {
+      const parts = s.split(",").map(x => x.trim()).filter(Boolean);
+      if (parts.length === 2) s = `${parts[1]} ${parts[0]}`;
+    }
+    return s.replace(/\s+/g, " ").trim();
+  }
+
+  function playerNameKeys(raw) {
+    const pnorm = norm(cleanPlayerName(raw));
+    if (pnorm.length < 4) return [];
+    const keys = [pnorm];
+    const toks = pnorm.split(" ").filter(Boolean);
+    if (toks.length >= 3) {
+      for (const cand of [
+        `${toks[0]} ${toks[toks.length - 1]}`,
+        `${toks[toks.length - 2]} ${toks[toks.length - 1]}`,
+        `${toks[0]} ${toks[1]}`,
+        `${toks[toks.length - 1]} ${toks[toks.length - 2]}`
+      ]) {
+        if (cand.length >= 5 && !keys.includes(cand)) keys.push(cand);
+      }
+    }
+    return keys;
+  }
+
   function mapLeague(cname) {
     const low = String(cname || "").toLowerCase();
+    if (/u19|u20|u21|u23|amatör|amator|rezerv|reserve|cyber|esports|kadın|kadin|women|fem/i.test(low)) return null;
     if (low.includes("süper lig") || low.includes("super lig")) return { short: "Süper Lig", group: "superlig" };
-    if (low.includes("premier") && !low.includes("iskoc") && !low.includes("ukrayna") && !low.includes("rusya")) return { short: "Premier League", group: "top5" };
-    if (low.includes("laliga") || low.includes("la liga")) return { short: "La Liga", group: "top5" };
-    if (low.includes("serie a") && !low.includes("brezil")) return { short: "Serie A", group: "top5" };
-    if (low.includes("bundesliga") && !low.includes("avusturya")) return { short: "Bundesliga", group: "top5" };
+    if (low.includes("premier") && !low.includes("iskoc") && !low.includes("ukrayna") && !low.includes("rusya") && !low.includes("galler") && !low.includes("irlanda") && !low.includes("misir")) return { short: "Premier League", group: "top5" };
+    if (low.includes("laliga") || low.includes("la liga") || (low.includes("ispanya") && low.includes("primera"))) return { short: "La Liga", group: "top5" };
+    if (low.includes("serie a") && !low.includes("brezil") && !low.includes("ekvador")) return { short: "Serie A", group: "top5" };
+    if (low.includes("bundesliga") && !low.includes("avusturya") && !low.includes("2.")) return { short: "Bundesliga", group: "top5" };
     if (low.includes("ligue 1") || low.includes("fransa lig 1")) return { short: "Ligue 1", group: "top5" };
-    if (low.includes("şampiyonlar") || low.includes("sampiyonlar") || low.includes("champions")) return { short: "UCL", group: "uefa" };
+    if (low.includes("şampiyonlar") || low.includes("sampiyonlar") || low.includes("champions league")) return { short: "UCL", group: "uefa" };
     if (low.includes("avrupa ligi") || low.includes("europa league")) return { short: "UEL", group: "uefa" };
-    if (low.includes("konferans") || low.includes("conference")) return { short: "UECL", group: "uefa" };
-    if (low.includes("championship")) return { short: "Championship", group: "extra3" };
-    if (low.includes("eredivisie") || low.includes("hollanda")) return { short: "Eredivisie", group: "extra3" };
-    if (low.includes("portekiz") || low.includes("primeira")) return { short: "Primeira Liga", group: "extra3" };
+    if (low.includes("konferans") || low.includes("conference league")) return { short: "UECL", group: "uefa" };
+    if (low.includes("championship") && !low.includes("iskoc")) return { short: "Championship", group: "extra3" };
+    if (low.includes("eredivisie") || (low.includes("hollanda") && !low.includes("2"))) return { short: "Eredivisie", group: "extra3" };
+    if (low.includes("portekiz") || low.includes("primeira") || low.includes("liga portugal")) return { short: "Primeira Liga", group: "extra3" };
     return null;
   }
 
-  const ST_MAP = {
-    12: { key: "anytime_goal", label: "Gol Atar (0.5 Üst)", short: "Gol" },
-    797: { key: "assists", label: "Asist Yapar (0.5 Üst / 1+)", short: "Asist" },
-    852: { key: "total_shots", label: "Toplam Şut", short: "Şut" },
-    799: { key: "shots_on_target", label: "İsabetli Şut", short: "İsabetli Şut" },
-    794: { key: "player_card", label: "Kart Görür (0.5 Üst)", short: "Kart" }
+  function flattenGroupEvents(eg) {
+    const cols = eg?.events || [];
+    const flat = [];
+    for (const col of cols) {
+      if (Array.isArray(col)) {
+        for (const ev of col) {
+          if (ev && typeof ev === "object") flat.push(ev);
+        }
+      } else if (col && typeof col === "object") {
+        flat.push(col);
+      }
+    }
+    return flat;
+  }
+
+  const MARKET_META = {
+    anytime_goal: { label: "Gol Atar (0.5 Üst)", short: "Gol" },
+    goals_2plus: { label: "2+ Gol Atar (1.5 Üst)", short: "2+ Gol" },
+    assists: { label: "Asist Yapar (0.5 Üst / 1+)", short: "Asist" },
+    total_shots: { label: "Toplam Şut", short: "Şut" },
+    shots_on_target: { label: "İsabetli Şut", short: "İsabetli Şut" },
+    player_card: { label: "Kart Görür (0.5 Üst)", short: "Kart" }
   };
 
-  try {
+  const IDDAA_ST_MAP = {
+    12: "anytime_goal",
+    797: "assists",
+    852: "total_shots",
+    799: "shots_on_target",
+    794: "player_card"
+  };
+
+  const XBET_FB_GT52 = {
+    119: { key: "anytime_goal", lineMode: 0.5, overT: 5869, underT: 5870 },
+    737: { key: "goals_2plus", lineMode: 1.5, overT: 1444, underT: 1445 },
+    2732: { key: "assists", lineMode: 0.5, overT: 3545, underT: 3546 },
+    3201: { key: "player_card", lineMode: 0.5, overT: 4365, underT: 4366 },
+    3217: { key: "shots_on_target", lineMode: "param", overT: 4416, underT: 4417 },
+    3357: { key: "total_shots", lineMode: "param", overT: 4650, underT: 4651 }
+  };
+
+  function formatMarketLabel(mkey, line) {
+    const meta = MARKET_META[mkey] || { label: mkey, short: mkey };
+    if (mkey === "total_shots" || mkey === "shots_on_target") {
+      const cnt = Math.round(Number(line) + 0.5);
+      return `${meta.label} (${Number(line).toFixed(1)} Üst / ${cnt}+)`;
+    }
+    return meta.label;
+  }
+
+  async function scanIddaaFootball() {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const maxSec = nowSec + 72 * 3600;
     const [compData, evData] = await Promise.all([
-      fetchJson("https://sportsbookv2.iddaa.com/sportsbook/competitions", 4500),
-      fetchJson("https://sportsbookv2.iddaa.com/sportsbook/events?st=1&type=0&version=0", 5000)
+      fetchJson("https://sportsbookv2.iddaa.com/sportsbook/competitions", 4000),
+      fetchJson("https://sportsbookv2.iddaa.com/sportsbook/events?st=1&type=0&version=0", 4500)
     ]);
 
     const compMap = new Map();
@@ -68,14 +155,11 @@ export default async function handler(req, res) {
       if (c && c.i != null) compMap.set(String(c.i), String(c.n || ""));
     }
 
-    const nowSec = Math.floor(Date.now() / 1000);
-    const maxSec = nowSec + 72 * 3600;
     const rawEvents = (evData?.data?.events || []).filter(e => {
       if (!e || !e.i || !e.hn || !e.an) return false;
       const ts = Number(e.d || 0);
       if (ts && (ts < nowSec - 3600 || ts > maxSec)) return false;
       const cname = compMap.get(String(e.ci || "")) || "";
-      if (/u19|u20|u21|amatör|rezerv/i.test(cname)) return false;
       return Boolean(mapLeague(cname));
     });
 
@@ -83,12 +167,12 @@ export default async function handler(req, res) {
     const targetEvents = rawEvents.slice(0, 26);
 
     const dets = await Promise.all(targetEvents.map(async ev => {
-      const det = await fetchJson(`https://sportsbookv2.iddaa.com/sportsbook/event/${ev.i}`, 4000);
+      const det = await fetchJson(`https://sportsbookv2.iddaa.com/sportsbook/event/${ev.i}`, 3500);
       return { ev, det };
     }));
 
-    const matches = [];
-    const props = [];
+    const outMatches = [];
+    const outProps = [];
     const seenIds = new Set();
 
     for (const { ev, det } of dets) {
@@ -104,27 +188,25 @@ export default async function handler(req, res) {
       let matchPropsCount = 0;
 
       for (const m of mkts) {
-        const meta = ST_MAP[m?.st];
-        if (!meta) continue;
+        const mkey = IDDAA_ST_MAP[m?.st];
+        if (!mkey) continue;
+        const meta = MARKET_META[mkey];
         for (const o of (m.o || [])) {
           const rawName = String(o?.n || "").trim();
           const oddVal = Number(o?.odd);
           if (!rawName || !Number.isFinite(oddVal) || oddVal < 1.04 || oddVal > 28) continue;
           const pm = rawName.match(/^(.+?)\s+(\d+)\+\s*$/);
           const cnt = pm ? Number(pm[2]) : null;
-          const cleanPlayer = (pm ? pm[1] : rawName).replace(/\(.*?\)/g, "").trim();
+          const cleanPlayer = cleanPlayerName(pm ? pm[1] : rawName);
           if (cleanPlayer.length < 4) continue;
           const line = cnt ? Number((cnt - 0.5).toFixed(1)) : 0.5;
-          const marketLabel = cnt
-            ? `${meta.label} (${line} Üst / ${cnt}+)`
-            : meta.label;
-          const pid = `fb-live-${ev.i}-${norm(cleanPlayer).replace(/\s+/g, "_")}-${meta.key}-${String(line).replace(".", "_")}`;
+          const pid = `fb-live-${ev.i}-${norm(cleanPlayer).replace(/\s+/g, "_")}-${mkey}-${String(line).replace(".", "_")}`;
           if (seenIds.has(pid)) continue;
           seenIds.add(pid);
           matchPropsCount += 1;
 
           const oddFixed = Number(oddVal.toFixed(2));
-          props.push({
+          outProps.push({
             id: pid,
             sport: "football",
             league: cname,
@@ -141,8 +223,8 @@ export default async function handler(req, res) {
             team: "",
             pos: "",
             playerOut: "",
-            marketKey: meta.key,
-            marketLabel,
+            marketKey: mkey,
+            marketLabel: formatMarketLabel(mkey, line),
             marketShort: meta.short,
             line,
             openLine: line,
@@ -174,7 +256,7 @@ export default async function handler(req, res) {
       }
 
       if (matchPropsCount > 0) {
-        matches.push({
+        outMatches.push({
           eventId,
           sport: "football",
           league: cname,
@@ -190,11 +272,243 @@ export default async function handler(req, res) {
       }
     }
 
+    return { matches: outMatches, props: outProps };
+  }
+
+  async function scanXbetFootball() {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const maxSec = nowSec + 72 * 3600;
+    let activeMirror = null;
+    let rawGames = [];
+
+    for (const mir of XBET_MIRRORS) {
+      const topUrl = `${mir.base}/service-api/main-line-feed/v3/topgames1x2?cfView=3&count=90&country=${mir.fc}&fcountry=${mir.fc}&gr=${mir.gr}&grMode=4&lng=tr&ref=${mir.ref}&sportIds=1`;
+      const data = await fetchJson(topUrl, 3200, XBET_HEADERS);
+      const items = Array.isArray(data) ? data : (data?.items || data?.data || []);
+      if (Array.isArray(items) && items.length > 0) {
+        activeMirror = mir;
+        rawGames = items;
+        break;
+      }
+    }
+
+    if (!activeMirror || !rawGames.length) return { mirror: null, rows: [] };
+
+    const targetGames = [];
+    const seenGids = new Set();
+    for (const item of rawGames) {
+      const gid = item?.id || item?.I;
+      if (!gid || seenGids.has(gid)) continue;
+      const startTs = Number(item?.startTs || item?.S || 0);
+      if (startTs && (startTs < nowSec - 3600 || startTs > maxSec)) continue;
+      const league = String(item?.liga?.name || item?.L || "").trim();
+      const lg = mapLeague(league);
+      if (!lg) continue;
+      const home = String(item?.opponent1?.fullName || item?.O1 || "").trim();
+      const away = String(item?.opponent2?.fullName || item?.O2 || "").trim();
+      if (!home || !away) continue;
+      seenGids.add(gid);
+      targetGames.push({ gid, league, lg, home, away, startTs });
+    }
+
+    const inspectGames = targetGames.slice(0, 18);
+    const results = await Promise.all(inspectGames.map(async g => {
+      const { base, gr, ref, fc } = activeMirror;
+      const infoUrl = `${base}/service-api/main-line-feed/v3/gameInfo?country=${fc}&fcountry=${fc}&gameId=${g.gid}&gr=${gr}&lng=tr&ref=${ref}`;
+      const evUrl = `${base}/service-api/main-line-feed/v3/gameEvents?cfView=3&countEvents=1200&country=${fc}&fcountry=${fc}&gameId=${g.gid}&gr=${gr}&grMode=4&lng=tr&marketType=1&ref=${ref}`;
+      const [infoData, evData] = await Promise.all([
+        fetchJson(infoUrl, 3200, XBET_HEADERS),
+        fetchJson(evUrl, 3400, XBET_HEADERS)
+      ]);
+      if (!infoData || !evData) return [];
+
+      const sgMeta = new Map();
+      for (const sg of (infoData.subGamesForMainGame || [])) {
+        if (sg && sg.id) sgMeta.set(Number(sg.id), sg);
+      }
+
+      const pairMap = new Map();
+      for (const sg of (evData.subGamesForMainGame || [])) {
+        const meta = sgMeta.get(Number(sg?.id || 0));
+        if (!meta || meta.gameTypeId !== 52 || meta.period) continue;
+        for (const eg of (sg.eventGroups || [])) {
+          const spec = XBET_FB_GT52[eg?.groupId];
+          if (!spec) continue;
+          for (const ev of flattenGroupEvents(eg)) {
+            const evT = ev?.type;
+            if (evT !== spec.overT && evT !== spec.underT) continue;
+            const rawPlayer = String(ev?.playerName || ev?.player?.name || "").trim();
+            if (!rawPlayer || rawPlayer.includes("/")) continue;
+            const cf = Number(ev?.cf);
+            if (!Number.isFinite(cf) || cf < 1.03 || cf > 28) continue;
+            let lval;
+            if (typeof spec.lineMode === "number") {
+              lval = Number(spec.lineMode.toFixed(1));
+            } else {
+              const rawP = Number(ev?.parameter);
+              if (!Number.isFinite(rawP)) continue;
+              lval = Number(rawP.toFixed(1));
+            }
+            const cleanP = cleanPlayerName(rawPlayer);
+            if (cleanP.length < 4) continue;
+            const pk = `${cleanP}|${spec.key}|${lval.toFixed(1)}`;
+            const slot = pairMap.get(pk) || { player: cleanP, mkey: spec.key, line: lval, overOdd: null, underOdd: null };
+            const fv = Number(cf.toFixed(2));
+            if (evT === spec.overT) slot.overOdd = fv;
+            else if (evT === spec.underT) slot.underOdd = fv;
+            pairMap.set(pk, slot);
+          }
+        }
+      }
+
+      return [...pairMap.values()]
+        .filter(s => s.overOdd != null)
+        .map(s => ({ ...s, game: g }));
+    }));
+
+    return { mirror: activeMirror.domain, rows: results.flat() };
+  }
+
+  try {
+    const [iddaaRes, xbetRes] = await Promise.all([
+      scanIddaaFootball(),
+      scanXbetFootball()
+    ]);
+
+    const matches = [...iddaaRes.matches];
+    const props = [...iddaaRes.props];
+    const matchKeySet = new Set(matches.map(m => `${norm(m.home)}|${norm(m.away)}`));
+
+    // Index existing İddaa props by all player name keys + market + exact line
+    const propIndex = new Map();
+    for (const p of props) {
+      const lk = Number(p.line || 0).toFixed(1);
+      for (const pk of playerNameKeys(p.player)) {
+        const key = `${pk}|${p.marketKey}|${lk}`;
+        if (!propIndex.has(key)) propIndex.set(key, p);
+      }
+    }
+
+    let xbetMatchedCount = 0;
+    let xbetAddedCount = 0;
+
+    for (const xr of (xbetRes.rows || [])) {
+      const lk = Number(xr.line || 0).toFixed(1);
+      const pkeys = playerNameKeys(xr.player);
+      let existing = null;
+      for (const pk of pkeys) {
+        const hit = propIndex.get(`${pk}|${xr.mkey}|${lk}`);
+        if (hit) {
+          existing = hit;
+          break;
+        }
+      }
+
+      const xbetBook = {
+        book: "1xBet / Betandyou",
+        status: "live_prop",
+        overOdd: xr.overOdd,
+        underOdd: xr.underOdd,
+        targetOdd: xr.overOdd,
+        url: "/api/book-redirect?book=1xbet"
+      };
+
+      if (existing) {
+        const others = (existing.books || []).filter(b => b.book !== "1xBet / Betandyou");
+        const nextBooks = [...others, xbetBook].sort((a, b) => Number(b.targetOdd || b.overOdd || 0) - Number(a.targetOdd || a.overOdd || 0));
+        existing.books = nextBooks;
+        existing.openBookNames = nextBooks.map(b => b.book);
+        const top = nextBooks[0];
+        if (top) {
+          existing.bestBook = top.book;
+          existing.bestBookOdd = top.targetOdd || top.overOdd;
+          existing.bestBookUrl = top.url || existing.bestBookUrl;
+          existing.overOdd = top.overOdd;
+          existing.underOdd = top.underOdd ?? existing.underOdd ?? null;
+        }
+        xbetMatchedCount += 1;
+      } else {
+        const g = xr.game;
+        const meta = MARKET_META[xr.mkey] || { label: xr.mkey, short: xr.mkey };
+        const kickoff = g.startTs ? new Date(g.startTs * 1000).toISOString() : "";
+        const eventId = `fb-live-xbet-${g.gid}`;
+        const mk = `${norm(g.home)}|${norm(g.away)}`;
+        if (!matchKeySet.has(mk)) {
+          matchKeySet.add(mk);
+          matches.push({
+            eventId,
+            sport: "football",
+            league: g.league,
+            leagueShort: g.lg.short,
+            leagueGroup: g.lg.group,
+            match: `${g.home} - ${g.away}`,
+            home: g.home,
+            away: g.away,
+            kickoff,
+            isLive: false,
+            propsCount: 1
+          });
+        }
+        const newProp = {
+          id: `fb-live-xb-${g.gid}-${norm(xr.player).replace(/\s+/g, "_")}-${xr.mkey}-${String(xr.line).replace(".", "_")}`,
+          sport: "football",
+          league: g.league,
+          leagueShort: g.lg.short,
+          leagueGroup: g.lg.group,
+          eventId,
+          match: `${g.home} - ${g.away}`,
+          home: g.home,
+          away: g.away,
+          kickoff,
+          isLive: false,
+          athleteId: norm(xr.player),
+          player: xr.player,
+          team: "",
+          pos: "",
+          playerOut: "",
+          marketKey: xr.mkey,
+          marketLabel: formatMarketLabel(xr.mkey, xr.line),
+          marketShort: meta.short,
+          line: xr.line,
+          openLine: xr.line,
+          lineMove: 0,
+          overOdd: xr.overOdd,
+          underOdd: xr.underOdd,
+          bookmaker: "1xBet / Betandyou",
+          books: [xbetBook],
+          openBookNames: ["1xBet / Betandyou"],
+          bestBook: "1xBet / Betandyou",
+          bestBookOdd: xr.overOdd,
+          bestBookUrl: "/api/book-redirect?book=1xbet",
+          last5: [],
+          last10: [],
+          gamesCount: 0,
+          recSide: "",
+          recPct: 0,
+          recHitStr: "",
+          ladder: []
+        };
+        props.push(newProp);
+        for (const pk of pkeys) {
+          const key = `${pk}|${xr.mkey}|${lk}`;
+          if (!propIndex.has(key)) propIndex.set(key, newProp);
+        }
+        xbetAddedCount += 1;
+      }
+    }
+
     return res.status(200).json({
-      version: "v1347-live-football-props",
+      version: "v1348-live-football-props-multi",
       generatedAt: new Date().toISOString(),
       matchesCount: matches.length,
       totalProps: props.length,
+      sources: {
+        iddaa: iddaaRes.props.length,
+        xbetMirror: xbetRes.mirror,
+        xbetTotal: (xbetRes.rows || []).length,
+        xbetMatched: xbetMatchedCount,
+        xbetAdded: xbetAddedCount
+      },
       matches,
       props
     });
