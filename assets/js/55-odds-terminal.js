@@ -6042,12 +6042,31 @@
       seenMarketLine.add(mlKey);
       seenHotMatches.set(mk, cnt + 1);
       sports.push(r);
-      if (sports.length >= 8) break;
+      if (sports.length >= 18) break;
     }
     const poly = state.sport === "all"
       ? (state.livePolymarket?.markets || []).filter(m => !isPolymarketContractExpired(m) && Number(m.edgePct || 0) >= 4 && Number(m.hoursLeft ?? 99) <= 48 && Number(m.current || 0) >= 1.15).slice(0, 6)
       : [];
-    if (!sports.length && !poly.length) return "";
+    if (!sports.length && !poly.length) {
+      const spName = ({ football: "Futbol", basketball: "Basketbol", volleyball: "Voleybol", tennis: "Tenis" }[state.sport] || "bu branş");
+      return `<section class="v546-live-hot-deck" aria-label="Canlı Sıcak Fırsatlar">
+        <div class="v546-hot-head">
+          <div>
+            <span>MANUEL & ANLIK VURUŞ RADARI</span>
+            <h3>Yalnızca Gerçek Fiyat Hataları, Barem Farkları & Seri Fırsatları</h3>
+          </div>
+          <button type="button" class="v541-poly-refresh-btn" data-odds-action="refresh"><i class="fa-solid fa-rotate"></i> Anlık Tara</button>
+        </div>
+        <div style="padding:26px 18px;text-align:center;border-radius:12px;background:rgba(15,23,42,.72);border:1px dashed rgba(148,163,184,.22);color:#cbd5e1;">
+          <b style="display:block;font-size:14.5px;color:#f8fafc;margin-bottom:6px;">Şu an ${escapeHtml(spName)} tarafında gerçek matematiksel fırsat yakalanmadı</b>
+          <span style="font-size:12.5px;color:#94a3b8;display:block;margin-bottom:14px;">Normal bahis sitesi gibi sıradan oranları listelemiyoruz; yalnızca keskin piyasa farkı, avantajlı barem veya güçlü seri yakalandığında buraya düşer.</span>
+          <div style="display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+            <button type="button" class="v541-poly-refresh-btn" data-odds-tab="nba-props"><i class="fa-solid fa-crosshairs"></i> Oyuncu Bahisleri Fırsatlarına Bak</button>
+            <button type="button" class="v541-poly-refresh-btn" data-odds-tab="all-sites"><i class="fa-solid fa-list"></i> Tüm Canlı Maçları Gör</button>
+          </div>
+        </div>
+      </section>`;
+    }
     const siteBtnsHtml = renderQuickPlaySites();
     return `<section class="v546-live-hot-deck" aria-label="Canlı Sıcak Fırsatlar">
       <div class="v546-hot-head">
@@ -6818,24 +6837,8 @@
   }
 
   function renderOpportunities() {
-    const hasLiveAny = allSportsPool().length > 0 || polymarketRecords(true).length > 0;
-    if (hasLiveAny) {
-      return `
-        ${renderLiveHotDeck()}
-        ${renderLiveSportsMatchesDeck()}
-      `;
-    }
-    const engine = oddsSignalEngineResults();
-    const megaReport = buildV617MegaConsolidationReport();
-    const decisionReport = buildV651CheckpointDecisionReport(megaReport);
-    return `
-      ${renderLiveHotDeck()}
-      ${renderV651CheckpointDecisionHero(megaReport)}
-      ${renderV641OpportunityFinal(engine, megaReport)}
-      ${renderDeveloperCollapse("Teknik arşiv: radar ve sinyal özeti", `
-        ${renderV651RadarSlimArchive(decisionReport)}
-      `, "Eski radar kartları tek özet altında tutulur; ana görünüm sade kalır.")}
-    `;
+    // Fırsat Radarı yalnızca gerçek matematiksel fırsatları gösterir; düz maç/oran listesi "Canlı Maçlar" sekmesindedir.
+    return renderLiveHotDeck();
   }
 
   function panel(title, html, tone = "") {
