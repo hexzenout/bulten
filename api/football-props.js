@@ -324,6 +324,7 @@ export default async function handler(req, res) {
       const home = String(item?.opponent1?.fullName || item?.O1 || "").trim();
       const away = String(item?.opponent2?.fullName || item?.O2 || "").trim();
       if (!home || !away) continue;
+      if (/cyber|siber|esport|e-?sport|virtual|sanal|fifa|efootball|pes\b|2k\b|sim\b|simulated|short|3x3|4x4|5x5|u19|u20|u21|u23|amatör|amator|rezerv|reserve|kadın|kadin|women|fem|\(w\)|\(k\)/i.test(`${league} ${home} ${away}`)) continue;
       const matchedIddaa = findMatchingIddaaMatch(home, away, startTs, iddaaMatchesRef);
       const lg = mapLeague(league) || (matchedIddaa ? { short: matchedIddaa.leagueShort, group: matchedIddaa.leagueGroup } : null);
       if (!lg) continue;

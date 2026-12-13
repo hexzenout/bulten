@@ -243,8 +243,10 @@ export default async function handler(req, res) {
               const vals = Array.isArray(d?.Value) ? d.Value : [];
               const filtered = vals.filter(v => {
                 const lg = String(v?.L || v?.LE || "");
-                if (/g-?lig|g league|women|kadın|kadin|u19|u20|u21|cyber|esports/i.test(lg)) return false;
-                const byTeamTime = matchesByTeamAndTime(v.O1 || v.O1E, v.O2 || v.O2E, Number(v.S || 0), espnRefGames);
+                const h = String(v?.O1 || v?.O1E || "");
+                const a = String(v?.O2 || v?.O2E || "");
+                if (/g-?lig|g league|women|kadın|kadin|u19|u20|u21|cyber|siber|esport|e-?sport|virtual|sanal|nba\s*2k|2k\d|sim\b|simulated|3x3|4x4|short|\(w\)|\(k\)/i.test(`${lg} ${h} ${a}`)) return false;
+                const byTeamTime = matchesByTeamAndTime(h, a, Number(v.S || 0), espnRefGames);
                 return byTeamTime || /\bnba\b|amerika basketbol|euroleague|eurolig/i.test(lg);
               });
               if (filtered.length) {
