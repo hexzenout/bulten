@@ -6245,6 +6245,11 @@
     return parts.join(" ") || String(r.info || "");
   }
 
+  function isBlockedLotteryMarket(r) {
+    const txt = `${r?.matchedMarketId || ""} ${r?.marketId || ""} ${r?.market || ""} ${r?.marketLabel || ""}`.toLowerCase();
+    return /kirmizi|kırmızı|red_card|penalti|penaltı|penalty|tek_cift|odd_even|exact_score|correct_score|4plus|5plus/.test(txt);
+  }
+
   let _crossBookOppCache = { poolRef: null, list: [] };
 
   function computeCrossBookOpportunities(pool) {
@@ -6252,9 +6257,9 @@
     const buckets = new Map();
     for (let i = 0; i < pool.length; i += 1) {
       const r = pool[i];
-      if (!r || isPolymarketRecord(r)) continue;
+      if (!r || isPolymarketRecord(r) || isBlockedLotteryMarket(r)) continue;
       const cur = Number(r.current || 0);
-      if (cur < 1.15 || cur > 7.5) continue;
+      if (cur < 1.15 || cur > 2.65) continue;
       const sp = String(r.sport || "football").toLowerCase();
       const fn = String(r.fixtureNorm || r.match || "").toLowerCase();
       const mk = String(r.matchedMarketId || r.marketId || r.market || "").toLowerCase();
@@ -6284,9 +6289,10 @@
       const refRec = sorted[1];
       const bOdd = Number(best.current || 0);
       const rOdd = Number(refRec.current || 0);
-      if (bOdd < 1.38 || bOdd > 6.5 || rOdd < 1.15) continue;
+      // Yalnızca yüksek tutma ihtimalli (1.32 - 2.35) gerçek kasa büyütme fırsatları; sürpriz/piyango oranlar elenir
+      if (bOdd < 1.32 || bOdd > 2.35 || rOdd < 1.15 || rOdd > 2.25) continue;
       const edgePct = Number((((bOdd / rOdd) - 1) * 100).toFixed(1));
-      if (edgePct < 4.0 || edgePct > 45.0) continue;
+      if (edgePct < 4.0 || edgePct > 35.0) continue;
       const refBookName = String(refRec.bookmaker || refRec.source || "Piyasa").toUpperCase();
       const bestBookName = String(best.bookmaker || best.source || "Büro").toUpperCase();
       const allOpenNames = Array.from(new Set([
@@ -6298,9 +6304,10 @@
         ...best,
         evPct: Math.max(Number(best.evPct || 0), edgePct),
         referenceOdd: rOdd,
+        referenceBook: refBookName,
         openBooks: allOpenNames,
-        signalType: best.signalType || "Bürolar Arası Fiyat Hatası",
-        info: `${bestBookName} (${money(bOdd)}) bu seçimi ${refBookName} (${money(rOdd)}) oranına göre +%${edgePct.toFixed(1)} daha yüksek fiyatlamış.`
+        signalType: best.signalType || "Fiyat Farkı",
+        info: `${bestBookName} ${money(bOdd)} vs ${refBookName} ${money(rOdd)}`
       });
     }
     out.sort((a, b) => Number(b.evPct || 0) - Number(a.evPct || 0));
@@ -6312,15 +6319,16 @@
     const pool = allSportsPool();
     const preScored = pool.filter(r => {
       if (state.sport !== "all" && r.sport !== state.sport) return false;
+      if (isBlockedLotteryMarket(r)) return false;
       const cur = Number(r.current || 0);
       const ev = Number(r.evPct || 0);
       const gap = Number(r.lineGap || 0);
-      if (cur < 1.40 || cur > 7.5) return false;
-      if (ev > 55) return false;
-      if (r.referenceOdd && cur > Number(r.referenceOdd) * 1.55) return false;
-      const hasRealPriceEdge = ev >= 3.0 && Number(r.referenceOdd || 0) > 1.01;
-      const hasRealLineGap = gap >= 1.5 && cur >= 1.60 && cur <= 2.35;
-      const hasStatEdge = Boolean(r.statAlert) && ev >= 4.0 && cur >= 1.45;
+      if (cur < 1.32 || cur > 2.35) return false;
+      if (ev > 35) return false;
+      if (r.referenceOdd && cur > Number(r.referenceOdd) * 1.40) return false;
+      const hasRealPriceEdge = ev >= 4.0 && Number(r.referenceOdd || 0) > 1.01;
+      const hasRealLineGap = gap >= 1.5 && cur >= 1.55 && cur <= 2.30;
+      const hasStatEdge = Boolean(r.statAlert) && ev >= 4.0 && cur >= 1.40;
       return hasRealPriceEdge || hasRealLineGap || hasStatEdge;
     });
     const crossBook = computeCrossBookOpportunities(pool).filter(r => state.sport === "all" || r.sport === state.sport);
@@ -6399,57 +6407,48 @@
           const hotAway = r.away || hotParts[1] || "";
           const hotIntel = window.omega_SportsIntel?.getTeamAlert?.(r.sport, hotHome, hotAway) || null;
           const hotIntelText = hotIntel ? `${hotIntel.categoryLabel}: ${hotIntel.title}` : (r.intelAlert || "");
-          return `<article class="v546-hot-card sport">
+          const bestBkLbl = String(r.bookmaker || r.source || "Büro").toUpperCase();
+          const refBkLbl = String(r.referenceBook || "Piyasa").toUpperCase();
+          const compactReason = r.statAlert
+            ? String(r.statAlert)
+            : (r.referenceOdd ? `${bestBkLbl} ${money(r.current)} · ${refBkLbl} ${money(r.referenceOdd)}` : String(r.info || "").slice(0, 75));
+          return `<article class="v546-hot-card sport" style="gap:8px;">
             <div class="v546-hot-top">
-              <span class="tag">${escapeHtml(engineLabel)} · ${escapeHtml(r.signalType || r.league || "")}</span>
+              <span class="tag">${escapeHtml(engineLabel)} · ${escapeHtml(r.league || r.signalType || "")}</span>
               <span class="edge">+%${edge.toFixed(1)}</span>
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
               <b>${escapeHtml(r.match)}</b>
               ${(r.sport === "football" || r.sport === "basketball") && hotHome && hotAway ? `<button type="button" class="si-match-intel-btn" data-team-form-toggle="1" data-tf-sport="${escapeAttr(r.sport)}" data-tf-home="${escapeAttr(hotHome)}" data-tf-away="${escapeAttr(hotAway)}" title="Takımların son 5 ve son 10 maç sonuçları"><i class="fa-solid fa-chart-simple"></i> Son 5 / 10</button>` : ""}
             </div>
-            ${hotIntelText ? `<div style="margin:6px 0;padding:5px 8px;border-radius:7px;background:rgba(239,68,68,.14);border:1px solid rgba(248,113,113,.38);color:#fecaca;font-size:11.5px;font-weight:600;"><i class="fa-solid fa-kit-medical"></i> ${escapeHtml(translateIntelBannerTr(hotIntelText).slice(0, 125))}</div>` : ""}
-            <div data-team-form-slot="1" style="display:none;margin:6px 0;"></div>
-            <div class="v546-hot-meta">
-              <span>Seçim: <span style="color:#cbd5e1;">${escapeHtml(safeMktLabel)}:</span> <span style="${pickBadgeStyle}">${escapeHtml(outcomeText)}</span></span>
-              <span>Oran: <b>${money(r.current)}</b>${r.referenceOdd ? ` (Keskin Ref ${money(r.referenceOdd)})` : ""}</span>
+            ${hotIntelText ? `<div style="padding:4px 8px;border-radius:7px;background:rgba(239,68,68,.14);border:1px solid rgba(248,113,113,.38);color:#fecaca;font-size:11px;font-weight:600;"><i class="fa-solid fa-kit-medical"></i> ${escapeHtml(translateIntelBannerTr(hotIntelText).slice(0, 110))}</div>` : ""}
+            <div data-team-form-slot="1" style="display:none;"></div>
+            <div class="v546-hot-meta" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <span><span style="color:#94a3b8;">${escapeHtml(safeMktLabel)}:</span> <span style="${pickBadgeStyle}">${escapeHtml(outcomeText)}</span></span>
+              <span style="font-size:14px;font-weight:800;color:#fbbf24;">${money(r.current)}</span>
             </div>
-            <div class="v546-tr-explain">
-              <span>${escapeHtml(buildHotValueReason(r, edge))}</span>
-              ${timeLine ? `<small><i class="fa-regular fa-clock"></i> ${escapeHtml(timeLine)}</small>` : ""}
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#94a3b8;padding:5px 8px;border-radius:7px;background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.14);">
+              <span style="color:#cbd5e1;font-weight:600;">${escapeHtml(compactReason)}</span>
+              ${timeLine ? `<small style="color:#94a3b8;"><i class="fa-regular fa-clock"></i> ${escapeHtml(timeLine.split("·")[0].trim())}</small>` : ""}
             </div>
             <div class="v546-site-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;">${renderRecordOpenBooks(r, r.bookmaker || r.source)}</div>
-            <div class="v546-hot-foot">
-              <span class="stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
-              <div class="v546-hot-btns">
-                <button type="button" class="v546-insite-play-btn" data-open-sport-modal="1" data-sp-engine="${escapeAttr(engine)}" data-sp-bookmaker="${escapeAttr(String(r.bookmaker || r.source || ""))}" data-sp-title="${escapeAttr(r.match)}" data-sp-pick="${escapeAttr(pick)}" data-sp-odd="${escapeAttr(String(r.current))}" data-sp-stake="${escapeAttr(String(calc.stake))}"><i class="fa-solid fa-bolt"></i> Siteden Oyna</button>
-              </div>
-            </div>
           </article>`;
         }).join("")}
         ${poly.map(m => {
-          const calc = computeSmartStake(m.edgePct || 5, m.current || 1.8);
           const pick = m.outcome || "EVET";
-          return `<article class="v546-hot-card poly">
+          return `<article class="v546-hot-card poly" style="gap:8px;">
             <div class="v546-hot-top">
               <span class="tag">POLYMARKET · ${escapeHtml(m.signalLabel || m.eventType || "Kısa Vade")}</span>
               <span class="edge">+%${Number(m.edgePct || 0).toFixed(1)}</span>
             </div>
             <b>${escapeHtml(m.question)}</b>
-            <div class="v546-hot-meta">
+            <div class="v546-hot-meta" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
               <span>Hamle: <b>${escapeHtml(pick)}</b></span>
-              <span>Oran: <b>${money(m.current)}</b> · ${escapeHtml(formatDeadline(m.expiresAt))}</span>
+              <span style="font-size:14px;font-weight:800;color:#fbbf24;">${money(m.current)}</span>
             </div>
-            <div class="v546-tr-explain">
-              ${m.trDesc ? `<span>${escapeHtml(m.trDesc)}</span>` : ""}
-              ${m.info ? `<span>${escapeHtml(m.info)}</span>` : ""}
-              ${m.trSchedule ? `<small><i class="fa-regular fa-clock"></i> ${escapeHtml(m.trSchedule)}</small>` : ""}
-            </div>
-            <div class="v546-hot-foot">
-              <span class="stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
-              <div class="v546-hot-btns">
-                <button type="button" class="v546-insite-play-btn" data-open-poly-modal="${escapeAttr(String(m.id || m.slug || ""))}" data-pm-stake="${escapeAttr(String(calc.stake))}"><i class="fa-solid fa-bolt"></i> Siteden Oyna</button>
-              </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:#94a3b8;padding:5px 8px;border-radius:7px;background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.14);">
+              <span><i class="fa-regular fa-clock"></i> ${escapeHtml(formatDeadline(m.expiresAt))}</span>
+              ${m.url ? `<a href="${escapeAttr(m.url)}" target="_blank" rel="noopener noreferrer" style="color:#60a5fa;font-weight:700;text-decoration:none;">Polymarket Aç ↗</a>` : ""}
             </div>
           </article>`;
         }).join("")}
@@ -7391,9 +7390,6 @@
               <div class="v546-tr-explain"><span>${escapeHtml(o.reason)}</span></div>
               <div class="v546-site-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;">
                 ${renderRecordOpenBooks({ openBooks: ["Betandyou", "Stake", "Gamdom", "İddaa", "Tempobet"] }, "")}
-              </div>
-              <div class="v546-hot-foot">
-                <span class="stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
               </div>
             </article>`;
           }).join("")}
