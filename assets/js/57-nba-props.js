@@ -1043,7 +1043,7 @@
     return true;
   }
 
-  function closeBookPopoverOnScroll() {
+  function closeBookPopover() {
     if (!ui.bookMenuOpen) return;
     ui.bookMenuOpen = "";
     const pops = document.querySelectorAll ? document.querySelectorAll("[data-np-book-popover]") : [];
@@ -1052,9 +1052,14 @@
     }
   }
   if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-    window.addEventListener("scroll", closeBookPopoverOnScroll, { passive: true, capture: true });
-    window.addEventListener("wheel", closeBookPopoverOnScroll, { passive: true });
+    window.addEventListener("scroll", closeBookPopover, { passive: true, capture: true });
+    window.addEventListener("wheel", closeBookPopover, { passive: true });
   }
+  document.addEventListener("click", function (e) {
+    if (!ui.bookMenuOpen) return;
+    if (e.target?.closest?.("[data-np-book]") || e.target?.closest?.("[data-np-book-popover]")) return;
+    closeBookPopover();
+  });
 
   document.addEventListener("change", function (e) {
     const sel = e.target?.closest?.("[data-np-match-select]");

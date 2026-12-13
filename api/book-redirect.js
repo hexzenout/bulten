@@ -39,8 +39,8 @@ const DYNAMIC_SOURCES = {
   betsmove: {
     shortlink: "https://dub.is/betsmovetelegram",
     tg: ["https://t.me/s/moveresmi"],
-    regex: /(?:https?:\/\/)?(?:www\.)?(betsmove\d*\.com)/gi,
-    fallback: "https://dub.is/betsmovetelegram"
+    regex: /(?:https?:\/\/)?(?:www\.)?\b(betsmove\d{3,5}\.com)/gi,
+    fallback: "https://www.betsmove2017.com"
   },
   turkbet: {
     shortlink: "https://bit.ly/TB-Telegram2026",
