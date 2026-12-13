@@ -20,8 +20,8 @@
     ["Tempobet", "Tempobet"]
   ];
 
-  const UEFA_LOGO_HTML = (id, alt) =>
-    `<img src="https://a.espncdn.com/i/leaguelogos/soccer/500/${id}.png" alt="${alt}" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;margin-right:4px;border-radius:50%;background:rgba(255,255,255,.92);padding:1px;" onerror="this.style.display='none'">`;
+  const UEFA_LOGO_HTML = (id, alt, bg, border) =>
+    `<img src="https://a.espncdn.com/i/leaguelogos/soccer/500-dark/${id}.png" alt="${alt}" style="width:18px;height:18px;object-fit:contain;vertical-align:middle;margin-right:5px;border-radius:50%;background:${bg};border:1px solid ${border};padding:2px;" onerror="this.style.display='none'">`;
 
   // Her lig ayrı sekme olarak listelenir
   const LEAGUE_TABS = [
@@ -34,9 +34,9 @@
     ["Serie A", "🇮🇹 Serie A"],
     ["Bundesliga", "🇩🇪 Bundesliga"],
     ["Ligue 1", "🇫🇷 Ligue 1"],
-    ["UCL", `${UEFA_LOGO_HTML(2, "UCL")}UCL`],
-    ["UEL", `${UEFA_LOGO_HTML(2310, "UEL")}UEL`],
-    ["UECL", `${UEFA_LOGO_HTML(20296, "UECL")}UECL`],
+    ["UCL", `${UEFA_LOGO_HTML(2, "UCL", "linear-gradient(135deg,#070d2b,#17327a)", "rgba(96,165,250,.55)")}UCL`],
+    ["UEL", `${UEFA_LOGO_HTML(2310, "UEL", "linear-gradient(135deg,#1c1917,#7c2d12)", "rgba(255,105,0,.65)")}UEL`],
+    ["UECL", `${UEFA_LOGO_HTML(20296, "UECL", "linear-gradient(135deg,#052e16,#14532d)", "rgba(0,190,20,.65)")}UECL`],
     ["Eredivisie", "🇳🇱 Eredivisie"],
     ["Primeira Liga", "🇵🇹 Liga Portugal"],
     ["Championship", "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Championship"]
