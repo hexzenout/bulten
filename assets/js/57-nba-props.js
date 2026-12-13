@@ -666,7 +666,7 @@
     const pair = PAIRED_BOOKS[bKey];
     const items = pair
       ? pair.map(p => ({ label: p.label, href: liveBookUrl(p.label, "") }))
-      : [{ label: `${bKey} Sitesine Git`, href: liveBookUrl(bKey, "") }];
+      : [{ label: bKey, href: liveBookUrl(bKey, "") }];
     return `
       <div data-np-book-popover="1" style="position:absolute;top:calc(100% + 6px);left:0;z-index:90;min-width:168px;padding:6px;border-radius:10px;background:#0f172a;border:1px solid rgba(251,191,36,.42);box-shadow:0 12px 28px rgba(0,0,0,.62);display:flex;flex-direction:column;gap:4px;">
         ${items.map(it => `
@@ -939,7 +939,7 @@
     activeRerender = rerender;
 
     if (e.target.closest("[data-np-book-popover]")) {
-      ui.bookMenuOpen = "";
+      setTimeout(closeBookPopover, 50);
       return false;
     }
 
@@ -968,9 +968,7 @@
       return true;
     }
 
-    if (ui.bookMenuOpen) {
-      ui.bookMenuOpen = "";
-    }
+    closeBookPopover();
 
     const lBtn = e.target.closest("[data-np-league]");
     if (lBtn) {
@@ -1044,7 +1042,6 @@
   }
 
   function closeBookPopover() {
-    if (!ui.bookMenuOpen) return;
     ui.bookMenuOpen = "";
     const pops = document.querySelectorAll ? document.querySelectorAll("[data-np-book-popover]") : [];
     for (let i = 0; i < pops.length; i += 1) {
@@ -1053,13 +1050,14 @@
   }
   if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
     window.addEventListener("scroll", closeBookPopover, { passive: true, capture: true });
-    window.addEventListener("wheel", closeBookPopover, { passive: true });
+    window.addEventListener("wheel", closeBookPopover, { passive: true, capture: true });
+    window.addEventListener("touchmove", closeBookPopover, { passive: true, capture: true });
   }
-  document.addEventListener("click", function (e) {
-    if (!ui.bookMenuOpen) return;
+  document.addEventListener("scroll", closeBookPopover, { passive: true, capture: true });
+  document.addEventListener("pointerdown", function (e) {
     if (e.target?.closest?.("[data-np-book]") || e.target?.closest?.("[data-np-book-popover]")) return;
     closeBookPopover();
-  });
+  }, true);
 
   document.addEventListener("change", function (e) {
     const sel = e.target?.closest?.("[data-np-match-select]");
