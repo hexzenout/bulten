@@ -695,7 +695,7 @@ async function scanLiveVolleyball() {
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-  res.setHeader("Cache-Control", "s-maxage=30, stale-while-revalidate=60");
+  res.setHeader("Cache-Control", "s-maxage=10, stale-while-revalidate=20");
   if (req.method === "OPTIONS") return res.status(200).end();
 
   const sport = String(req.query?.sport || "all").toLowerCase();

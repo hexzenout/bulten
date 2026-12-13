@@ -7312,7 +7312,7 @@
 
   function loadLiveInPlayOpportunities(force = false) {
     const sp = state.sport || "all";
-    const fresh = (Date.now() - liveInPlayState.fetchedAt) < 25000 && liveInPlayState.sport === sp;
+    const fresh = (Date.now() - liveInPlayState.fetchedAt) < 10000 && liveInPlayState.sport === sp;
     if (!force && (liveInPlayState.loading || fresh)) return;
     liveInPlayState.loading = true;
     liveInPlayState.sport = sp;
@@ -9266,12 +9266,16 @@
           renderContentOnly();
         }
       }
+      // Canlı fırsatlar ekranı açıksa her 10 saniyede bir anlık yenilenir
+      if (!state.playModal && document.visibilityState === "visible" && state.tab === "all-sites" && state.marketId === "all" && state.marketCategory === "all") {
+        loadLiveInPlayOpportunities(false);
+      }
       // Ana Oran Terminali (maç sonucu, alt/üst, korner, kart, basketbol, tenis) her 3 dakikada bir otomatik canlı yenilenir
       if (!state.playModal && document.visibilityState === "visible" && (Date.now() - lastAutoSportsRefreshMs >= 180000)) {
         lastAutoSportsRefreshMs = Date.now();
         loadLiveSportsOdds(true);
       }
-    }, 30000);
+    }, 10000);
   }
 
   function stopOddsExpiryPruner() {
