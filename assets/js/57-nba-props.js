@@ -608,7 +608,6 @@
         <div class="np-v1312-kpis">
           <div class="np-v1312-kpi orange"><span>Toplam Oyuncu Bahsi</span><b>${propsData.totalProps || 0}</b><small>${propsData.matchesCount || 0} Maç · ${propsData.playersCount || 0} Oyuncu</small></div>
           <div class="np-v1312-kpi hot"><span>🔥 Seri Yakalayan Fırsat</span><b>${propsData.hotStreaksCount || 0}</b><small>Son 5'te %75+ & Son 10'da %65+ tutanlar</small></div>
-          <div class="np-v1312-kpi"><span>📉 Barem Hareketi</span><b>${propsData.lineMovesCount || 0}</b><small>Açılış baremi değişen oyuncu hatları</small></div>
         </div>
 
         ${visibleAlerts.length ? `
@@ -673,7 +672,6 @@
           <div class="np-v1312-row" style="align-items:center;">
             <button type="button" class="np-v1312-pill ${ui.mode === "hot" ? "active" : ""}" data-np-mode="hot">🔥 Seri Yakalayanlar (${propsData.hotStreaksCount || 0})</button>
             <button type="button" class="np-v1312-pill ${ui.mode === "all" ? "active" : ""}" data-np-mode="all">Tümü (${allProps.length})</button>
-            <button type="button" class="np-v1312-pill ${ui.mode === "move" ? "active" : ""}" data-np-mode="move">📉 Barem Hareketi</button>
 
             <select data-np-match-select="1" style="background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,.28);border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;max-width:300px;cursor:pointer;">
               <option value="all">📅 Maç Seç: Tümü (${leagueMatches.length} Maç)</option>
@@ -687,9 +685,6 @@
             </select>
 
             ${ui.matchId !== "all" ? `<button type="button" class="np-v1312-pill active" data-np-match="all">✕ Seçili Maçı Kaldır</button>` : ""}
-
-            <button type="button" class="np-v1312-pill ${ui.viewBy === "grouped" ? "active" : ""}" data-np-view="grouped">🗂️ Maça Göre Grupla</button>
-            <button type="button" class="np-v1312-pill ${ui.viewBy === "flat" ? "active" : ""}" data-np-view="flat">📊 Tek Liste</button>
 
             <div class="si-v1309-search-wrap">
               <i class="fa-solid fa-magnifying-glass"></i>
