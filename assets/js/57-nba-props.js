@@ -951,11 +951,11 @@
       if (nextBook === "all") {
         ui.book = "all";
         ui.bookMenuOpen = "";
-      } else if (ui.book === nextBook && ui.bookMenuOpen === nextBook) {
-        ui.bookMenuOpen = "";
+      } else if (ui.book === nextBook) {
+        ui.bookMenuOpen = (ui.bookMenuOpen === nextBook) ? "" : nextBook;
       } else {
         ui.book = nextBook;
-        ui.bookMenuOpen = nextBook;
+        ui.bookMenuOpen = "";
       }
       if (ui.book !== "all" && ui.mode === "hot" && propsData?.props) {
         const hasHotForBook = propsData.props.some(p =>
