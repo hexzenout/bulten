@@ -38,7 +38,13 @@ jobs:
           fi
           git commit -m "Auto update odds snapshot"
           for i in 1 2 3; do
-            git pull --rebase origin main && git push && exit 0
+            git stash push --include-untracked -m "snapshot-sync" || true
+            if git pull --rebase origin main; then
+              git stash pop || true
+              git push && exit 0
+            fi
+            git rebase --abort || true
+            git stash pop || true
             sleep 3
           done
           exit 1
