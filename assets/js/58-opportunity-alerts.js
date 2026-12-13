@@ -192,7 +192,7 @@
     const found = [];
     for (const p of (propsList || [])) {
       const books = (Array.isArray(p?.books) ? p.books : [])
-        .filter(b => b && b.status === "live_prop" && Number(b.targetOdd || b.overOdd || 0) > 1.05);
+        .filter(b => b && b.status === "live_prop" && !/iddaa/i.test(String(b.book || "")) && Number(b.targetOdd || b.overOdd || 0) > 1.05);
       if (books.length >= 2) {
         const sorted = [...books].sort((a, b) => Number(b.targetOdd || b.overOdd) - Number(a.targetOdd || a.overOdd));
         const hi = sorted[0];
@@ -210,13 +210,15 @@
           });
         }
       }
-      if (Number(p?.recPct || 0) >= 90 && p.recSide && Number(p?.bestBookOdd || p?.overOdd || 0) >= 1.55) {
+      const nonIddaaBest = books[0] || null;
+      const bestStreakOdd = Number(nonIddaaBest?.targetOdd || nonIddaaBest?.overOdd || 0);
+      if (Number(p?.recPct || 0) >= 90 && p.recSide && nonIddaaBest && bestStreakOdd >= 1.55) {
         found.push({
           id: `streak-${p.id || `${p.player}-${p.marketKey}-${p.line}`}`,
           score: Number(p.recPct) - 50,
           badge: `🎯 %${p.recPct} GÜÇLÜ SERİ · ${sportLabel}`,
           title: `${p.player} — ${p.marketShort || p.marketLabel} ${p.line} ${p.recSide}`,
-          detail: `${p.bestBook || "Canlı"}: ${Number(p.bestBookOdd || p.overOdd).toFixed(2)} (${p.match || ""})`
+          detail: `${nonIddaaBest.book}: ${bestStreakOdd.toFixed(2)} (${p.match || ""})`
         });
       }
     }
