@@ -256,21 +256,24 @@
     };
   }
 
+  function verifiedLiveBooks(item) {
+    return (Array.isArray(item?.books) ? item.books : []).filter(
+      b => b && b.status === "live_prop" && cleanBookLabel(b.book) && Number(b.targetOdd || b.overOdd || 0) > 1
+    );
+  }
+
+  function verifiedBookNames(item) {
+    return verifiedLiveBooks(item).map(b => b.book);
+  }
+
   function mergePropsData(baseSnap, liveNba) {
     const baseProps = Array.isArray(baseSnap?.props) ? baseSnap.props.map(normalizePropItem) : [];
     const baseMatches = Array.isArray(baseSnap?.matches) ? baseSnap.matches.map(normalizeMatchItem) : [];
     const baseAlerts = Array.isArray(baseSnap?.alerts) ? baseSnap.alerts : [];
 
-    const DEFAULT_NBA_BOOK_NAMES = [
-      "Stake", "1xBet / Betandyou", "İddaa", "Gamdom",
-      "MetaWin / Rainbet", "Holigan / Betsmove", "Turkbet / Betsat", "Tempobet"
-    ];
-    const liveProps = Array.isArray(liveNba?.props) ? liveNba.props.map(p => {
-      const hasBooks = Array.isArray(p.books) && p.books.length > 0;
-      const books = hasBooks ? p.books : DEFAULT_NBA_BOOK_NAMES.map(bn => ({ book: bn, status: "match_open", url: "" }));
-      const openBookNames = Array.isArray(p.openBookNames) && p.openBookNames.length ? p.openBookNames : DEFAULT_NBA_BOOK_NAMES;
-      return normalizePropItem({ ...p, sport: "basketball", leagueShort: "NBA", leagueGroup: "nba", books, openBookNames });
-    }) : [];
+    const liveProps = Array.isArray(liveNba?.props)
+      ? liveNba.props.map(p => normalizePropItem({ ...p, sport: "basketball", leagueShort: "NBA", leagueGroup: "nba" }))
+      : [];
     const liveMatches = Array.isArray(liveNba?.matches) ? liveNba.matches.map(m => normalizeMatchItem({ ...m, sport: "basketball", leagueShort: "NBA", leagueGroup: "nba" })) : [];
 
     // Canlı NBA verisi geldiyse snapshot'taki eski NBA kayıtlarını değiştir, EuroLeague + tüm futbol liglerini koru
@@ -440,12 +443,11 @@
   }
 
   function renderBookBadges(p) {
-    const rawBooks = Array.isArray(p.books) ? p.books : [];
-    const books = rawBooks.filter(b => cleanBookLabel(b.book));
+    const books = verifiedLiveBooks(p);
     if (!books.length) return "";
     const summaryLabel = books.length === 1
-      ? `Açık Büro: ${esc(books[0].book)}`
-      : `Açık Bürolar (${books.length})`;
+      ? `Doğrulanan Büro: ${esc(books[0].book)}`
+      : `Doğrulanan Bürolar (${books.length})`;
     return `
       <details style="margin:6px 0 8px;width:100%;">
         <summary style="list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:7px;font-size:11px;font-weight:700;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);color:#6ee7b7;user-select:none;">
@@ -453,11 +455,10 @@
         </summary>
         <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px;padding:7px 9px;border-radius:8px;background:rgba(12,18,28,.94);border:1px solid rgba(255,255,255,.12);">
           ${books.map((b, idx) => {
-            const isLiveProp = b.status === "live_prop";
-            const isBest = idx === 0 && isLiveProp;
-            const oddNum = isLiveProp ? Number(b.targetOdd || b.overOdd || 0) : 0;
+            const isBest = idx === 0;
+            const oddNum = Number(b.targetOdd || b.overOdd || 0);
             const oddTxt = Number.isFinite(oddNum) && oddNum > 1 ? ` · ${oddNum.toFixed(2)}` : "";
-            return renderBookActionPill(b.book, oddTxt, isBest, isLiveProp, b.url);
+            return renderBookActionPill(b.book, oddTxt, isBest, true, b.url);
           }).join("")}
         </div>
       </details>`;
@@ -567,16 +568,16 @@
     const scopePlayersCount = new Set(allProps.map(p => p.athleteId || p.player).filter(Boolean)).size;
     const scopeHotCount = allProps.filter(p => p.recSide).length;
 
-    // Tek geçişte büro ve lig sayımları
+    // Tek geçişte büro (yalnızca o bahis türü gerçekten doğrulanmış olanlar!) ve lig sayımları
     const bookCounts = new Map();
     const leagueCounts = new Map();
     for (let i = 0; i < allProps.length; i += 1) {
       const p = allProps[i];
       const lg = p.leagueShort || "NBA";
       leagueCounts.set(lg, (leagueCounts.get(lg) || 0) + 1);
-      const obs = p.openBookNames || [];
-      for (let j = 0; j < obs.length; j += 1) {
-        bookCounts.set(obs[j], (bookCounts.get(obs[j]) || 0) + 1);
+      const vbs = verifiedBookNames(p);
+      for (let j = 0; j < vbs.length; j += 1) {
+        bookCounts.set(vbs[j], (bookCounts.get(vbs[j]) || 0) + 1);
       }
     }
 
@@ -600,14 +601,13 @@
         ]);
 
     const filtered = allProps.filter(p => {
-      if (ui.book !== "all" && !(p.openBookNames || []).includes(ui.book)) return false;
+      if (ui.book !== "all" && !verifiedBookNames(p).includes(ui.book)) return false;
       if (ui.league !== "all" && (p.leagueShort || "NBA") !== ui.league) return false;
       if (ui.matchId !== "all" && p.eventId !== ui.matchId) return false;
       if (ui.market !== "all" && p.marketKey !== ui.market) return false;
       if (ui.mode === "hot" && !p.recSide) return false;
-      if (ui.mode === "move" && Math.abs(Number(p.lineMove || 0)) < 0.5) return false;
       if (q) {
-        const hay = norm(`${p.player} ${p.team} ${p.match} ${p.leagueShort || ""} ${(p.openBookNames || []).join(" ")} ${p.marketLabel} ${p.marketShort}`);
+        const hay = norm(`${p.player} ${p.team} ${p.match} ${p.leagueShort || ""} ${verifiedBookNames(p).join(" ")} ${p.marketLabel} ${p.marketShort}`);
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -622,7 +622,9 @@
 
     let contentHtml = "";
     if (!filtered.length) {
-      contentHtml = `<div class="si-empty-box">Seçili filtrelere uygun oyuncu bahsi bulunamadı. Üstten "Tüm Bürolar" veya "Tümü" filtresine geçerek tüm oyuncuları görebilirsin.</div>`;
+      contentHtml = ui.book !== "all"
+        ? `<div class="si-empty-box"><b>${esc(ui.book)}</b> üzerinde bu bahis türü için doğrulanmış açık oyuncu oranı şu an yok. Üstten "Tüm Bürolar" veya canlı oran çekilen bürolara geçebilirsin.</div>`
+        : `<div class="si-empty-box">Seçili filtrelere uygun oyuncu bahsi bulunamadı. Üstten "Tümü" filtresine geçerek tüm oyuncuları görebilirsin.</div>`;
     } else if (ui.viewBy === "grouped" && ui.matchId === "all") {
       const byMatch = new Map();
       filtered.slice(0, 180).forEach(p => {
@@ -633,21 +635,25 @@
             leagueShort: p.leagueShort || "NBA",
             match: p.match,
             kickoff: p.kickoff,
-            openBooks: p.openBookNames || [],
+            openBooks: new Set(),
             items: []
           });
         }
-        byMatch.get(key).items.push(p);
+        const g = byMatch.get(key);
+        verifiedBookNames(p).forEach(bn => g.openBooks.add(bn));
+        g.items.push(p);
       });
 
-      contentHtml = Array.from(byMatch.values()).map(grp => `
+      contentHtml = Array.from(byMatch.values()).map(grp => {
+        const openArr = Array.from(grp.openBooks);
+        return `
         <div style="margin-top:16px;border:1px solid rgba(148,163,184,.14);border-radius:14px;padding:12px 14px;background:rgba(15,23,42,.55);">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(148,163,184,.12);">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <span style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid rgba(245,158,11,.35);">${esc(leagueDisplayLabel(grp.leagueShort))}</span>
               <strong style="font-size:14px;color:#f8fafc;">${esc(grp.match)}</strong>
               <span style="font-size:12px;color:#94a3b8;">${esc(fmtKickoff(grp.kickoff))}</span>
-              ${grp.openBooks.length ? `<span style="font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(16,185,129,.14);color:#6ee7b7;border:1px solid rgba(16,185,129,.3);font-weight:700;">Açık: ${esc(grp.openBooks.join(" · "))}</span>` : ""}
+              ${openArr.length ? `<span style="font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(16,185,129,.14);color:#6ee7b7;border:1px solid rgba(16,185,129,.3);font-weight:700;">Doğrulanan: ${esc(openArr.join(" · "))}</span>` : ""}
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
               <span style="font-size:12px;color:#94a3b8;">${grp.items.length} oyuncu fırsatı</span>
@@ -658,7 +664,7 @@
             ${grp.items.slice(0, 12).map(renderPropCard).join("")}
           </div>
         </div>
-      `).join("");
+      `; }).join("");
     } else {
       contentHtml = `
         <div class="np-v1312-grid">
@@ -667,7 +673,7 @@
     }
 
     const visibleAlerts = alerts.filter(a => {
-      if (ui.book !== "all" && !(a.openBooks || []).includes(ui.book)) return false;
+      if (ui.book !== "all" && !verifiedBookNames(a).includes(ui.book)) return false;
       if (ui.league !== "all" && (a.leagueShort || "NBA") !== ui.league) return false;
       return true;
     }).slice(0, 6);
@@ -794,7 +800,7 @@
       ui.book = bBtn.dataset.npBook || "all";
       if (ui.book !== "all" && ui.mode === "hot" && propsData?.props) {
         const hasHotForBook = propsData.props.some(p =>
-          (p.openBookNames || []).includes(ui.book) &&
+          verifiedBookNames(p).includes(ui.book) &&
           (ui.league === "all" || (p.leagueShort || "NBA") === ui.league) &&
           p.recSide
         );
