@@ -58,9 +58,31 @@ const DYNAMIC_SOURCES = {
     shortlink: "",
     tg: ["https://t.me/s/Tempobet_Turk"],
     regex: /(?:https?:\/\/)?(?:www\.)?(\d{3,5}tempobet\.com)/gi,
-    fallback: "https://t.me/s/Tempobet_Turk"
+    probeStart: 3019,
+    probeEnd: 3042,
+    fallback: "https://www.3019tempobet.com"
   }
 };
+
+async function probeTempobetLive(startNum, endNum) {
+  const nums = [];
+  for (let n = endNum; n >= startNum; n -= 1) nums.push(n);
+  const checks = await Promise.all(nums.map(async n => {
+    const url = `https://www.${n}tempobet.com`;
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 2200);
+    try {
+      const r = await fetch(url, { method: "HEAD", headers: { "User-Agent": UA }, redirect: "manual", signal: ctrl.signal });
+      if (r.status >= 200 && r.status < 400) return { n, url };
+    } catch (_) {
+    } finally {
+      clearTimeout(t);
+    }
+    return null;
+  }));
+  const live = checks.filter(Boolean).sort((a, b) => b.n - a.n);
+  return live.length ? live[0].url : "";
+}
 
 async function fetchText(url, timeoutMs = 4200) {
   const ctrl = new AbortController();
@@ -104,6 +126,11 @@ async function resolveLiveMirror(cfg) {
       const latest = matches[matches.length - 1];
       return latest.startsWith("http") ? latest : `https://www.${latest.replace(/^www\./i, "")}`;
     }
+  }
+  // 3) For numeric mirror sites like Tempobet (when Telegram posts an image), probe live numbers directly
+  if (cfg.probeStart && cfg.probeEnd) {
+    const probed = await probeTempobetLive(cfg.probeStart, cfg.probeEnd);
+    if (probed) return probed;
   }
   return cfg.fallback;
 }

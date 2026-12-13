@@ -140,6 +140,68 @@
     return raw;
   }
 
+  const PAIRED_BOOKS = {
+    "1xBet / Betandyou": [
+      { label: "1xBet", slug: "1xbet" },
+      { label: "Betandyou", slug: "betandyou" }
+    ],
+    "MetaWin / Rainbet": [
+      { label: "MetaWin", slug: "metawin" },
+      { label: "Rainbet", slug: "rainbet" }
+    ],
+    "Holigan / Betsmove": [
+      { label: "Holiganbet", slug: "holigan" },
+      { label: "Betsmove", slug: "betsmove" }
+    ],
+    "Turkbet / Betsat": [
+      { label: "Türkbet", slug: "turkbet" },
+      { label: "Betsat", slug: "betsat" }
+    ]
+  };
+
+  function renderBookActionPill(bookName, oddTxt, isBest, isLiveProp, fallbackUrl = "") {
+    const pair = PAIRED_BOOKS[bookName];
+    const bg = isLiveProp ? (isBest ? "rgba(16,185,129,.22)" : "rgba(16,185,129,.12)") : "rgba(56,189,248,.10)";
+    const brd = isLiveProp ? (isBest ? "rgba(16,185,129,.55)" : "rgba(16,185,129,.32)") : "rgba(56,189,248,.28)";
+    const clr = isLiveProp ? "#6ee7b7" : "#7dd3fc";
+
+    if (pair) {
+      return `<details style="display:inline-block;position:relative;">
+        <summary style="list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:${bg};border:1px solid ${brd};color:${clr};white-space:nowrap;user-select:none;">
+          ${esc(bookName)}${oddTxt}${isBest ? " ⭐" : ""} <i class="fa-solid fa-chevron-down" style="font-size:8.5px;opacity:.85;"></i>
+        </summary>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;padding:5px 7px;border-radius:7px;background:rgba(15,23,42,.98);border:1px solid rgba(56,189,248,.38);">
+          ${pair.map(ch => `<a href="${esc(liveBookUrl(ch.slug))}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:5px;background:rgba(16,185,129,.16);border:1px solid rgba(16,185,129,.42);color:#6ee7b7;text-decoration:none;white-space:nowrap;">${esc(ch.label)} ↗</a>`).join("")}
+        </div>
+      </details>`;
+    }
+
+    const href = liveBookUrl(bookName, fallbackUrl);
+    return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
+      style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:${bg};border:1px solid ${brd};color:${clr};text-decoration:none;white-space:nowrap;">
+      ${esc(bookName)}${oddTxt}${isBest ? " ⭐" : ""} ↗
+    </a>`;
+  }
+
+  function renderFooterGoLink(bookName, fallbackUrl = "", compact = false) {
+    const pair = PAIRED_BOOKS[bookName];
+    if (pair) {
+      return `<details style="display:inline-block;position:relative;">
+        <summary style="list-style:none;cursor:pointer;font-size:11px;font-weight:800;color:#38bdf8;user-select:none;">
+          Siteye Git (${esc(bookName)}) ▾
+        </summary>
+        <div style="display:flex;gap:5px;margin-top:4px;padding:5px 7px;border-radius:7px;background:rgba(15,23,42,.98);border:1px solid rgba(56,189,248,.38);">
+          ${pair.map(ch => `<a href="${esc(liveBookUrl(ch.slug))}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:5px;background:rgba(16,185,129,.16);border:1px solid rgba(16,185,129,.42);color:#6ee7b7;text-decoration:none;white-space:nowrap;">${esc(ch.label)} ↗</a>`).join("")}
+        </div>
+      </details>`;
+    }
+    const href = liveBookUrl(bookName || "stake", fallbackUrl);
+    if (compact) {
+      return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:800;color:#38bdf8;text-decoration:none;">Siteye Git (${esc(bookName)}) ↗</a>`;
+    }
+    return `<a class="np-v1312-stake-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(bookName || "Siteden")} Aç ↗</a>`;
+  }
+
   function liveBookUrl(bookName, fallbackUrl = "") {
     const low = String(bookName || "").toLowerCase();
     let slug = "";
@@ -164,7 +226,7 @@
       betandyou: "https://refpa05287.com/L?tag=d_1320643m_15789c_&site=1320643&ad=15789&r=tr/",
       turkbet: "https://bit.ly/TB-Telegram2026",
       betsat: "https://bit.ly/BS-Telegram2026",
-      tempobet: "https://t.me/s/Tempobet_Turk",
+      tempobet: "https://www.3019tempobet.com",
       stake: "https://stake3117.com/tr/",
       iddaa: "https://www.iddaa.com",
       metawin: "https://metawin.com/sports/",
@@ -199,7 +261,16 @@
     const baseMatches = Array.isArray(baseSnap?.matches) ? baseSnap.matches.map(normalizeMatchItem) : [];
     const baseAlerts = Array.isArray(baseSnap?.alerts) ? baseSnap.alerts : [];
 
-    const liveProps = Array.isArray(liveNba?.props) ? liveNba.props.map(p => normalizePropItem({ ...p, sport: "basketball", leagueShort: "NBA", leagueGroup: "nba" })) : [];
+    const DEFAULT_NBA_BOOK_NAMES = [
+      "Stake", "1xBet / Betandyou", "İddaa", "Gamdom",
+      "MetaWin / Rainbet", "Holigan / Betsmove", "Turkbet / Betsat", "Tempobet"
+    ];
+    const liveProps = Array.isArray(liveNba?.props) ? liveNba.props.map(p => {
+      const hasBooks = Array.isArray(p.books) && p.books.length > 0;
+      const books = hasBooks ? p.books : DEFAULT_NBA_BOOK_NAMES.map(bn => ({ book: bn, status: "match_open", url: "" }));
+      const openBookNames = Array.isArray(p.openBookNames) && p.openBookNames.length ? p.openBookNames : DEFAULT_NBA_BOOK_NAMES;
+      return normalizePropItem({ ...p, sport: "basketball", leagueShort: "NBA", leagueGroup: "nba", books, openBookNames });
+    }) : [];
     const liveMatches = Array.isArray(liveNba?.matches) ? liveNba.matches.map(m => normalizeMatchItem({ ...m, sport: "basketball", leagueShort: "NBA", leagueGroup: "nba" })) : [];
 
     // Canlı NBA verisi geldiyse snapshot'taki eski NBA kayıtlarını değiştir, EuroLeague + tüm futbol liglerini koru
@@ -386,14 +457,7 @@
             const isBest = idx === 0 && isLiveProp;
             const oddNum = isLiveProp ? Number(b.targetOdd || b.overOdd || 0) : 0;
             const oddTxt = Number.isFinite(oddNum) && oddNum > 1 ? ` · ${oddNum.toFixed(2)}` : "";
-            const bg = isLiveProp ? (isBest ? "rgba(16,185,129,.22)" : "rgba(16,185,129,.12)") : "rgba(56,189,248,.10)";
-            const brd = isLiveProp ? (isBest ? "rgba(16,185,129,.55)" : "rgba(16,185,129,.32)") : "rgba(56,189,248,.28)";
-            const clr = isLiveProp ? "#6ee7b7" : "#7dd3fc";
-            const href = liveBookUrl(b.book, b.url);
-            return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
-              style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:${bg};border:1px solid ${brd};color:${clr};text-decoration:none;white-space:nowrap;">
-              ${esc(b.book)}${oddTxt}${isBest ? " ⭐" : ""} ↗
-            </a>`;
+            return renderBookActionPill(b.book, oddTxt, isBest, isLiveProp, b.url);
           }).join("")}
         </div>
       </details>`;
@@ -472,7 +536,7 @@
 
         <div class="np-v1312-foot">
           <span>${p.recHitStr ? esc(p.recHitStr) : `Son ${p.gamesCount || 10} Üst: ${p.hit10Over}/${p.gamesCount || 10} · Alt: ${p.hit10Under}/${p.gamesCount || 10}`}</span>
-          <a class="np-v1312-stake-link" href="${esc(primaryUrl)}" target="_blank" rel="noopener noreferrer">${esc(displayBook || "Siteden")} Aç ↗</a>
+          ${renderFooterGoLink(displayBook || "Stake", p.bestBookUrl, false)}
         </div>
       </article>`;
   }
@@ -663,7 +727,7 @@
                           <span>${esc(alertBook)}</span><b>${Number(a.bestBookOdd).toFixed(2)}</b>
                         </button>
                       ` : `<span style="font-size:11px;color:#94a3b8;">Canlı oran için siteye geç</span>`}
-                      ${a.bestBookUrl ? `<a href="${esc(liveBookUrl(alertBook, a.bestBookUrl))}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:800;color:#38bdf8;text-decoration:none;">Siteye Git (${esc(alertBook)}) ↗</a>` : ""}
+                      ${a.bestBookUrl || alertBook ? renderFooterGoLink(alertBook, a.bestBookUrl, true) : ""}
                     </div>
                   </div>`;
               }).join("")}
@@ -728,6 +792,14 @@
     if (bBtn) {
       e.preventDefault();
       ui.book = bBtn.dataset.npBook || "all";
+      if (ui.book !== "all" && ui.mode === "hot" && propsData?.props) {
+        const hasHotForBook = propsData.props.some(p =>
+          (p.openBookNames || []).includes(ui.book) &&
+          (ui.league === "all" || (p.leagueShort || "NBA") === ui.league) &&
+          p.recSide
+        );
+        if (!hasHotForBook) ui.mode = "all";
+      }
       rerender();
       return true;
     }
