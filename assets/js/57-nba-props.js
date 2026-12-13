@@ -80,6 +80,7 @@
     viewBy: "grouped", // "grouped" | "flat"
     formWindow: 5,     // 5 | 10
     search: "",
+    bookMenuOpen: "",
     loading: false,
     liveUpgraded: false
   };
@@ -660,36 +661,21 @@
       </article>`;
   }
 
-  function renderTopBookLaunchBar() {
-    if (ui.book === "all") return "";
-    const pair = PAIRED_BOOKS[ui.book];
-    if (pair) {
-      return `
-        <div class="np-v1312-row" style="margin-top:6px;padding:7px 11px;border-radius:10px;background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.32);align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:11.5px;font-weight:800;color:#6ee7b7;"><i class="fa-solid fa-arrow-up-right-from-square"></i> ${esc(ui.book)} — Siteye Git:</span>
-          <details open style="display:inline-block;position:relative;">
-            <summary style="list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:7px;font-size:11.5px;font-weight:800;background:rgba(15,23,42,.88);border:1px solid rgba(52,211,153,.45);color:#ecfdf5;user-select:none;">
-              Büro Seç <i class="fa-solid fa-chevron-down" style="font-size:9px;"></i>
-            </summary>
-            <div style="display:inline-flex;align-items:center;gap:6px;margin-left:8px;flex-wrap:wrap;">
-              ${pair.map(p => `
-                <a href="${esc(liveBookUrl(p.label, ""))}" target="_blank" rel="noopener noreferrer"
-                  style="display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:8px;font-size:11.5px;font-weight:800;text-decoration:none;background:linear-gradient(135deg,#059669,#047857);color:#ffffff;border:1px solid rgba(110,231,183,.45);">
-                  ${esc(p.label)} Sitesine Git <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
-                </a>
-              `).join("")}
-            </div>
-          </details>
-        </div>`;
-    }
-    const href = liveBookUrl(ui.book, "");
+  function renderBookPillPopover(bKey) {
+    if (!bKey || bKey === "all" || ui.bookMenuOpen !== bKey) return "";
+    const pair = PAIRED_BOOKS[bKey];
+    const items = pair
+      ? pair.map(p => ({ label: p.label, href: liveBookUrl(p.label, "") }))
+      : [{ label: `${bKey} Sitesine Git`, href: liveBookUrl(bKey, "") }];
     return `
-      <div class="np-v1312-row" style="margin-top:6px;padding:7px 11px;border-radius:10px;background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.32);align-items:center;gap:8px;flex-wrap:wrap;">
-        <span style="font-size:11.5px;font-weight:800;color:#6ee7b7;"><i class="fa-solid fa-arrow-up-right-from-square"></i> ${esc(ui.book)}:</span>
-        <a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
-          style="display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:8px;font-size:11.5px;font-weight:800;text-decoration:none;background:linear-gradient(135deg,#059669,#047857);color:#ffffff;border:1px solid rgba(110,231,183,.45);">
-          ${esc(ui.book)} Sitesine Git <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
-        </a>
+      <div data-np-book-popover="1" style="position:absolute;top:calc(100% + 6px);left:0;z-index:90;min-width:168px;padding:6px;border-radius:10px;background:#0f172a;border:1px solid rgba(251,191,36,.42);box-shadow:0 12px 28px rgba(0,0,0,.62);display:flex;flex-direction:column;gap:4px;">
+        ${items.map(it => `
+          <a href="${esc(it.href)}" target="_blank" rel="noopener noreferrer"
+            style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:7px;font-size:12px;font-weight:700;color:#f8fafc;text-decoration:none;background:rgba(30,41,59,.85);border:1px solid rgba(148,163,184,.18);white-space:nowrap;">
+            <span>${esc(it.label)}</span>
+            <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;color:#34d399;"></i>
+          </a>
+        `).join("")}
       </div>`;
   }
 
@@ -893,13 +879,19 @@
           </div>` : ""}
 
         <div class="np-v1312-filters">
-          <div class="np-v1312-row">
+          <div class="np-v1312-row" style="overflow:visible;">
             ${BOOK_TABS.map(([bKey, bLbl]) => {
               const cnt = bKey === "all" ? allProps.length : (bookCounts.get(bKey) || 0);
-              return `<button type="button" class="np-v1312-pill ${ui.book === bKey ? "active" : ""}" data-np-book="${esc(bKey)}">${bLbl} (${cnt})</button>`;
+              if (bKey === "all") {
+                return `<button type="button" class="np-v1312-pill ${ui.book === bKey ? "active" : ""}" data-np-book="${esc(bKey)}">${bLbl} (${cnt})</button>`;
+              }
+              return `
+                <span style="position:relative;display:inline-flex;">
+                  <button type="button" class="np-v1312-pill ${ui.book === bKey ? "active" : ""}" data-np-book="${esc(bKey)}">${bLbl} (${cnt})</button>
+                  ${renderBookPillPopover(bKey)}
+                </span>`;
             }).join("")}
           </div>
-          ${renderTopBookLaunchBar()}
 
           <div class="np-v1312-row">
             ${allowedLeagueTabs.map(([lKey, lLbl]) => {
@@ -947,10 +939,24 @@
     if (!e.target.closest("[data-np-hub]")) return false;
     activeRerender = rerender;
 
+    if (e.target.closest("[data-np-book-popover]")) {
+      ui.bookMenuOpen = "";
+      return false;
+    }
+
     const bBtn = e.target.closest("[data-np-book]");
     if (bBtn) {
       e.preventDefault();
-      ui.book = bBtn.dataset.npBook || "all";
+      const nextBook = bBtn.dataset.npBook || "all";
+      if (nextBook === "all") {
+        ui.book = "all";
+        ui.bookMenuOpen = "";
+      } else if (ui.book === nextBook && ui.bookMenuOpen === nextBook) {
+        ui.bookMenuOpen = "";
+      } else {
+        ui.book = nextBook;
+        ui.bookMenuOpen = nextBook;
+      }
       if (ui.book !== "all" && ui.mode === "hot" && propsData?.props) {
         const hasHotForBook = propsData.props.some(p =>
           verifiedBookNames(p).includes(ui.book) &&
@@ -961,6 +967,10 @@
       }
       rerender();
       return true;
+    }
+
+    if (ui.bookMenuOpen) {
+      ui.bookMenuOpen = "";
     }
 
     const lBtn = e.target.closest("[data-np-league]");
