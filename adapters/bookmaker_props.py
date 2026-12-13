@@ -220,7 +220,7 @@ def _scan_iddaa_matches() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str, fl
                 comp_map[str(c["i"])] = str(c.get("n") or "").lower()
 
         target_kw = (
-            "nba", "euroleague", "eurolig", "süper lig", "super lig", "premier",
+            "nba", "amerika basketbol", "euroleague", "eurolig", "süper lig", "super lig", "premier",
             "laliga", "la liga", "serie a", "bundesliga", "ligue 1",
             "şampiyonlar", "sampiyonlar", "avrupa ligi", "konferans",
             "championship", "eredivisie", "hollanda", "portekiz", "primeira",

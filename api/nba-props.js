@@ -70,7 +70,35 @@ export default async function handler(req, res) {
     return out;
   }
 
+  function teamTokens(s) {
+    return norm(s).split(" ").filter(w => w.length >= 3 && !["los", "new", "san", "the", "city", "club", "basketball", "basket"].includes(w));
+  }
+
+  function matchesByTeamAndTime(h1, a1, ts1Sec, refGames) {
+    const th1 = teamTokens(h1), ta1 = teamTokens(a1);
+    if (!th1.length || !ta1.length) return false;
+    for (const g of (refGames || [])) {
+      if (ts1Sec && g.tsSec && Math.abs(ts1Sec - g.tsSec) > 4 * 3600) continue;
+      const direct = th1.some(t => g.hToks.includes(t)) && ta1.some(t => g.aToks.includes(t));
+      const swapped = th1.some(t => g.aToks.includes(t)) && ta1.some(t => g.hToks.includes(t));
+      if (direct || swapped) return true;
+    }
+    return false;
+  }
+
   try {
+    const sb = await fetchJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard", 5000);
+    const events = (sb?.events || []).filter(e => e?.competitions?.[0]?.status?.type?.state !== "post");
+    const espnRefGames = events.map(ev => {
+      const comps = ev?.competitions?.[0]?.competitors || [];
+      const hC = comps.find(c => c.homeAway === "home") || comps[0] || {};
+      const aC = comps.find(c => c.homeAway === "away") || comps[1] || {};
+      const hName = `${hC.team?.displayName || ""} ${hC.team?.shortDisplayName || ""} ${hC.team?.location || ""}`;
+      const aName = `${aC.team?.displayName || ""} ${aC.team?.shortDisplayName || ""} ${aC.team?.location || ""}`;
+      const tsSec = ev.date ? Math.floor(new Date(ev.date).getTime() / 1000) : 0;
+      return { hToks: teamTokens(hName), aToks: teamTokens(aName), tsSec };
+    });
+
     const IDDAA_NBA_ST = { 831: "points", 832: "rebounds", 833: "assists", 834: "steals", 835: "blocks", 836: "threes" };
     const IDDAA_MKEY_META = {
       points: { label: "Sayı (Puan)", short: "Sayı" },
@@ -97,8 +125,9 @@ export default async function handler(req, res) {
           if (!e || !e.i || seenEv.has(e.i)) return false;
           const cname = compMap.get(String(e.ci || "")) || "";
           if (/kolej|kadın|kadin|u19|u20|u21|g-?lig/i.test(cname)) return false;
-          const isNbaOrEl = cname.includes("nba") || cname.includes("amerika basketbol") || cname.includes("euroleague") || cname.includes("eurolig");
-          if (!isNbaOrEl) return false;
+          const byTeamTime = matchesByTeamAndTime(e.hn, e.an, Number(e.d || 0), espnRefGames);
+          const byLeague = cname.includes("nba") || cname.includes("amerika basketbol") || cname.includes("euroleague") || cname.includes("eurolig");
+          if (!byTeamTime && !byLeague) return false;
           seenEv.add(e.i);
           return true;
         }).slice(0, 16);
@@ -215,7 +244,8 @@ export default async function handler(req, res) {
               const filtered = vals.filter(v => {
                 const lg = String(v?.L || v?.LE || "");
                 if (/g-?lig|g league|women|kadın|kadin|u19|u20|u21|cyber|esports/i.test(lg)) return false;
-                return /\bnba\b|euroleague|eurolig/i.test(lg);
+                const byTeamTime = matchesByTeamAndTime(v.O1 || v.O1E, v.O2 || v.O2E, Number(v.S || 0), espnRefGames);
+                return byTeamTime || /\bnba\b|amerika basketbol|euroleague|eurolig/i.test(lg);
               });
               if (filtered.length) {
                 activeMir = mir;
@@ -349,8 +379,7 @@ export default async function handler(req, res) {
       return { map, extraMatches, extraProps };
     }
 
-    const [sb, dirData, injData, iddaaBkRes, xbetBkRes] = await Promise.all([
-      fetchJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard", 5000),
+    const [dirData, injData, iddaaBkRes, xbetBkRes] = await Promise.all([
       fetchJson("https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=false&page=1&limit=350&sort=general.avgMinutes:desc", 5000),
       fetchJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries", 5000),
       fetchIddaaNbaProps(),
@@ -359,8 +388,7 @@ export default async function handler(req, res) {
     const iddaaNbaMap = iddaaBkRes?.map || new Map();
     const xbetNbaMap = xbetBkRes?.map || new Map();
 
-    const events = (sb?.events || []).filter(e => e?.competitions?.[0]?.status?.type?.state !== "post");
-    if (!events.length) {
+    if (!events.length && !iddaaBkRes?.extraProps?.length && !xbetBkRes?.extraProps?.length) {
       return res.status(200).json({ version: "v1312-nba-player-props", generatedAt: new Date().toISOString(), matchesCount: 0, playersCount: 0, totalProps: 0, hotStreaksCount: 0, starBoostCount: 0, lineMovesCount: 0, matches: [], props: [] });
     }
 

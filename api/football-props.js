@@ -77,18 +77,37 @@ export default async function handler(req, res) {
   function mapLeague(cname) {
     const low = String(cname || "").toLowerCase();
     if (/u19|u20|u21|u23|amatör|amator|rezerv|reserve|cyber|esports|kadın|kadin|women|fem/i.test(low)) return null;
-    if (low.includes("süper lig") || low.includes("super lig")) return { short: "Süper Lig", group: "superlig" };
-    if (low.includes("premier") && !low.includes("iskoc") && !low.includes("ukrayna") && !low.includes("rusya") && !low.includes("galler") && !low.includes("irlanda") && !low.includes("misir")) return { short: "Premier League", group: "top5" };
-    if (low.includes("laliga") || low.includes("la liga") || (low.includes("ispanya") && low.includes("primera"))) return { short: "La Liga", group: "top5" };
-    if (low.includes("serie a") && !low.includes("brezil") && !low.includes("ekvador")) return { short: "Serie A", group: "top5" };
-    if (low.includes("bundesliga") && !low.includes("avusturya") && !low.includes("2.")) return { short: "Bundesliga", group: "top5" };
-    if (low.includes("ligue 1") || low.includes("fransa lig 1")) return { short: "Ligue 1", group: "top5" };
-    if (low.includes("şampiyonlar") || low.includes("sampiyonlar") || low.includes("champions league")) return { short: "UCL", group: "uefa" };
+    if ((low.includes("süper lig") || low.includes("super lig") || low.includes("superlig")) && (low.includes("türk") || low.includes("turk") || !/yunan|hindistan|çin|cin|isviçre|isvicre|danimarka|sırb|sirb|malezya|ozbek|özbek|kazak/i.test(low))) return { short: "Süper Lig", group: "superlig" };
+    if (low.includes("portekiz") && (low.includes("premier") || low.includes("primeira") || low.includes("1. lig"))) return { short: "Primeira Liga", group: "extra3" };
+    if (low.includes("primeira") || low.includes("liga portugal")) return { short: "Primeira Liga", group: "extra3" };
+    if (low.includes("premier") && (low.includes("ingilt") || low.includes("england") || !/iskoc|iskoç|ukrayna|rusya|galler|irlanda|misir|mısır|kuveyt|azerbaycan|uganda|etiyopya|kenya|gana|nijerya|kanada|singapur|hong|israil|kazak|ermeni|beyaz|belarus|portekiz|bosna|irak|bahreyn|umman|ürdün|urdun|kamboçya|malta|faroe|izlanda/i.test(low))) return { short: "Premier League", group: "top5" };
+    if ((low.includes("laliga") || low.includes("la liga") || (low.includes("ispanya") && low.includes("primera"))) && !/la liga 2|laliga 2|segunda/i.test(low)) return { short: "La Liga", group: "top5" };
+    if (low.includes("serie a") && !/brezil|ekvador|serie b|serie c/i.test(low)) return { short: "Serie A", group: "top5" };
+    if (low.includes("bundesliga") && !/avusturya|2\.|3\.|bölgesel|bolgesel/i.test(low)) return { short: "Bundesliga", group: "top5" };
+    if ((low.includes("ligue 1") || low.includes("fransa lig 1")) && !/cezayir|tunus|fildişi|fildisi|senegal/i.test(low)) return { short: "Ligue 1", group: "top5" };
+    if ((low.includes("şampiyonlar") || low.includes("sampiyonlar") || low.includes("champions league")) && !/asya|afrika|amerika|concacaf|ofc/i.test(low)) return { short: "UCL", group: "uefa" };
     if (low.includes("avrupa ligi") || low.includes("europa league")) return { short: "UEL", group: "uefa" };
     if (low.includes("konferans") || low.includes("conference league")) return { short: "UECL", group: "uefa" };
-    if (low.includes("championship") && !low.includes("iskoc")) return { short: "Championship", group: "extra3" };
-    if (low.includes("eredivisie") || (low.includes("hollanda") && !low.includes("2"))) return { short: "Eredivisie", group: "extra3" };
-    if (low.includes("portekiz") || low.includes("primeira") || low.includes("liga portugal")) return { short: "Primeira Liga", group: "extra3" };
+    if (low.includes("championship") && !/iskoc|iskoç|irlanda|galler/i.test(low)) return { short: "Championship", group: "extra3" };
+    if (low.includes("eredivisie")) return { short: "Eredivisie", group: "extra3" };
+    return null;
+  }
+
+  function teamTokens(s) {
+    return norm(s).split(" ").filter(w => w.length >= 3 && !["fc", "sc", "sk", "fk", "cf", "ac", "as", "cd", "ud", "rc", "real", "club", "sport", "spor", "united", "city", "athletic", "atletico", "deportivo"].includes(w));
+  }
+
+  function findMatchingIddaaMatch(home, away, startTs, iddaaMatches) {
+    const th = teamTokens(home), ta = teamTokens(away);
+    if (!th.length || !ta.length) return null;
+    for (const m of (iddaaMatches || [])) {
+      const mTs = m.kickoff ? Math.floor(new Date(m.kickoff).getTime() / 1000) : 0;
+      if (startTs && mTs && Math.abs(startTs - mTs) > 4 * 3600) continue;
+      const mh = teamTokens(m.home), ma = teamTokens(m.away);
+      const direct = th.some(t => mh.includes(t)) && ta.some(t => ma.includes(t));
+      const swapped = th.some(t => ma.includes(t)) && ta.some(t => mh.includes(t));
+      if (direct || swapped) return m;
+    }
     return null;
   }
 
@@ -275,7 +294,7 @@ export default async function handler(req, res) {
     return { matches: outMatches, props: outProps };
   }
 
-  async function scanXbetFootball() {
+  async function scanXbetFootball(iddaaMatchesRef = []) {
     const nowSec = Math.floor(Date.now() / 1000);
     const maxSec = nowSec + 72 * 3600;
     let activeMirror = null;
@@ -302,14 +321,16 @@ export default async function handler(req, res) {
       const startTs = Number(item?.startTs || item?.S || 0);
       if (startTs && (startTs < nowSec - 3600 || startTs > maxSec)) continue;
       const league = String(item?.liga?.name || item?.L || "").trim();
-      const lg = mapLeague(league);
-      if (!lg) continue;
       const home = String(item?.opponent1?.fullName || item?.O1 || "").trim();
       const away = String(item?.opponent2?.fullName || item?.O2 || "").trim();
       if (!home || !away) continue;
+      const matchedIddaa = findMatchingIddaaMatch(home, away, startTs, iddaaMatchesRef);
+      const lg = mapLeague(league) || (matchedIddaa ? { short: matchedIddaa.leagueShort, group: matchedIddaa.leagueGroup } : null);
+      if (!lg) continue;
       seenGids.add(gid);
-      targetGames.push({ gid, league, lg, home, away, startTs });
+      targetGames.push({ gid, league: matchedIddaa?.league || league, lg, home, away, startTs, priority: matchedIddaa ? 0 : 1 });
     }
+    targetGames.sort((a, b) => a.priority - b.priority);
 
     const inspectGames = targetGames.slice(0, 18);
     const results = await Promise.all(inspectGames.map(async g => {
@@ -370,10 +391,8 @@ export default async function handler(req, res) {
   }
 
   try {
-    const [iddaaRes, xbetRes] = await Promise.all([
-      scanIddaaFootball(),
-      scanXbetFootball()
-    ]);
+    const iddaaRes = await scanIddaaFootball();
+    const xbetRes = await scanXbetFootball(iddaaRes.matches);
 
     const matches = [...iddaaRes.matches];
     const props = [...iddaaRes.props];
