@@ -216,6 +216,68 @@ class IddaaAdapter(BaseOddsAdapter):
                     except Exception:
                         pass
 
+        def _emit_iddaa_detail_markets(ev_markets: List[Dict[str, Any]], meta: Dict[str, Any]) -> None:
+            if not isinstance(ev_markets, list):
+                return
+            seen_m = 0
+            for dm in ev_markets:
+                if not isinstance(dm, dict):
+                    continue
+                dmt = dm.get("mt")
+                dsov = str(dm.get("sov") or "").strip()
+                dname = str(dm.get("mn") or dm.get("n") or "").strip().lower()
+                douts = dm.get("o") or dm.get("outcomes") or []
+                if not isinstance(douts, list) or not douts:
+                    continue
+                if dmt in (11, 12, 13) and len(douts) >= 3:
+                    self._emit(rows, meta, "football.double_chance", "Çifte Şans", None, "1-X", douts[0].get("odd"), douts[0].get("w"))
+                    self._emit(rows, meta, "football.double_chance", "Çifte Şans", None, "1-2", douts[1].get("odd"), douts[1].get("w"))
+                    self._emit(rows, meta, "football.double_chance", "Çifte Şans", None, "X-2", douts[2].get("odd"), douts[2].get("w"))
+                    seen_m += 1
+                elif dmt in (3, 4) and len(douts) >= 3:
+                    self._emit(rows, meta, "football.ht.result_1x2", "İlk Yarı Sonucu", None, "1", douts[0].get("odd"), douts[0].get("w"))
+                    self._emit(rows, meta, "football.ht.result_1x2", "İlk Yarı Sonucu", None, "X", douts[1].get("odd"), douts[1].get("w"))
+                    self._emit(rows, meta, "football.ht.result_1x2", "İlk Yarı Sonucu", None, "2", douts[2].get("odd"), douts[2].get("w"))
+                    seen_m += 1
+                elif dsov in ("0.5", "1.5") and ("ilk yarı" in dname or "iy" in dname or "ht" in dname) and len(douts) >= 2:
+                    lv = float(dsov)
+                    mid = f"football.ht.total_{dsov.replace('.', '_')}_ou"
+                    self._emit(rows, meta, mid, f"İlk Yarı {dsov} Gol Alt / Üst", lv, "Alt", douts[0].get("odd"), douts[0].get("w"))
+                    self._emit(rows, meta, mid, f"İlk Yarı {dsov} Gol Alt / Üst", lv, "Üst", douts[1].get("odd"), douts[1].get("w"))
+                    seen_m += 1
+                elif ("ev sahibi" in dname or "home" in dname) and dsov in ("0.5", "1.5") and len(douts) >= 2:
+                    lv = float(dsov)
+                    mid = f"football.home.total_{dsov.replace('.', '_')}_ou"
+                    self._emit(rows, meta, mid, f"Ev Sahibi {dsov} Gol Alt / Üst", lv, "Alt", douts[0].get("odd"), douts[0].get("w"))
+                    self._emit(rows, meta, mid, f"Ev Sahibi {dsov} Gol Alt / Üst", lv, "Üst", douts[1].get("odd"), douts[1].get("w"))
+                    seen_m += 1
+                elif ("deplasman" in dname or "away" in dname or "konuk" in dname) and dsov in ("0.5", "1.5") and len(douts) >= 2:
+                    lv = float(dsov)
+                    mid = f"football.away.total_{dsov.replace('.', '_')}_ou"
+                    self._emit(rows, meta, mid, f"Deplasman {dsov} Gol Alt / Üst", lv, "Alt", douts[0].get("odd"), douts[0].get("w"))
+                    self._emit(rows, meta, mid, f"Deplasman {dsov} Gol Alt / Üst", lv, "Üst", douts[1].get("odd"), douts[1].get("w"))
+                    seen_m += 1
+                elif ("handikap" in dname or "handicap" in dname) and len(douts) >= 3:
+                    h_line = None
+                    try:
+                        h_line = float(dsov) if dsov else None
+                    except Exception:
+                        h_line = None
+                    self._emit(rows, meta, "football.handicap.result_1x2", "Handikaplı Maç Sonucu", h_line, "1", douts[0].get("odd"), douts[0].get("w"))
+                    self._emit(rows, meta, "football.handicap.result_1x2", "Handikaplı Maç Sonucu", h_line, "X", douts[1].get("odd"), douts[1].get("w"))
+                    self._emit(rows, meta, "football.handicap.result_1x2", "Handikaplı Maç Sonucu", h_line, "2", douts[2].get("odd"), douts[2].get("w"))
+                    seen_m += 1
+                elif ("gol aralığı" in dname or "goal range" in dname or "toplam gol" in dname) and len(douts) >= 2:
+                    for idx, do in enumerate(douts[:6]):
+                        lbl = str(do.get("n") or f"Aralık {idx+1}").strip()
+                        self._emit(rows, meta, "football.goals.range", "Toplam Gol Aralığı", None, lbl, do.get("odd"), do.get("w"))
+                    seen_m += 1
+                if seen_m >= 7:
+                    break
+
+        if sport == "football" and eid in iddaa_deep_map:
+            _emit_iddaa_detail_markets(iddaa_deep_map[eid], base_meta)
+
         process_events(((fb_data or {}).get("data") or {}).get("events"), "football")
         process_events(((bk_data or {}).get("data") or {}).get("events"), "basketball")
         process_events(((tn_data or {}).get("data") or {}).get("events"), "tennis")

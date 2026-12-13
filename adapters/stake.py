@@ -244,6 +244,7 @@ class StakeAdapter(BaseOddsAdapter):
                 is_live = page_live or fx.get("status") == "live"
                 fx_id = str(fx.get("id") or normalize_team_name(match_name).replace(" ", "-"))
                 match_id = f"stake-{fx_id}"
+                stake_market_counts: Dict[str, int] = {}
 
                 for grp in fx.get("groups") or []:
                     for tmpl in grp.get("templates") or []:
@@ -262,6 +263,11 @@ class StakeAdapter(BaseOddsAdapter):
                                 market_id = "both_teams_to_score"
                                 market_name = "Karşılıklı Gol"
 
+                            if market_id not in stake_market_counts:
+                                if len(stake_market_counts) >= 2:
+                                    continue
+                                stake_market_counts[market_id] = 0
+                            stake_market_counts[market_id] += 1
                             for oc in mk.get("outcomes") or []:
                                 try:
                                     odd = float(oc.get("odds") or 0)
