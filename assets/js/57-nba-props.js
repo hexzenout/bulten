@@ -20,6 +20,9 @@
     ["Tempobet", "Tempobet"]
   ];
 
+  const UEFA_LOGO_HTML = (id, alt) =>
+    `<img src="https://a.espncdn.com/i/leaguelogos/soccer/500/${id}.png" alt="${alt}" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;margin-right:4px;border-radius:50%;background:rgba(255,255,255,.92);padding:1px;" onerror="this.style.display='none'">`;
+
   // Her lig ayrı sekme olarak listelenir
   const LEAGUE_TABS = [
     ["all", "🌍 Tüm Ligler"],
@@ -31,9 +34,9 @@
     ["Serie A", "🇮🇹 Serie A"],
     ["Bundesliga", "🇩🇪 Bundesliga"],
     ["Ligue 1", "🇫🇷 Ligue 1"],
-    ["UCL", "🏆 UCL"],
-    ["UEL", "🏆 UEL"],
-    ["UECL", "🏆 UECL"],
+    ["UCL", `${UEFA_LOGO_HTML(2, "UCL")}UCL`],
+    ["UEL", `${UEFA_LOGO_HTML(2310, "UEL")}UEL`],
+    ["UECL", `${UEFA_LOGO_HTML(20296, "UECL")}UECL`],
     ["Eredivisie", "🇳🇱 Eredivisie"],
     ["Primeira Liga", "🇵🇹 Liga Portugal"],
     ["Championship", "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Championship"]
