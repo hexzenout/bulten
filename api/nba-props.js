@@ -161,7 +161,7 @@ export default async function handler(req, res) {
           overOdd: Number(overOdd.toFixed(2)), underOdd: Number.isFinite(underOdd) ? Number(underOdd.toFixed(2)) : null
         });
       }
-      return { meta: { eventId: eid, match: `${home} - ${away}`, home, away, homeShort, awayShort, kickoff, isLive, propsCount: list.length }, list };
+      return { meta: { eventId: eid, sport: "basketball", leagueShort: "NBA", leagueGroup: "nba", match: `${home} - ${away}`, home, away, homeShort, awayShort, kickoff, isLive, propsCount: list.length }, list };
     }));
 
     const matches = evPropBatches.filter(b => b.list.length > 0).map(b => b.meta);
@@ -240,6 +240,7 @@ export default async function handler(req, res) {
 
       props.push({
         id: `nba-prop-${p.eventId}-${p.athleteId}-${p.marketKey}`,
+        sport: "basketball", leagueShort: "NBA", leagueGroup: "nba",
         eventId: p.eventId, match: p.match, home: p.home, away: p.away, kickoff: p.kickoff, isLive: p.isLive,
         athleteId: p.athleteId, player: ainfo.name, playerOut, team: teamLabel, pos: ainfo.pos,
         marketKey: p.marketKey, marketLabel: p.marketLabel, marketShort: p.marketShort,

@@ -1,11 +1,11 @@
 /* ==========================================================================
    BULTEN Global Player Props & Multi-Bookmaker Opportunity Radar (assets/js/57-nba-props.js)
-   Covers İddaa, 1xBet, Stake, Gamdom, Holiganbet, Turkbet + DraftKings/EuroLeague
+   Covers NBA, EuroLeague, Süper Lig, Top 5, UCL/UEL/UECL, Eredivisie, Liga Portugal, Championship
    ========================================================================== */
 (function () {
   "use strict";
 
-  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1330";
+  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1334";
   const LIVE_API_URL = "/api/nba-props";
 
   const BOOK_TABS = [
@@ -20,21 +20,26 @@
     ["Tempobet", "Tempobet"]
   ];
 
-  const GROUP_TABS = [
+  // Her lig ayrı sekme olarak listelenir
+  const LEAGUE_TABS = [
     ["all", "🌍 Tüm Ligler"],
-    ["nba", "🏀 NBA"],
-    ["euroleague", "🏀 EuroLeague"],
-    ["top5", "⚽ 5 Büyük Lig"],
-    ["superlig", "🇹🇷 Süper Lig"],
-    ["uefa", "🏆 UCL / UEL / UECL"],
-    ["plus3", "⚽ +3 Lig"]
+    ["NBA", "🏀 NBA"],
+    ["EuroLeague", "🏀 EuroLeague"],
+    ["Süper Lig", "🇹🇷 Süper Lig"],
+    ["Premier League", "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier Lig"],
+    ["La Liga", "🇪🇸 La Liga"],
+    ["Serie A", "🇮🇹 Serie A"],
+    ["Bundesliga", "🇩🇪 Bundesliga"],
+    ["Ligue 1", "🇫🇷 Ligue 1"],
+    ["UCL", "🏆 UCL"],
+    ["UEL", "🏆 UEL"],
+    ["UECL", "🏆 UECL"],
+    ["Eredivisie", "🇳🇱 Eredivisie"],
+    ["Primeira Liga", "🇵🇹 Liga Portugal"],
+    ["Championship", "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Championship"]
   ];
 
-  const SUB_LEAGUES = {
-    top5: ["Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1"],
-    uefa: ["UCL", "UEL", "UECL"],
-    plus3: ["Championship", "Eredivisie", "Primeira Liga"]
-  };
+  const BASKET_LEAGUES = new Set(["NBA", "EuroLeague"]);
 
   const BASKET_MARKETS = [
     ["all", "Tümü"],
@@ -64,17 +69,17 @@
 
   const ui = {
     book: "all",
-    group: "all",
-    subLeague: "all",
+    league: "all",
     matchId: "all",
     market: "all",
-    mode: "hot",       // "hot" | "all" | "boost" | "move"
+    mode: "hot",       // "hot" | "all" | "move"
     viewBy: "grouped", // "grouped" | "flat"
     search: "",
     loading: false,
     liveUpgraded: false
   };
 
+  let snapshotBase = null;
   let propsData = null;
   let loadPromise = null;
   let activeRerender = null;
@@ -98,6 +103,116 @@
     return d.toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   }
 
+  function canonicalLeagueKey(item) {
+    const raw = String(item?.leagueShort || item?.league || "").trim();
+    const low = raw.toLowerCase();
+    if (!raw || low === "nba" || item?.leagueGroup === "nba") return "NBA";
+    if (low.includes("euroleague") || item?.leagueGroup === "euroleague") return "EuroLeague";
+    if (low.includes("süper lig") || low.includes("super lig") || item?.leagueGroup === "superlig") return "Süper Lig";
+    if (low.includes("premier")) return "Premier League";
+    if (low.includes("la liga")) return "La Liga";
+    if (low.includes("serie a")) return "Serie A";
+    if (low.includes("bundesliga")) return "Bundesliga";
+    if (low.includes("ligue 1")) return "Ligue 1";
+    if (low === "ucl" || low.includes("şampiyonlar") || low.includes("champions league") || low.includes("uefa champions")) return "UCL";
+    if (low === "uel" || low.includes("avrupa ligi") || low.includes("europa league")) return "UEL";
+    if (low === "uecl" || low.includes("konferans") || low.includes("conference")) return "UECL";
+    if (low.includes("eredivisie")) return "Eredivisie";
+    if (low.includes("primeira") || low.includes("portugal") || low.includes("portekiz")) return "Primeira Liga";
+    if (low.includes("championship")) return "Championship";
+    return raw;
+  }
+
+  function leagueDisplayLabel(key) {
+    if (key === "Premier League") return "Premier Lig";
+    if (key === "Primeira Liga") return "Liga Portugal";
+    return key;
+  }
+
+  function cleanBookLabel(name) {
+    const raw = String(name || "").trim();
+    if (!raw) return "";
+    if (/draftkings|fanduel|betmgm|modeli|model\s*\//i.test(raw)) return "";
+    return raw;
+  }
+
+  function normalizePropItem(p) {
+    const leagueKey = canonicalLeagueKey(p);
+    const sport = p.sport || (BASKET_LEAGUES.has(leagueKey) ? "basketball" : "football");
+    return {
+      ...p,
+      sport,
+      leagueShort: leagueKey
+    };
+  }
+
+  function normalizeMatchItem(m) {
+    const leagueKey = canonicalLeagueKey(m);
+    const sport = m.sport || (BASKET_LEAGUES.has(leagueKey) ? "basketball" : "football");
+    return {
+      ...m,
+      sport,
+      leagueShort: leagueKey
+    };
+  }
+
+  function mergePropsData(baseSnap, liveNba) {
+    const baseProps = Array.isArray(baseSnap?.props) ? baseSnap.props.map(normalizePropItem) : [];
+    const baseMatches = Array.isArray(baseSnap?.matches) ? baseSnap.matches.map(normalizeMatchItem) : [];
+    const baseAlerts = Array.isArray(baseSnap?.alerts) ? baseSnap.alerts : [];
+
+    const liveProps = Array.isArray(liveNba?.props) ? liveNba.props.map(p => normalizePropItem({ ...p, sport: "basketball", leagueShort: "NBA", leagueGroup: "nba" })) : [];
+    const liveMatches = Array.isArray(liveNba?.matches) ? liveNba.matches.map(m => normalizeMatchItem({ ...m, sport: "basketball", leagueShort: "NBA", leagueGroup: "nba" })) : [];
+
+    // Canlı NBA verisi geldiyse snapshot'taki eski NBA kayıtlarını değiştir, EuroLeague + tüm futbol liglerini koru
+    const mergedProps = liveProps.length
+      ? [...baseProps.filter(p => p.leagueShort !== "NBA"), ...liveProps]
+      : baseProps;
+    mergedProps.sort((a, b) => (Number(Boolean(b.recSide)) - Number(Boolean(a.recSide))) || (Number(b.recPct || 0) - Number(a.recPct || 0)) || (Number(b.edgeScore || 0) - Number(a.edgeScore || 0)));
+
+    const mergedMatches = liveMatches.length
+      ? [...baseMatches.filter(m => m.leagueShort !== "NBA"), ...liveMatches]
+      : baseMatches;
+
+    // Alert kayıtlarına takım ismini eşleştir
+    const teamById = new Map();
+    const teamByPlayer = new Map();
+    for (let i = 0; i < mergedProps.length; i += 1) {
+      const p = mergedProps[i];
+      if (p.id && p.team) teamById.set(p.id, p.team);
+      if (p.player && p.team && !teamByPlayer.has(p.player)) teamByPlayer.set(p.player, p.team);
+    }
+
+    const mergedAlerts = baseAlerts.map(a => ({
+      ...a,
+      leagueShort: canonicalLeagueKey(a),
+      team: a.team || teamById.get(a.id) || teamByPlayer.get(a.player) || ""
+    }));
+
+    const playersSet = new Set();
+    let hotStreaksCount = 0;
+    let lineMovesCount = 0;
+    for (let i = 0; i < mergedProps.length; i += 1) {
+      const p = mergedProps[i];
+      if (p.athleteId || p.player) playersSet.add(p.athleteId || p.player);
+      if (p.recSide) hotStreaksCount += 1;
+      if (Math.abs(Number(p.lineMove || 0)) >= 0.5) lineMovesCount += 1;
+    }
+
+    return {
+      version: liveNba?.version || baseSnap?.version || "v1334-global-player-props",
+      generatedAt: liveNba?.generatedAt || baseSnap?.generatedAt || new Date().toISOString(),
+      matchesCount: mergedMatches.length,
+      playersCount: playersSet.size,
+      totalProps: mergedProps.length,
+      hotStreaksCount,
+      lineMovesCount,
+      alerts: mergedAlerts,
+      matches: mergedMatches,
+      props: mergedProps
+    };
+  }
+
   async function fetchJsonSafe(url, timeoutMs = 8000) {
     const ctrl = typeof AbortController === "function" ? new AbortController() : null;
     const t = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
@@ -118,16 +233,19 @@
 
     ui.loading = true;
     loadPromise = (async () => {
-      if (!propsData) {
+      if (!snapshotBase) {
         const snap = await fetchJsonSafe(SNAPSHOT_URL, 7000);
-        if (snap && Array.isArray(snap.props)) propsData = snap;
+        if (snap && Array.isArray(snap.props)) {
+          snapshotBase = snap;
+          propsData = mergePropsData(snapshotBase, null);
+        }
       }
 
       const isLiveHost = location.protocol.startsWith("http") && !location.hostname.endsWith("github.io");
       if (isLiveHost && (forceLive || !ui.liveUpgraded)) {
         const p = fetchJsonSafe(LIVE_API_URL, 9500).then(live => {
           if (live && Array.isArray(live.props) && live.props.length > 0) {
-            propsData = live;
+            propsData = mergePropsData(snapshotBase, live);
             ui.liveUpgraded = true;
             if (typeof activeRerender === "function") activeRerender();
           }
@@ -144,12 +262,8 @@
   }
 
   function renderBookBadges(p) {
-    const books = p.books || [];
-    if (!books.length) {
-      return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 8px;font-size:11px;color:#94a3b8;">
-        <span style="padding:2px 7px;border-radius:6px;background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.2);">📡 Referans: ${esc(p.bookmaker || "DraftKings")}</span>
-      </div>`;
-    }
+    const books = (p.books || []).filter(b => cleanBookLabel(b.book));
+    if (!books.length) return "";
     return `
       <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:6px 0 8px;">
         <span style="font-size:11px;font-weight:700;color:#94a3b8;">Nerede Açık:</span>
@@ -181,23 +295,26 @@
     const moveHtml = Math.abs(Number(p.lineMove || 0)) >= 0.5
       ? `<span class="np-v1312-move ${p.lineMove > 0 ? "up" : "down"}">İlk ${p.openLine} → ${p.line}</span>`
       : "";
-    const pickOver = `${p.player} · ${p.marketShort} ${p.line} Üst`;
-    const pickUnder = `${p.player} · ${p.marketShort} ${p.line} Alt`;
+    const pickOver = `${p.player}${p.team ? ` (${p.team})` : ""} · ${p.marketShort} ${p.line} Üst`;
+    const pickUnder = `${p.player}${p.team ? ` (${p.team})` : ""} · ${p.marketShort} ${p.line} Alt`;
     const primaryUrl = p.bestBookUrl || (isFb
       ? "https://stake3117.com/tr/sports/soccer"
-      : ((p.leagueGroup === "euroleague")
+      : ((p.leagueShort === "EuroLeague")
           ? "https://stake3117.com/tr/sports/basketball/international/euroleague"
           : "https://stake3117.com/tr/sports/basketball/usa/nba"));
+    const displayBook = cleanBookLabel(p.bestBook);
 
     return `
       <article class="np-v1312-card ${p.playerOut ? "out" : (p.recSide ? "hot" : "")}">
         <div class="np-v1312-head">
           <div>
-            <div class="np-v1312-player">
-              <span style="font-size:10px;padding:2px 6px;border-radius:6px;background:rgba(56,189,248,.14);color:#7dd3fc;margin-right:5px;font-weight:800;">${esc(p.leagueShort || "NBA")}</span>
-              ${esc(p.player)} ${p.pos ? `<span style="font-size:11px;color:#64748b;font-weight:700;">(${esc(p.pos)})</span>` : ""}
+            <div class="np-v1312-player" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:10px;padding:2px 6px;border-radius:6px;background:rgba(56,189,248,.14);color:#7dd3fc;font-weight:800;">${esc(leagueDisplayLabel(p.leagueShort || "NBA"))}</span>
+              <span>${esc(p.player)}</span>
+              ${p.team ? `<span style="font-size:11px;padding:1px 7px;border-radius:6px;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.32);color:#fde68a;font-weight:700;">${esc(p.team)}</span>` : ""}
+              ${p.pos ? `<span style="font-size:11px;color:#64748b;font-weight:700;">(${esc(p.pos)})</span>` : ""}
             </div>
-            <div class="np-v1312-sub">${esc(p.team || "")} · ${esc(p.match)} · ${esc(fmtKickoff(p.kickoff))}</div>
+            <div class="np-v1312-sub">${esc(p.match)}${p.kickoff ? ` · ${esc(fmtKickoff(p.kickoff))}` : ""}</div>
           </div>
           ${p.playerOut
             ? `<span class="np-v1312-badge out">⛔ ${esc(p.playerOut)}</span>`
@@ -208,11 +325,9 @@
 
         ${renderBookBadges(p)}
 
-        ${p.starsOut && p.starsOut.length ? `<div class="np-v1312-boost"><i class="fa-solid fa-bolt"></i> Takımda Yıldız Eksik: ${esc(p.starsOut.join(" · "))}</div>` : ""}
-
         <div class="np-v1312-market-bar">
           <div class="np-v1312-line-box">
-            <span>${esc(p.marketLabel)} <small style="color:#64748b;">(${esc(p.bestBook || p.bookmaker || "DraftKings")})</small></span>
+            <span>${esc(p.marketLabel)}${displayBook ? ` <small style="color:#64748b;">(${esc(displayBook)})</small>` : ""}</span>
             <div><b>${p.line}</b>${moveHtml}</div>
           </div>
           <div class="np-v1312-odds-btns">
@@ -253,14 +368,14 @@
 
         <div class="np-v1312-foot">
           <span>${p.recHitStr ? esc(p.recHitStr) : `Son ${p.gamesCount || 10} Üst: ${p.hit10Over}/${p.gamesCount || 10} · Alt: ${p.hit10Under}/${p.gamesCount || 10}`}</span>
-          <a class="np-v1312-stake-link" href="${esc(primaryUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.bestBook || "Büroda")} Aç ↗</a>
+          <a class="np-v1312-stake-link" href="${esc(primaryUrl)}" target="_blank" rel="noopener noreferrer">${esc(displayBook || "Siteden")} Aç ↗</a>
         </div>
       </article>`;
   }
 
   function renderHtml() {
     if (!propsData) {
-      return `<div class="si-empty-box"><i class="fa-solid fa-spinner fa-spin"></i> İddaa · 1xBet/Betandyou · Stake · Gamdom · MetaWin/Rainbet · Holigan/Betsmove · Turkbet/Betsat · Tempobet oyuncu bahisleri taranıyor...</div>`;
+      return `<div class="si-empty-box"><i class="fa-solid fa-spinner fa-spin"></i> Tüm ligler ve bürolardaki oyuncu bahisleri yükleniyor...</div>`;
     }
 
     const matches = propsData.matches || [];
@@ -268,18 +383,26 @@
     const alerts = propsData.alerts || [];
     const q = norm(ui.search);
 
-    const subList = SUB_LEAGUES[ui.group] || [];
-    const groupMatches = matches.filter(m => {
-      if (ui.group !== "all" && (m.leagueGroup || "nba") !== ui.group) return false;
-      if (ui.subLeague !== "all" && (m.leagueShort || "") !== ui.subLeague) return false;
-      return true;
-    });
+    // Tek geçişte büro ve lig sayımları
+    const bookCounts = new Map();
+    const leagueCounts = new Map();
+    for (let i = 0; i < allProps.length; i += 1) {
+      const p = allProps[i];
+      const lg = p.leagueShort || "NBA";
+      leagueCounts.set(lg, (leagueCounts.get(lg) || 0) + 1);
+      const obs = p.openBookNames || [];
+      for (let j = 0; j < obs.length; j += 1) {
+        bookCounts.set(obs[j], (bookCounts.get(obs[j]) || 0) + 1);
+      }
+    }
 
-    const isFootballGroup = ["top5", "superlig", "uefa", "plus3"].includes(ui.group);
-    const isBasketGroup = ["nba", "euroleague"].includes(ui.group);
-    const marketTabs = isFootballGroup
+    const leagueMatches = matches.filter(m => ui.league === "all" || (m.leagueShort || "NBA") === ui.league);
+
+    const isBasketLeague = BASKET_LEAGUES.has(ui.league);
+    const isFootballLeague = ui.league !== "all" && !isBasketLeague;
+    const marketTabs = isFootballLeague
       ? FOOTBALL_MARKETS
-      : (isBasketGroup ? BASKET_MARKETS : [
+      : (isBasketLeague ? BASKET_MARKETS : [
           ["all", "Tümü"],
           ["points", "🏀 Sayı"],
           ["rebounds", "🏀 Ribaund"],
@@ -294,13 +417,10 @@
 
     const filtered = allProps.filter(p => {
       if (ui.book !== "all" && !(p.openBookNames || []).includes(ui.book)) return false;
-      const grp = p.leagueGroup || "nba";
-      if (ui.group !== "all" && grp !== ui.group) return false;
-      if (ui.subLeague !== "all" && (p.leagueShort || "") !== ui.subLeague) return false;
+      if (ui.league !== "all" && (p.leagueShort || "NBA") !== ui.league) return false;
       if (ui.matchId !== "all" && p.eventId !== ui.matchId) return false;
       if (ui.market !== "all" && p.marketKey !== ui.market) return false;
       if (ui.mode === "hot" && !p.recSide) return false;
-      if (ui.mode === "boost" && !(p.starsOut && p.starsOut.length)) return false;
       if (ui.mode === "move" && Math.abs(Number(p.lineMove || 0)) < 0.5) return false;
       if (q) {
         const hay = norm(`${p.player} ${p.team} ${p.match} ${p.leagueShort || ""} ${(p.openBookNames || []).join(" ")} ${p.marketLabel} ${p.marketShort}`);
@@ -310,8 +430,8 @@
     });
 
     const matchesByLeague = new Map();
-    groupMatches.forEach(m => {
-      const lg = m.leagueShort || "Diğer";
+    leagueMatches.forEach(m => {
+      const lg = leagueDisplayLabel(m.leagueShort || "Diğer");
       if (!matchesByLeague.has(lg)) matchesByLeague.set(lg, []);
       matchesByLeague.get(lg).push(m);
     });
@@ -340,7 +460,7 @@
         <div style="margin-top:16px;border:1px solid rgba(148,163,184,.14);border-radius:14px;padding:12px 14px;background:rgba(15,23,42,.55);">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(148,163,184,.12);">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid rgba(245,158,11,.35);">${esc(grp.leagueShort)}</span>
+              <span style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid rgba(245,158,11,.35);">${esc(leagueDisplayLabel(grp.leagueShort))}</span>
               <strong style="font-size:14px;color:#f8fafc;">${esc(grp.match)}</strong>
               <span style="font-size:12px;color:#94a3b8;">${esc(fmtKickoff(grp.kickoff))}</span>
               ${grp.openBooks.length ? `<span style="font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(16,185,129,.14);color:#6ee7b7;border:1px solid rgba(16,185,129,.3);font-weight:700;">Açık: ${esc(grp.openBooks.join(" · "))}</span>` : ""}
@@ -364,17 +484,17 @@
 
     const visibleAlerts = alerts.filter(a => {
       if (ui.book !== "all" && !(a.openBooks || []).includes(ui.book)) return false;
-      if (ui.group !== "all" && (a.leagueGroup || "nba") !== ui.group) return false;
+      if (ui.league !== "all" && (a.leagueShort || "NBA") !== ui.league) return false;
       return true;
     }).slice(0, 6);
 
     return `
-      <section class="np-v1312-shell" data-np-hub="1" aria-label="Global Oyuncu Bahisleri ve Çoklu Büro Fırsat Radarı">
+      <section class="np-v1312-shell" data-np-hub="1" aria-label="Global Oyuncu Bahisleri ve Fırsat Radarı">
         <div class="np-v1312-hero">
           <div>
-            <span class="np-v1312-kicker"><i class="fa-solid fa-radar"></i> ÇOKLU BÜRO OYUNCU BAHİSLERİ & CANLI FIRSAT UYARI RADARI</span>
-            <h2>İddaa · 1xBet/Betandyou · Stake · Gamdom · MetaWin/Rainbet · Holigan/Betsmove · Turkbet/Betsat · Tempobet — Nerede Açık & En Yüksek Oran Analizi</h2>
-            <p>Tüm bürolardaki açık maçlar ve oyuncu marketleri taranır; gerçek son 5-10 maç istatistikleriyle birleşip hangi sitede hangi oranın açık olduğu anlık gösterilir.</p>
+            <span class="np-v1312-kicker"><i class="fa-solid fa-radar"></i> OYUNCU BAHİSLERİ & CANLI SERİ FIRSAT RADARI</span>
+            <h2>Tüm Liglerde Oyuncu Bahisleri & En Yüksek Oran Analizi</h2>
+            <p>Son 5-10 maç form verileriyle seri yakalayan oyuncu bahisleri, açık büro bağlantıları ve alternatif barem merdivenleri.</p>
           </div>
           <button type="button" class="si-v1309-refresh-btn" data-np-refresh="1">
             <i class="fa-solid ${ui.loading ? "fa-spinner fa-spin" : "fa-rotate"}"></i> Canlı Tara
@@ -384,7 +504,6 @@
         <div class="np-v1312-kpis">
           <div class="np-v1312-kpi orange"><span>Toplam Oyuncu Bahsi</span><b>${propsData.totalProps || 0}</b><small>${propsData.matchesCount || 0} Maç · ${propsData.playersCount || 0} Oyuncu</small></div>
           <div class="np-v1312-kpi hot"><span>🔥 Seri Yakalayan Fırsat</span><b>${propsData.hotStreaksCount || 0}</b><small>Son 5'te %75+ & Son 10'da %65+ tutanlar</small></div>
-          <div class="np-v1312-kpi gold"><span>⚡ Yıldız Eksik Boost</span><b>${propsData.starBoostCount || 0}</b><small>Takımda yıldız OUT → ekstra süre/şut</small></div>
           <div class="np-v1312-kpi"><span>📉 Barem Hareketi</span><b>${propsData.lineMovesCount || 0}</b><small>Açılış baremi değişen oyuncu hatları</small></div>
         </div>
 
@@ -392,30 +511,35 @@
           <div style="margin:14px 0;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(239,68,68,.13),rgba(245,158,11,.10));border:1px solid rgba(248,113,113,.38);">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
               <span style="font-size:12px;font-weight:900;letter-spacing:.4px;color:#fca5a5;">
-                🚨 BÜRO FIRSAT UYARISI — EN YÜKSEK DEĞER & SERİ YAKALAYAN CANLI OYUNCU HATLARI
+                🚨 ÖNE ÇIKAN OYUNCU FIRSATLARI
               </span>
-              <span style="font-size:11px;color:#fcd34d;font-weight:700;">Bürolar arası canlı tarama sonucu öne çıkan fırsatlar</span>
+              <span style="font-size:11px;color:#fcd34d;font-weight:700;">En yüksek seri ve değer yakalayan hatlar</span>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;">
               ${visibleAlerts.map(a => {
-                const pickTxt = `${a.player} · ${a.marketShort} ${a.line} ${a.recSide}`;
+                const pickTxt = `${a.player}${a.team ? ` (${a.team})` : ""} · ${a.marketShort} ${a.line} ${a.recSide}`;
+                const alertBook = cleanBookLabel(a.bestBook) || "Büro";
                 return `
                   <div style="background:rgba(15,23,42,.82);border:1px solid rgba(251,191,36,.32);border-radius:11px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                      <span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;background:rgba(239,68,68,.2);color:#fca5a5;">🚨 FIRSAT · ${esc(a.leagueShort)}</span>
+                      <span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;background:rgba(239,68,68,.2);color:#fca5a5;">🚨 FIRSAT · ${esc(leagueDisplayLabel(a.leagueShort))}</span>
                       <span style="font-size:11px;font-weight:800;color:#4ade80;">%${a.recPct} Seri · +${Number(a.edgePct || 0).toFixed(1)}% Değer</span>
                     </div>
-                    <div style="font-size:13px;font-weight:800;color:#f8fafc;">${esc(a.player)} — <span style="color:#fbbf24;">${esc(a.marketShort)} ${a.line} ${esc(a.recSide)}</span></div>
+                    <div style="font-size:13px;font-weight:800;color:#f8fafc;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <span>${esc(a.player)}</span>
+                      ${a.team ? `<span style="font-size:11px;padding:1px 6px;border-radius:5px;background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.32);color:#fde68a;font-weight:700;">${esc(a.team)}</span>` : ""}
+                      <span style="color:#fbbf24;">— ${esc(a.marketShort)} ${a.line} ${esc(a.recSide)}</span>
+                    </div>
                     <div style="font-size:11px;color:#94a3b8;">${esc(a.match)}</div>
-                    <div style="font-size:11px;color:#6ee7b7;font-weight:700;">🏢 Açık Bürolar: ${esc(a.booksSummary)}</div>
+                    ${a.booksSummary ? `<div style="font-size:11px;color:#6ee7b7;font-weight:700;">🏢 Açık Bürolar: ${esc(a.booksSummary)}</div>` : ""}
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;">
                       <button type="button" class="np-v1312-odd-btn rec" style="padding:4px 10px;font-size:11px;"
                         data-open-sport-modal="1" data-sp-engine="${a.sport === "football" ? "football" : "basketball"}"
                         data-sp-title="${esc(a.match)}" data-sp-pick="${esc(pickTxt)}"
                         data-sp-odd="${esc(String(a.bestBookOdd))}" data-sp-stake="10">
-                        <span>${esc(a.bestBook)}</span><b>${Number(a.bestBookOdd).toFixed(2)}</b>
+                        <span>${esc(alertBook)}</span><b>${Number(a.bestBookOdd).toFixed(2)}</b>
                       </button>
-                      ${a.bestBookUrl ? `<a href="${esc(a.bestBookUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:800;color:#38bdf8;text-decoration:none;">Siteye Git (${esc(a.bestBook)}) ↗</a>` : ""}
+                      ${a.bestBookUrl ? `<a href="${esc(a.bestBookUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:800;color:#38bdf8;text-decoration:none;">Siteye Git (${esc(alertBook)}) ↗</a>` : ""}
                     </div>
                   </div>`;
               }).join("")}
@@ -425,35 +549,25 @@
         <div class="np-v1312-filters">
           <div class="np-v1312-row">
             ${BOOK_TABS.map(([bKey, bLbl]) => {
-              const cnt = bKey === "all" ? allProps.length : allProps.filter(x => (x.openBookNames || []).includes(bKey)).length;
+              const cnt = bKey === "all" ? allProps.length : (bookCounts.get(bKey) || 0);
               return `<button type="button" class="np-v1312-pill ${ui.book === bKey ? "active" : ""}" data-np-book="${esc(bKey)}">${bLbl} (${cnt})</button>`;
             }).join("")}
           </div>
 
           <div class="np-v1312-row">
-            ${GROUP_TABS.map(([gKey, gLbl]) => {
-              const cnt = gKey === "all" ? allProps.length : allProps.filter(x => (x.leagueGroup || "nba") === gKey).length;
-              return `<button type="button" class="np-v1312-pill ${ui.group === gKey ? "active" : ""}" data-np-group="${gKey}">${gLbl} (${cnt})</button>`;
+            ${LEAGUE_TABS.map(([lKey, lLbl]) => {
+              const cnt = lKey === "all" ? allProps.length : (leagueCounts.get(lKey) || 0);
+              return `<button type="button" class="np-v1312-pill ${ui.league === lKey ? "active" : ""}" data-np-league="${esc(lKey)}">${lLbl} (${cnt})</button>`;
             }).join("")}
           </div>
-
-          ${subList.length ? `
-            <div class="np-v1312-row">
-              <button type="button" class="np-v1312-pill ${ui.subLeague === "all" ? "active" : ""}" data-np-subleague="all">Tüm Alt Ligler</button>
-              ${subList.map(sl => {
-                const cnt = allProps.filter(x => (x.leagueShort || "") === sl).length;
-                return `<button type="button" class="np-v1312-pill ${ui.subLeague === sl ? "active" : ""}" data-np-subleague="${esc(sl)}">${esc(sl)} (${cnt})</button>`;
-              }).join("")}
-            </div>` : ""}
 
           <div class="np-v1312-row" style="align-items:center;">
             <button type="button" class="np-v1312-pill ${ui.mode === "hot" ? "active" : ""}" data-np-mode="hot">🔥 Seri Yakalayanlar (${propsData.hotStreaksCount || 0})</button>
             <button type="button" class="np-v1312-pill ${ui.mode === "all" ? "active" : ""}" data-np-mode="all">Tümü (${allProps.length})</button>
-            <button type="button" class="np-v1312-pill ${ui.mode === "boost" ? "active" : ""}" data-np-mode="boost">⚡ Yıldız Eksik Boost</button>
             <button type="button" class="np-v1312-pill ${ui.mode === "move" ? "active" : ""}" data-np-mode="move">📉 Barem Hareketi</button>
 
             <select data-np-match-select="1" style="background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,.28);border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;max-width:300px;cursor:pointer;">
-              <option value="all">📅 Maç Seç: Tümü (${groupMatches.length} Maç)</option>
+              <option value="all">📅 Maç Seç: Tümü (${leagueMatches.length} Maç)</option>
               ${Array.from(matchesByLeague.entries()).map(([lgName, lgMatches]) => `
                 <optgroup label="${esc(lgName)} (${lgMatches.length})">
                   ${lgMatches.map(m => `
@@ -498,22 +612,12 @@
       return true;
     }
 
-    const gBtn = e.target.closest("[data-np-group]");
-    if (gBtn) {
+    const lBtn = e.target.closest("[data-np-league]");
+    if (lBtn) {
       e.preventDefault();
-      ui.group = gBtn.dataset.npGroup || "all";
-      ui.subLeague = "all";
+      ui.league = lBtn.dataset.npLeague || "all";
       ui.matchId = "all";
       ui.market = "all";
-      rerender();
-      return true;
-    }
-
-    const slBtn = e.target.closest("[data-np-subleague]");
-    if (slBtn) {
-      e.preventDefault();
-      ui.subLeague = slBtn.dataset.npSubleague || "all";
-      ui.matchId = "all";
       rerender();
       return true;
     }
