@@ -272,7 +272,17 @@ export default async function handler(req, res) {
       const pnorm = norm(ainfo.name);
       const exactIddaaOdd = iddaaNbaMap.get(`${pnorm}|${p.marketKey}|${Number(p.line.toFixed(1))}`);
       const books = [];
-      const openBookNames = [];
+      if (Number.isFinite(p.overOdd) && p.overOdd > 1.01) {
+        const stakeTarget = (recSide === "Alt" && p.underOdd) ? p.underOdd : p.overOdd;
+        books.push({
+          book: "Stake",
+          status: "live_prop",
+          overOdd: p.overOdd,
+          underOdd: p.underOdd,
+          targetOdd: stakeTarget,
+          url: "https://stake3117.com/tr/sports/basketball/usa/nba"
+        });
+      }
       if (exactIddaaOdd) {
         books.push({
           book: "İddaa",
@@ -280,10 +290,12 @@ export default async function handler(req, res) {
           overOdd: exactIddaaOdd,
           underOdd: null,
           targetOdd: exactIddaaOdd,
-          url: "https://www.iddaa.com"
+          url: "https://www.iddaa.com/program/basketbol"
         });
-        openBookNames.push("İddaa");
       }
+      books.sort((a, b) => (Number(b.targetOdd || 0) - Number(a.targetOdd || 0)));
+      const openBookNames = books.map(b => b.book);
+      const topBook = books[0] || null;
 
       props.push({
         id: `nba-prop-${p.eventId}-${p.athleteId}-${p.marketKey}`,
@@ -291,8 +303,13 @@ export default async function handler(req, res) {
         eventId: p.eventId, match: p.match, home: p.home, away: p.away, kickoff: p.kickoff, isLive: p.isLive,
         athleteId: p.athleteId, player: ainfo.name, playerOut, team: teamLabel, pos: ainfo.pos,
         marketKey: p.marketKey, marketLabel: p.marketLabel, marketShort: p.marketShort,
-        line: p.line, openLine: p.openLine, lineMove: p.lineMove, overOdd: exactIddaaOdd || p.overOdd, underOdd: p.underOdd,
-        books, openBookNames, bestBook: exactIddaaOdd ? "İddaa" : "", bestBookOdd: exactIddaaOdd || p.overOdd, bestBookUrl: exactIddaaOdd ? "https://www.iddaa.com" : "",
+        line: p.line, openLine: p.openLine, lineMove: p.lineMove,
+        overOdd: topBook ? topBook.overOdd : p.overOdd,
+        underOdd: topBook ? topBook.underOdd : p.underOdd,
+        books, openBookNames,
+        bestBook: topBook ? topBook.book : "Stake",
+        bestBookOdd: topBook ? topBook.targetOdd : p.overOdd,
+        bestBookUrl: topBook ? topBook.url : "https://stake3117.com/tr/sports/basketball/usa/nba",
         last5: vals5, last10: vals10, avg5, avg10, avgMin5, gamesCount: n10,
         hit5Over, hit10Over, pct5Over, pct10Over, hit5Under, hit10Under, pct5Under, pct10Under,
         recSide, recPct, recHitStr, starsOut, edgeScore, ladder: buildLadder(p.line, p.step, vals10)

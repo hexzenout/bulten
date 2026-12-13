@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1345";
+  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1346";
   const LIVE_API_URL = "/api/nba-props";
 
   const BOOK_TABS = [
@@ -276,9 +276,50 @@
       : [];
     const liveMatches = Array.isArray(liveNba?.matches) ? liveNba.matches.map(m => normalizeMatchItem({ ...m, sport: "basketball", leagueShort: "NBA", leagueGroup: "nba" })) : [];
 
-    // Canlı NBA verisi geldiyse snapshot'taki eski NBA kayıtlarını değiştir, EuroLeague + tüm futbol liglerini koru
-    const mergedProps = liveProps.length
-      ? [...baseProps.filter(p => p.leagueShort !== "NBA"), ...liveProps]
+    // Canlı NBA verisi geldiyse snapshot'taki doğrulanmış büroları (Stake derin linkleri, 1xBet/Betandyou vb.) birebir aynı baremde koruyarak birleştir
+    const baseNbaExactMap = new Map();
+    for (let i = 0; i < baseProps.length; i += 1) {
+      const bp = baseProps[i];
+      if (bp.leagueShort === "NBA") {
+        const ek = `${norm(bp.player)}|${bp.marketKey}|${Number(bp.line || 0).toFixed(1)}`;
+        baseNbaExactMap.set(ek, bp);
+      }
+    }
+
+    const enrichedLiveProps = liveProps.map(lp => {
+      const ek = `${norm(lp.player)}|${lp.marketKey}|${Number(lp.line || 0).toFixed(1)}`;
+      const bp = baseNbaExactMap.get(ek);
+      if (!bp) return lp;
+      const mergedBookMap = new Map();
+      for (const b of (Array.isArray(bp.books) ? bp.books : [])) {
+        if (b && b.book) mergedBookMap.set(b.book, { ...b });
+      }
+      for (const b of (Array.isArray(lp.books) ? lp.books : [])) {
+        if (!b || !b.book) continue;
+        const prev = mergedBookMap.get(b.book);
+        if (prev && prev.url && (!b.url || b.url.endsWith("/usa/nba") || b.url.endsWith("/basketbol"))) {
+          mergedBookMap.set(b.book, { ...b, url: prev.url });
+        } else {
+          mergedBookMap.set(b.book, { ...b });
+        }
+      }
+      const booksArr = Array.from(mergedBookMap.values());
+      booksArr.sort((a, b) => (Number(b.status === "live_prop") - Number(a.status === "live_prop")) || (Number(b.targetOdd || 0) - Number(a.targetOdd || 0)));
+      const topLive = booksArr.find(b => b.status === "live_prop" && Number(b.overOdd || 0) > 1) || null;
+      return {
+        ...lp,
+        books: booksArr,
+        openBookNames: booksArr.map(b => b.book),
+        bestBook: topLive ? topLive.book : lp.bestBook,
+        bestBookOdd: topLive ? (topLive.targetOdd || topLive.overOdd) : lp.bestBookOdd,
+        bestBookUrl: topLive ? (topLive.url || lp.bestBookUrl) : lp.bestBookUrl,
+        overOdd: topLive ? topLive.overOdd : lp.overOdd,
+        underOdd: topLive ? (topLive.underOdd ?? null) : lp.underOdd
+      };
+    });
+
+    const mergedProps = enrichedLiveProps.length
+      ? [...baseProps.filter(p => p.leagueShort !== "NBA"), ...enrichedLiveProps]
       : baseProps;
     mergedProps.sort((a, b) => (Number(Boolean(b.recSide)) - Number(Boolean(a.recSide))) || (Number(b.recPct || 0) - Number(a.recPct || 0)) || (Number(b.edgeScore || 0) - Number(a.edgeScore || 0)));
 
@@ -464,6 +505,15 @@
       </details>`;
   }
 
+  function resolveActiveBookEntry(item) {
+    const vbooks = verifiedLiveBooks(item);
+    if (ui.book !== "all") {
+      const exact = vbooks.find(b => b.book === ui.book);
+      if (exact) return exact;
+    }
+    return vbooks[0] || null;
+  }
+
   function renderPropCard(p) {
     const isOverRec = p.recSide === "Üst";
     const isUnderRec = p.recSide === "Alt";
@@ -473,9 +523,13 @@
       : "";
     const pickOver = `${p.player}${p.team ? ` (${p.team})` : ""} · ${p.marketShort} ${p.line} Üst`;
     const pickUnder = `${p.player}${p.team ? ` (${p.team})` : ""} · ${p.marketShort} ${p.line} Alt`;
-    const displayBook = cleanBookLabel(p.bestBook);
-    const primaryUrl = liveBookUrl(displayBook || "stake", p.bestBookUrl);
-    const isRealOdd = hasRealBookOdd(p);
+    const activeBookObj = resolveActiveBookEntry(p);
+    const displayBook = cleanBookLabel(activeBookObj ? activeBookObj.book : p.bestBook);
+    const activeUrl = activeBookObj ? (activeBookObj.url || p.bestBookUrl) : p.bestBookUrl;
+    const primaryUrl = liveBookUrl(displayBook || "stake", activeUrl);
+    const isRealOdd = Boolean(activeBookObj) || hasRealBookOdd(p);
+    const cardOverOdd = activeBookObj ? activeBookObj.overOdd : p.overOdd;
+    const cardUnderOdd = activeBookObj ? (activeBookObj.underOdd ?? null) : (String(p.id || "").startsWith("fb-mod-") ? null : p.underOdd);
 
     return `
       <article class="np-v1312-card ${p.playerOut ? "out" : (p.recSide ? "hot" : "")}">
@@ -502,13 +556,13 @@
             <div><b>${p.line}</b>${moveHtml}</div>
           </div>
           <div class="np-v1312-odds-btns">
-            ${isRealOdd ? `
-              <button type="button" class="np-v1312-odd-btn ${isOverRec ? "rec" : ""}" data-open-sport-modal="1" data-sp-engine="${isFb ? "football" : "basketball"}" data-sp-title="${esc(p.match)}" data-sp-pick="${esc(pickOver)}" data-sp-odd="${esc(String(p.overOdd))}" data-sp-stake="10">
-                <span>ÜST</span><b>${Number(p.overOdd).toFixed(2)}</b>
+            ${isRealOdd && Number(cardOverOdd) > 1 ? `
+              <button type="button" class="np-v1312-odd-btn ${isOverRec ? "rec" : ""}" data-open-sport-modal="1" data-sp-engine="${isFb ? "football" : "basketball"}" data-sp-title="${esc(p.match)}" data-sp-pick="${esc(pickOver)}" data-sp-odd="${esc(String(cardOverOdd))}" data-sp-stake="10">
+                <span>ÜST</span><b>${Number(cardOverOdd).toFixed(2)}</b>
               </button>
-              ${p.underOdd ? `
-                <button type="button" class="np-v1312-odd-btn ${isUnderRec ? "rec" : ""}" data-open-sport-modal="1" data-sp-engine="${isFb ? "football" : "basketball"}" data-sp-title="${esc(p.match)}" data-sp-pick="${esc(pickUnder)}" data-sp-odd="${esc(String(p.underOdd))}" data-sp-stake="10">
-                  <span>ALT</span><b>${Number(p.underOdd).toFixed(2)}</b>
+              ${Number(cardUnderOdd) > 1 ? `
+                <button type="button" class="np-v1312-odd-btn ${isUnderRec ? "rec" : ""}" data-open-sport-modal="1" data-sp-engine="${isFb ? "football" : "basketball"}" data-sp-title="${esc(p.match)}" data-sp-pick="${esc(pickUnder)}" data-sp-odd="${esc(String(cardUnderOdd))}" data-sp-stake="10">
+                  <span>ALT</span><b>${Number(cardUnderOdd).toFixed(2)}</b>
                 </button>` : ""}
             ` : `
               <a class="np-v1312-odd-btn ${isOverRec ? "rec" : ""}" href="${esc(primaryUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
@@ -535,7 +589,7 @@
 
         <div class="np-v1312-foot">
           <span>${p.recHitStr ? esc(p.recHitStr) : `Son ${p.gamesCount || 10} Üst: ${p.hit10Over}/${p.gamesCount || 10} · Alt: ${p.hit10Under}/${p.gamesCount || 10}`}</span>
-          ${renderFooterGoLink(displayBook || "Stake", p.bestBookUrl, false)}
+          ${renderFooterGoLink(displayBook || "Stake", activeUrl, false)}
         </div>
       </article>`;
   }
@@ -704,9 +758,12 @@
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;">
               ${visibleAlerts.map(a => {
                 const pickTxt = `${a.player}${a.team ? ` (${a.team})` : ""} · ${a.marketShort} ${a.line} ${a.recSide}`;
-                const alertBook = cleanBookLabel(a.bestBook) || "Büro";
+                const alertActive = resolveActiveBookEntry(a);
+                const alertBook = cleanBookLabel(alertActive ? alertActive.book : a.bestBook) || "Büro";
+                const alertOdd = alertActive ? (alertActive.targetOdd || alertActive.overOdd) : a.bestBookOdd;
+                const alertUrl = alertActive ? (alertActive.url || a.bestBookUrl) : a.bestBookUrl;
                 const isUnder = a.recSide === "Alt";
-                const isRealOdd = hasRealBookOdd(a);
+                const isRealOdd = Boolean(alertActive) || hasRealBookOdd(a);
                 return `
                   <div style="background:rgba(15,23,42,.82);border:1px solid rgba(251,191,36,.32);border-radius:11px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
@@ -721,15 +778,15 @@
                     <div style="font-size:11px;color:#94a3b8;">${esc(a.match)}</div>
                     ${renderFormLast5AndCollapsible10(a, isUnder, true)}
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;">
-                      ${isRealOdd ? `
+                      ${isRealOdd && Number(alertOdd) > 1 ? `
                         <button type="button" class="np-v1312-odd-btn rec" style="padding:4px 10px;font-size:11px;"
                           data-open-sport-modal="1" data-sp-engine="${a.sport === "football" ? "football" : "basketball"}"
                           data-sp-title="${esc(a.match)}" data-sp-pick="${esc(pickTxt)}"
-                          data-sp-odd="${esc(String(a.bestBookOdd))}" data-sp-stake="10">
-                          <span>${esc(alertBook)}</span><b>${Number(a.bestBookOdd).toFixed(2)}</b>
+                          data-sp-odd="${esc(String(alertOdd))}" data-sp-stake="10">
+                          <span>${esc(alertBook)}</span><b>${Number(alertOdd).toFixed(2)}</b>
                         </button>
                       ` : `<span style="font-size:11px;color:#94a3b8;">Canlı oran için siteye geç</span>`}
-                      ${a.bestBookUrl || alertBook ? renderFooterGoLink(alertBook, a.bestBookUrl, true) : ""}
+                      ${alertUrl || alertBook ? renderFooterGoLink(alertBook, alertUrl, true) : ""}
                     </div>
                   </div>`;
               }).join("")}

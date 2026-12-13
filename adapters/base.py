@@ -10,6 +10,7 @@ import gzip
 import json
 import os
 import re
+import subprocess
 import time
 import unicodedata
 import urllib.error
@@ -106,7 +107,26 @@ def http_get_text(url: str, headers: Optional[Dict[str, str]] = None, timeout: f
                 raw = gzip.decompress(raw)
             return raw.decode("utf-8", errors="replace")
     except Exception:
-        return None
+        try:
+            cmd = [
+                "curl",
+                "-sL",
+                "--compressed",
+                "--max-time",
+                str(max(3, int(timeout))),
+                "-H",
+                f"User-Agent: {req_headers.get('User-Agent', DEFAULT_UA)}",
+                "-H",
+                f"Accept: {req_headers.get('Accept', 'application/json')}",
+            ]
+            for hk, hv in (headers or {}).items():
+                if hk.lower() not in ("user-agent", "accept", "accept-encoding"):
+                    cmd.extend(["-H", f"{hk}: {hv}"])
+            cmd.append(url)
+            out = subprocess.check_output(cmd, timeout=timeout + 2.5)
+            return out.decode("utf-8", errors="replace")
+        except Exception:
+            return None
 
 
 def http_get_json(url: str, headers: Optional[Dict[str, str]] = None, timeout: float = 8.5) -> Any:

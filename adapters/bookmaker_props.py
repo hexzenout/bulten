@@ -75,7 +75,7 @@ def _classify_market_text(txt: str) -> Optional[str]:
 
 
 def _discover_mirror(candidates: List[str], fallback: str) -> Tuple[str, bool]:
-    for url in candidates:
+    for url in candidates[:3]:
         try:
             out = subprocess.check_output(
                 ["curl", "-sIL", "--max-time", "2", "-A", DEFAULT_UA, url],
@@ -155,32 +155,118 @@ def extract_iddaa_stat_markets(eid: str, murl: str = "https://www.iddaa.com/prog
     return results
 
 
-def _scan_iddaa_matches() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str], Dict[str, Any]]]:
+def _player_name_keys(raw_name: str) -> List[str]:
+    cleaned = re.sub(r"\(.*?\)", "", str(raw_name or "")).strip()
+    if "," in cleaned:
+        parts = [p.strip() for p in cleaned.split(",", 1)]
+        if len(parts) == 2 and parts[0] and parts[1]:
+            cleaned = f"{parts[1]} {parts[0]}"
+    pnorm = normalize_text(cleaned)
+    if len(pnorm) < 4:
+        return []
+    keys = [pnorm]
+    toks = [t for t in pnorm.split() if t]
+    if len(toks) >= 3:
+        for cand in (f"{toks[0]} {toks[-1]}", f"{toks[-2]} {toks[-1]}", f"{toks[0]} {toks[1]}", f"{toks[-1]} {toks[-2]}"):
+            if len(cand) >= 5 and cand not in keys:
+                keys.append(cand)
+    return keys
+
+
+def _store_exact_prop(
+    prop_odds: Dict[Tuple[str, str, float], Dict[str, Any]],
+    raw_player: str,
+    mkey: str,
+    line_val: float,
+    over_odd: Optional[float],
+    under_odd: Optional[float],
+    url: str,
+) -> None:
+    keys = _player_name_keys(raw_player)
+    if not keys:
+        return
+    lk = round(float(line_val), 1)
+    for idx, pk in enumerate(keys):
+        tup = (pk, mkey, lk)
+        existing = prop_odds.get(tup)
+        if existing is None:
+            if over_odd is None and under_odd is None:
+                continue
+            prop_odds[tup] = {
+                "line": lk,
+                "overOdd": over_odd,
+                "underOdd": under_odd,
+                "url": url,
+            }
+        elif idx == 0:
+            if over_odd is not None:
+                existing["overOdd"] = over_odd
+            if under_odd is not None:
+                existing["underOdd"] = under_odd
+
+
+def _scan_iddaa_matches() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str, float], Dict[str, Any]]]:
+    import time as _time
     matches: List[Dict[str, Any]] = []
-    prop_odds: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    prop_odds: Dict[Tuple[str, str, float], Dict[str, Any]] = {}
     seen = set()
-    eids_to_scan: List[Tuple[str, str]] = []
+    fb_eids: List[Tuple[int, int, str, str]] = []
+    bk_eids: List[Tuple[int, int, str, str]] = []
     try:
-        recs = IddaaAdapter().fetch_records() or []
-        for r in recs:
-            h = str(r.get("home") or "").strip()
-            a = str(r.get("away") or "").strip()
-            eid = str(r.get("eventId") or r.get("matchId") or "").replace("iddaa-", "")
-            sig = _match_sig(h, a)
-            if h and a and sig not in seen:
-                seen.add(sig)
-                sp = r.get("sport") or "football"
-                sp_slug = "basketbol" if sp == "basketball" else "futbol"
+        comp_payload = http_get_json("https://sportsbookv2.iddaa.com/sportsbook/competitions", timeout=7.0) or {}
+        comp_map: Dict[str, str] = {}
+        for c in (comp_payload.get("data") or []):
+            if isinstance(c, dict) and c.get("i") is not None:
+                comp_map[str(c["i"])] = str(c.get("n") or "").lower()
+
+        target_kw = (
+            "nba", "euroleague", "eurolig", "süper lig", "super lig", "premier",
+            "laliga", "la liga", "serie a", "bundesliga", "ligue 1",
+            "şampiyonlar", "sampiyonlar", "avrupa ligi", "konferans",
+            "championship", "eredivisie", "hollanda", "portekiz", "primeira",
+            "fa cup",
+        )
+        now_sec = int(_time.time())
+        for sp_code, sp_name, sp_slug in ((1, "football", "futbol"), (2, "basketball", "basketbol")):
+            payload = http_get_json(
+                f"https://sportsbookv2.iddaa.com/sportsbook/events?st={sp_code}&type=0&version=0",
+                timeout=8.0,
+            ) or {}
+            evs = ((payload.get("data") or {}).get("events") or [])
+            for ev in evs:
+                if not isinstance(ev, dict):
+                    continue
+                h = str(ev.get("hn") or "").strip()
+                a = str(ev.get("an") or "").strip()
+                eid = str(ev.get("i") or "").strip()
+                if not h or not a:
+                    continue
+                ts = int(ev.get("d") or 0)
+                if ts and (ts < now_sec - 7200 or ts > now_sec + 96 * 3600):
+                    continue
+                cname = comp_map.get(str(ev.get("ci") or ""), "")
+                if any(bad in cname for bad in ("u19", "u20", "u21", "amatör", "rezerv")):
+                    continue
+                sig = _match_sig(h, a)
                 url = f"https://www.iddaa.com/program/{sp_slug}"
-                matches.append({
-                    "id": eid,
-                    "home": h,
-                    "away": a,
-                    "sport": sp,
-                    "url": url,
-                })
-                if eid.isdigit():
-                    eids_to_scan.append((eid, url))
+                if sig not in seen:
+                    seen.add(sig)
+                    matches.append({
+                        "id": eid,
+                        "home": h,
+                        "away": a,
+                        "sport": sp_name,
+                        "url": url,
+                    })
+                mcnt = int(ev.get("mc") or ev.get("mbc") or len(ev.get("m") or []))
+                is_prio = 1 if any(k in cname for k in target_kw) else 0
+                if eid.isdigit() and (is_prio or mcnt >= 6 or sp_code == 2):
+                    bucket = bk_eids if sp_code == 2 else fb_eids
+                    bucket.append((is_prio, mcnt, eid, url))
+
+        fb_eids.sort(key=lambda x: (x[0], x[1]), reverse=True)
+        bk_eids.sort(key=lambda x: (x[0], x[1]), reverse=True)
+        eids_to_scan = fb_eids[:65] + bk_eids[:25]
 
         IDDAA_PLAYER_ST_MAP = {
             12: "anytime_goal",
@@ -197,8 +283,8 @@ def _scan_iddaa_matches() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str], D
         }
         plus_re = re.compile(r"\s+(\d+)\+\s*$")
 
-        def _inspect_iddaa_event(item: Tuple[str, str]) -> List[Tuple[str, str, float, float, str]]:
-            eid, murl = item
+        def _inspect_iddaa_event(item: Tuple[int, int, str, str]) -> List[Tuple[str, str, float, float, str]]:
+            _prio, _mcnt, eid, murl = item
             det = http_get_json(f"https://sportsbookv2.iddaa.com/sportsbook/event/{eid}", timeout=6.0) or {}
             mkts = ((det.get("data") or {}).get("m") or [])
             found: List[Tuple[str, str, float, float, str]] = []
@@ -221,7 +307,7 @@ def _scan_iddaa_matches() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str], D
                         fv = float(odd_v)
                     except Exception:
                         continue
-                    if not (1.08 <= fv <= 30.0):
+                    if not (1.04 <= fv <= 30.0):
                         continue
                     pm = plus_re.search(oname)
                     if pm:
@@ -231,31 +317,22 @@ def _scan_iddaa_matches() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str], D
                     else:
                         line_v = 0.5
                         clean_name = oname
-                    pnorm = normalize_text(re.sub(r"\(.*?\)", "", clean_name).strip())
-                    if len(pnorm) >= 4:
-                        found.append((pnorm, mtype, line_v, round(fv, 2), murl))
+                    if len(clean_name) >= 4:
+                        found.append((clean_name, mtype, line_v, round(fv, 2), murl))
             return found
 
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            for rows in pool.map(_inspect_iddaa_event, eids_to_scan[:95]):
-                for pnorm, mkey, lval, o_odd, murl in rows:
-                    rec_obj = {
-                        "line": lval,
-                        "overOdd": o_odd,
-                        "underOdd": None,
-                        "url": murl,
-                    }
-                    prop_odds[(pnorm, mkey, round(lval, 1))] = rec_obj
-                    if lval == 0.5 or (pnorm, mkey) not in prop_odds:
-                        prop_odds[(pnorm, mkey)] = rec_obj
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            for rows in pool.map(_inspect_iddaa_event, eids_to_scan[:85]):
+                for raw_player, mkey, lval, o_odd, murl in rows:
+                    _store_exact_prop(prop_odds, raw_player, mkey, lval, o_odd, None, murl)
     except Exception:
         pass
     return matches, prop_odds
 
 
-def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str], Dict[str, Any]]]:
+def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str, float], Dict[str, Any]]]:
     open_matches: List[Dict[str, Any]] = []
-    prop_odds: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    prop_odds: Dict[Tuple[str, str, float], Dict[str, Any]] = {}
     by_live = "https://refpa05287.com/L?tag=d_1320643m_15789c_&site=1320643&ad=15789&r=tr/"
     try:
         xb = XBetAdapter()
@@ -263,7 +340,7 @@ def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, st
         games: List[Dict[str, Any]] = []
         seen_gids = set()
         for sp, sid in (("football", 1), ("basketball", 3)):
-            v3_games = xb._fetch_topgames_v3(base, gr, ref, fc, sport_id=sid, count=80) or []
+            v3_games = xb._fetch_topgames_v3(base, gr, ref, fc, sport_id=sid, count=85) or []
             for g in v3_games:
                 gid = str(g.get("id") or "")
                 if gid and gid not in seen_gids:
@@ -293,76 +370,114 @@ def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, st
                 "sport": sp_path,
             })
 
-        XBET_GT52_MAP = {
-            119: ("anytime_goal", 0.5),
-            737: ("goals_2plus", 1.5),
-            2732: ("assists", 0.5),
-            3201: ("player_card", 0.5),
-            3217: ("shots_on_target", None),
-            3357: ("total_shots", None),
+        # (market_key, line_mode, over_type, under_type)
+        XBET_FB_GT52 = {
+            119: ("anytime_goal", 0.5, 5869, 5870),
+            737: ("goals_2plus", 1.5, 1444, 1445),
+            2732: ("assists", 0.5, 3545, 3546),
+            3201: ("player_card", 0.5, 4365, 4366),
+            3217: ("shots_on_target", "param", 4416, 4417),
+            3357: ("total_shots", "param", 4650, 4651),
+        }
+        XBET_BK_GT52 = {
+            850: ("points", "param", 1807, 1806),
+            3355: ("points", "int_plus", 4649, None),
+            749: ("rebounds", "param", 1489, 1490),
+            751: ("assists", "param", 1491, 1492),
+            755: ("threes", "param", 1495, 1496),
+            11293: ("threes", "int_plus", 15979, None),
+            7035: ("pts_reb", "param", 5671, 5672),
+            7037: ("pts_ast", "param", 5673, 5674),
+            8073: ("ast_reb", "param", 7141, 7142),
+            11481: ("pra", "param", 16427, 16428),
+            11473: ("steals", "param", 16415, 16416),
+            11477: ("blocks", "param", 16421, 16422),
+            11475: ("stl_blk", "param", 16418, 16419),
+            8057: ("dd", 0.5, 7115, None),
+            9124: ("td", 0.5, 9298, None),
         }
 
         def _inspect_v3_props(g: Dict[str, Any]) -> List[Tuple[str, str, float, Optional[float], Optional[float], str]]:
             gid = str(g.get("id") or "")
-            if not gid or g.get("sport") != "football":
+            sp = g.get("sport")
+            if not gid or sp not in ("football", "basketball"):
                 return []
+            gt_map = XBET_FB_GT52 if sp == "football" else XBET_BK_GT52
             info_url = f"{base}/service-api/main-line-feed/v3/gameInfo?country={fc}&fcountry={fc}&gameId={gid}&gr={gr}&lng=tr&ref={ref}"
             ev_url = f"{base}/service-api/main-line-feed/v3/gameEvents?cfView=3&countEvents=1200&country={fc}&fcountry={fc}&gameId={gid}&gr={gr}&grMode=4&lng=tr&marketType=1&ref={ref}"
-            info_data = http_get_json(info_url, headers=xb._api_headers, timeout=7.5) or {}
-            ev_data = http_get_json(ev_url, headers=xb._api_headers, timeout=8.0) or {}
+            info_data = http_get_json(info_url, headers=xb._api_headers, timeout=7.0) or {}
+            ev_data = http_get_json(ev_url, headers=xb._api_headers, timeout=7.5) or {}
             sg_meta = {int(sg["id"]): sg for sg in (info_data.get("subGamesForMainGame") or []) if isinstance(sg, dict) and sg.get("id")}
-            found: List[Tuple[str, str, float, Optional[float], Optional[float], str]] = []
+            pair_map: Dict[Tuple[str, str, float], List[Optional[float]]] = {}
             for sg in (ev_data.get("subGamesForMainGame") or []):
                 m = sg_meta.get(int(sg.get("id") or 0), {})
                 if m.get("gameTypeId") != 52 or m.get("period"):
                     continue
                 for eg in (sg.get("eventGroups") or []):
                     eg_gid = eg.get("groupId")
-                    if eg_gid not in XBET_GT52_MAP:
+                    if eg_gid not in gt_map:
                         continue
-                    mkey, fixed_line = XBET_GT52_MAP[eg_gid]
+                    mkey, line_mode, over_t, under_t = gt_map[eg_gid]
                     for ev in xb._flatten_group_events(eg):
-                        pname = str(ev.get("playerName") or (ev.get("player") or {}).get("name") or "").strip()
-                        cf = ev.get("cf")
-                        if not pname or cf is None:
+                        ev_t = ev.get("type")
+                        if ev_t != over_t and (under_t is None or ev_t != under_t):
                             continue
-                        if fixed_line is not None:
-                            lval = fixed_line
+                        pname = str(ev.get("playerName") or (ev.get("player") or {}).get("name") or "").strip()
+                        if not pname or "/" in pname:
+                            continue
+                        cf = ev.get("cf")
+                        if cf is None:
+                            continue
+                        if isinstance(line_mode, (int, float)):
+                            lval = round(float(line_mode), 1)
                         else:
                             raw_p = ev.get("parameter")
                             if raw_p is None:
                                 continue
                             try:
-                                lval = round(float(raw_p), 1)
+                                p_num = float(raw_p)
+                                lval = round(p_num - 0.5, 1) if line_mode == "int_plus" else round(p_num, 1)
                             except Exception:
                                 continue
                         try:
                             fv = round(float(cf), 2)
                         except Exception:
                             continue
-                        if 1.04 <= fv <= 25.0:
-                            found.append((normalize_text(pname), mkey, lval, fv, None, by_live))
-            return found
+                        if not (1.03 <= fv <= 28.0):
+                            continue
+                        slot = pair_map.setdefault((pname, mkey, lval), [None, None])
+                        if ev_t == over_t:
+                            slot[0] = fv
+                        elif under_t is not None and ev_t == under_t:
+                            slot[1] = fv
+            return [
+                (pname, mkey, lval, pair[0], pair[1], by_live)
+                for (pname, mkey, lval), pair in pair_map.items()
+                if pair[0] is not None
+            ]
+
+        def _bk_priority(g: Dict[str, Any]) -> int:
+            lg = str(g.get("league") or "").lower()
+            if "nba" in lg:
+                return 0
+            if "euroleague" in lg or "eurolig" in lg:
+                return 1
+            return 2
 
         fb_games = [g for g in games if g.get("sport") == "football"][:48]
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            for rows in pool.map(_inspect_v3_props, fb_games):
-                for pnorm, mkey, lval, o_odd, u_odd, murl in rows:
-                    if pnorm and o_odd:
-                        rec_obj = {
-                            "line": lval,
-                            "overOdd": o_odd,
-                            "underOdd": u_odd,
-                            "url": murl,
-                        }
-                        prop_odds[(pnorm, mkey, round(lval, 1))] = rec_obj
-                        prop_odds[(pnorm, mkey)] = rec_obj
+        bk_games = sorted([g for g in games if g.get("sport") == "basketball"], key=_bk_priority)[:20]
+        target_games = fb_games + bk_games
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            for rows in pool.map(_inspect_v3_props, target_games):
+                for raw_player, mkey, lval, o_odd, u_odd, murl in rows:
+                    if raw_player and o_odd:
+                        _store_exact_prop(prop_odds, raw_player, mkey, lval, o_odd, u_odd, murl)
     except Exception:
         pass
     return open_matches, prop_odds
 
 
-def _scan_stake_matches() -> Tuple[str, List[Dict[str, Any]]]:
+def _scan_stake_matches() -> Tuple[str, List[Dict[str, Any]], Dict[Tuple[str, str, float], Dict[str, Any]]]:
     base = STAKE_BASES[0]
     for b in STAKE_BASES:
         probe = _fetch_html(f"{b}/tr/sports/live/soccer", timeout=5.5)
@@ -388,6 +503,7 @@ def _scan_stake_matches() -> Tuple[str, List[Dict[str, Any]]]:
     ]
 
     matches: List[Dict[str, Any]] = []
+    prop_odds: Dict[Tuple[str, str, float], Dict[str, Any]] = {}
     seen = set()
 
     def _load_page(path: str) -> List[Dict[str, Any]]:
@@ -414,6 +530,9 @@ def _scan_stake_matches() -> Tuple[str, List[Dict[str, Any]]]:
                     out.append({
                         "home": h,
                         "away": a,
+                        "slug": slug,
+                        "path": path,
+                        "isNba": "/basketball/usa/nba" in path,
                         "sport": "basketball" if "/basketball/" in path else "football",
                         "url": f"{base}{path}/{slug}" if slug else f"{base}{path}",
                     })
@@ -426,7 +545,95 @@ def _scan_stake_matches() -> Tuple[str, List[Dict[str, Any]]]:
                 if sig not in seen:
                     seen.add(sig)
                     matches.append(item)
-    return base, matches
+
+    plus_re = re.compile(r"\s+(\d+)\+\s*$")
+    or_more_re = re.compile(r"(\d+)\s+or\s+more", re.I)
+
+    def _inspect_stake_fixture(m_item: Dict[str, Any]) -> Tuple[bool, List[Tuple[str, str, float, float, str]]]:
+        furl = m_item.get("url") or ""
+        if not furl or not m_item.get("slug"):
+            return False, []
+        html = _fetch_html(furl, timeout=7.5)
+        if not html:
+            return False, []
+        swish_open = False
+        rows: List[Tuple[str, str, float, float, str]] = []
+        for sm in re.finditer(r'<script type="application/json" data-sveltekit-fetched[^>]*>(.*?)</script>', html, re.S):
+            try:
+                blob = json.loads(sm.group(1))
+                body = json.loads(blob["body"]) if isinstance(blob.get("body"), str) else blob
+                sf = (body.get("data") or {}).get("slugFixture")
+                if not isinstance(sf, dict):
+                    continue
+                sw_game = sf.get("swishGame") or {}
+                if isinstance(sw_game, dict) and sw_game.get("status") in ("PreGame", "InProgress"):
+                    swish_open = True
+                for grp in (sf.get("groups") or []):
+                    if grp.get("name") not in ("players", "goalscorers"):
+                        continue
+                    for tmpl in (grp.get("templates") or []):
+                        eid = str(tmpl.get("extId") or "")
+                        tname = str(tmpl.get("name") or "")
+                        for mk in (tmpl.get("markets") or []):
+                            if mk.get("status") not in (None, "active"):
+                                continue
+                            for oc in (mk.get("outcomes") or []):
+                                if not isinstance(oc, dict) or oc.get("active") is False:
+                                    continue
+                                raw_oname = str(oc.get("name") or "").strip()
+                                try:
+                                    odd_f = round(float(oc.get("odds")), 2)
+                                except Exception:
+                                    continue
+                                if not raw_oname or not (1.03 <= odd_f <= 30.0):
+                                    continue
+                                pm = plus_re.search(raw_oname)
+                                cnt_val = int(pm.group(1)) if pm else None
+                                clean_p = raw_oname[:pm.start()].strip() if pm else raw_oname
+
+                                mkey = ""
+                                lval = 0.5
+                                if eid == "40":
+                                    mkey, lval = "anytime_goal", 0.5
+                                elif eid == "775" and cnt_val in (1, 2):
+                                    mkey = "anytime_goal" if cnt_val == 1 else "goals_2plus"
+                                    lval = 0.5 if cnt_val == 1 else 1.5
+                                elif eid == "7121":
+                                    mkey, lval = "goals_2plus", 1.5
+                                elif eid == "776" and cnt_val:
+                                    mkey, lval = "total_shots", round(cnt_val - 0.5, 1)
+                                elif eid in ("16136", "16137", "16138", "16139"):
+                                    om = or_more_re.search(tname)
+                                    if om:
+                                        mkey, lval = "total_shots", round(int(om.group(1)) - 0.5, 1)
+                                elif eid == "777" and cnt_val:
+                                    mkey, lval = "shots_on_target", round(cnt_val - 0.5, 1)
+                                elif eid in ("16143", "16144", "16145", "16146"):
+                                    om = or_more_re.search(tname)
+                                    if om:
+                                        mkey, lval = "shots_on_target", round(int(om.group(1)) - 0.5, 1)
+                                elif eid == "770" and cnt_val == 1:
+                                    mkey, lval = "assists", 0.5
+                                elif eid in ("1191", "1628", "7143"):
+                                    if cnt_val in (None, 1):
+                                        mkey, lval = "player_card", 0.5
+                                if mkey:
+                                    rows.append((clean_p, mkey, lval, odd_f, furl))
+            except Exception:
+                continue
+        return swish_open, rows
+
+    nba_fixtures = [m for m in matches if m.get("isNba")]
+    fb_fixtures = [m for m in matches if m.get("sport") == "football"][:42]
+    to_inspect = nba_fixtures + fb_fixtures
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for m_item, (sw_open, rows) in zip(to_inspect, pool.map(_inspect_stake_fixture, to_inspect)):
+            if sw_open:
+                m_item["swishOpen"] = True
+            for raw_p, mkey, lval, odd_f, furl in rows:
+                _store_exact_prop(prop_odds, raw_p, mkey, lval, odd_f, None, furl)
+
+    return base, matches, prop_odds
 
 
 def _scan_gamdom_matches() -> List[Dict[str, Any]]:
@@ -609,7 +816,7 @@ def collect_bookmaker_availability() -> Dict[str, Any]:
 
         iddaa_matches, iddaa_props = f_id.result()
         xb_matches, xb_props = f_1x.result()
-        stake_base, stake_matches = f_st.result()
+        stake_base, stake_matches, stake_props = f_st.result()
         gd_matches = f_gd.result()
 
     # Shared global & TR fixture pools across matching sportsbook engines
@@ -681,7 +888,7 @@ def collect_bookmaker_availability() -> Dict[str, Any]:
     return {
         "İddaa": {"matches": iddaa_matches, "props": iddaa_props, "defaultUrl": "https://www.iddaa.com/program"},
         "1xBet / Betandyou": {"matches": xb_matches, "props": xb_props, "defaultUrl": (xb_matches[0]["url"] if xb_matches else "https://betandyou.com/tr/line")},
-        "Stake": {"matches": stake_matches, "props": {}, "defaultUrl": f"{stake_base}/tr/sports"},
+        "Stake": {"matches": stake_matches, "props": stake_props, "defaultUrl": f"{stake_base}/tr/sports"},
         "Gamdom": {"matches": gd_matches, "props": {}, "defaultUrl": "http://shrtio.com/GamdomTR"},
         "MetaWin / Rainbet": {"matches": mw_matches, "props": {}, "defaultUrl": "https://metawin.com/sports"},
         "Holigan / Betsmove": {"matches": hl_matches, "props": {}, "defaultUrl": hl_url},
@@ -708,11 +915,13 @@ def enrich_props_with_bookmakers(
     for p in props:
         home = p.get("home") or ""
         away = p.get("away") or ""
-        pnorm = normalize_text(p.get("player") or "")
+        p_keys = _player_name_keys(p.get("player") or "")
         mkey = p.get("marketKey") or ""
         base_over = float(p.get("overOdd") or 1.85)
-        base_under = float(p.get("underOdd") or 1.90) if p.get("underOdd") else None
-        rec_side = p.get("recSide") or ("Üst" if (p.get("pct10Over", 0) >= p.get("pct10Under", 0)) else "Alt")
+        base_under = float(p.get("underOdd")) if p.get("underOdd") else None
+        rec_side = "Alt" if p.get("recSide") == "Alt" else "Üst"
+        p_line = round(float(p.get("line") or 0.5), 1)
+        is_model_card = str(p.get("id") or "").startswith("fb-mod-") or "model" in str(p.get("bookmaker") or "").lower()
 
         open_books: List[Dict[str, Any]] = []
         for bname in book_order:
@@ -721,13 +930,37 @@ def enrich_props_with_bookmakers(
             bprops = binfo.get("props") or {}
 
             matched_m = next((m for m in bmatches if _teams_match(home, away, m["home"], m["away"])), None)
-            p_line = round(float(p.get("line") or 0.5), 1)
-            real_prop = (bprops.get((pnorm, mkey, p_line)) or bprops.get((pnorm, mkey))) if bprops else None
+            real_prop = None
+            if bprops and p_keys:
+                for pk in p_keys:
+                    hit = bprops.get((pk, mkey, p_line))
+                    if hit:
+                        real_prop = hit
+                        break
 
-            if real_prop:
+            if (
+                not real_prop
+                and bname == "Stake"
+                and matched_m
+                and matched_m.get("swishOpen")
+                and p.get("leagueGroup") == "nba"
+                and not is_model_card
+                and p.get("overOdd")
+            ):
+                real_prop = {
+                    "line": p_line,
+                    "overOdd": base_over,
+                    "underOdd": base_under,
+                    "url": matched_m["url"],
+                }
+
+            if real_prop and real_prop.get("overOdd"):
                 o_odd = float(real_prop["overOdd"])
-                u_odd = float(real_prop["underOdd"]) if real_prop.get("underOdd") else base_under
-                target_odd = o_odd if rec_side == "Üst" else (u_odd or o_odd)
+                u_odd = float(real_prop["underOdd"]) if real_prop.get("underOdd") else None
+                if rec_side == "Alt" and u_odd is None:
+                    target_odd = o_odd
+                else:
+                    target_odd = o_odd if rec_side == "Üst" else (u_odd or o_odd)
                 open_books.append({
                     "book": bname,
                     "status": "live_prop",
@@ -755,13 +988,16 @@ def enrich_props_with_bookmakers(
             p["bestBookUrl"] = open_books[0]["url"]
             if open_books[0]["status"] == "live_prop":
                 p["overOdd"] = open_books[0]["overOdd"]
-                if open_books[0]["underOdd"]:
-                    p["underOdd"] = open_books[0]["underOdd"]
+                p["underOdd"] = open_books[0]["underOdd"]
                 p["bookmaker"] = open_books[0]["book"]
+            elif is_model_card:
+                p["underOdd"] = None
         else:
             p["bestBook"] = p.get("bookmaker") or "DraftKings"
             p["bestBookOdd"] = base_over if rec_side == "Üst" else (base_under or base_over)
             p["bestBookUrl"] = ""
+            if is_model_card:
+                p["underOdd"] = None
 
     alerts: List[Dict[str, Any]] = []
     candidates = [

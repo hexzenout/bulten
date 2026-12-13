@@ -899,20 +899,21 @@ def _collect_soccer_props() -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]
                     if not glist:
                         continue
                     for mkey, mlabel, mshort, scol, step, dline, min_avg in [
-                        ("shots_on_target", "İsabetli Şut (0.5 Üst / 1+)", "İsabetli Şut", "SOT", 1.0, 0.5, 0.35),
-                        ("shots_on_target", "İsabetli Şut (1.5 Üst / 2+)", "İsabetli Şut", "SOT", 1.0, 1.5, 0.90),
-                        ("total_shots", "Toplam Şut (0.5 Üst / 1+)", "Şut", "SH", 1.0, 0.5, 0.70),
-                        ("total_shots", "Toplam Şut (1.5 Üst / 2+)", "Şut", "SH", 1.0, 1.5, 1.20),
-                        ("total_shots", "Toplam Şut (2.5 Üst / 3+)", "Şut", "SH", 1.0, 2.5, 2.00),
-                        ("anytime_goal", "Gol Atar (0.5 Üst)", "Gol", "G", 1.0, 0.5, 0.25),
-                        ("player_card", "Kart Görür (0.5 Üst)", "Kart", "YC", 0.0, 0.5, 0.30),
+                        ("shots_on_target", "İsabetli Şut (0.5 Üst / 1+)", "İsabetli Şut", "SOT", 1.0, 0.5, 0.32),
+                        ("shots_on_target", "İsabetli Şut (1.5 Üst / 2+)", "İsabetli Şut", "SOT", 1.0, 1.5, 0.85),
+                        ("shots_on_target", "İsabetli Şut (2.5 Üst / 3+)", "İsabetli Şut", "SOT", 1.0, 2.5, 1.45),
+                        ("total_shots", "Toplam Şut (0.5 Üst / 1+)", "Şut", "SH", 1.0, 0.5, 0.65),
+                        ("total_shots", "Toplam Şut (1.5 Üst / 2+)", "Şut", "SH", 1.0, 1.5, 0.85),
+                        ("total_shots", "Toplam Şut (2.5 Üst / 3+)", "Şut", "SH", 1.0, 2.5, 1.45),
+                        ("anytime_goal", "Gol Atar (0.5 Üst)", "Gol", "G", 1.0, 0.5, 0.22),
+                        ("assists", "Asist Yapar (0.5 Üst / 1+)", "Asist", "A", 1.0, 0.5, 0.16),
+                        ("player_card", "Kart Görür (0.5 Üst)", "Kart", "YC", 0.0, 0.5, 0.28),
                     ]:
                         vals = [g[mkey] for g in glist]
                         if len(vals) < 5 or (sum(vals) / len(vals)) < min_avg:
                             continue
                         hit_rate = max(0.12, min(0.88, sum(1 for v in vals if v > dline) / len(vals)))
                         est_over = round(max(1.15, min(6.50, 0.93 / hit_rate)), 2)
-                        est_under = round(max(1.15, min(6.50, 0.93 / max(0.12, 1.0 - hit_rate))), 2)
                         line_tag = str(dline).replace(".", "_")
                         lg_props.append(_score_prop_record(
                             prop_id=f"fb-mod-{slug}-{raw_eid}-{pid}-{mkey}-{line_tag}",
@@ -940,7 +941,7 @@ def _collect_soccer_props() -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]
                             line=dline,
                             open_line=dline,
                             over_odd=est_over,
-                            under_odd=est_under,
+                            under_odd=None,
                             vals_last10=vals,
                             stars_out=[],
                             player_out_status="",
@@ -1119,7 +1120,7 @@ class NbaPlayerPropsCollector:
 
     def write_snapshot(self, output_path: Path = NBA_PROPS_PATH) -> Dict[str, Any]:
         snap = self.collect()
-        payload = json.dumps(snap, ensure_ascii=False, indent=2)
+        payload = json.dumps(snap, ensure_ascii=False, separators=(",", ":"))
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(payload, encoding="utf-8")
         GLOBAL_PROPS_PATH.write_text(payload, encoding="utf-8")
