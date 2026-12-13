@@ -204,13 +204,17 @@
   }
 
   function liveBookUrl(bookName, fallbackUrl = "") {
-    const low = String(bookName || "").toLowerCase();
+    const low = String(bookName || "")
+      .toLowerCase()
+      .replace(/ı/g, "i")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
     let slug = "";
     if (low.includes("gamdom")) slug = "gamdom";
     else if (low.includes("holigan")) slug = "holigan";
     else if (low.includes("betsmove")) slug = "betsmove";
     else if (low.includes("betandyou") || low.includes("1xbet") || low.includes("melbet")) slug = "betandyou";
-    else if (low.includes("turkbet") || low.includes("türkbet")) slug = "turkbet";
+    else if (low.includes("turkbet")) slug = "turkbet";
     else if (low.includes("betsat")) slug = "betsat";
     else if (low.includes("tempobet")) slug = "tempobet";
     else if (low.includes("stake")) slug = "stake";
@@ -669,7 +673,7 @@
             </summary>
             <div style="display:inline-flex;align-items:center;gap:6px;margin-left:8px;flex-wrap:wrap;">
               ${pair.map(p => `
-                <a href="${esc(resolveBookHref(p.label, ""))}" target="_blank" rel="noopener noreferrer"
+                <a href="${esc(liveBookUrl(p.label, ""))}" target="_blank" rel="noopener noreferrer"
                   style="display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:8px;font-size:11.5px;font-weight:800;text-decoration:none;background:linear-gradient(135deg,#059669,#047857);color:#ffffff;border:1px solid rgba(110,231,183,.45);">
                   ${esc(p.label)} Sitesine Git <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
                 </a>
@@ -678,7 +682,7 @@
           </details>
         </div>`;
     }
-    const href = resolveBookHref(ui.book, "");
+    const href = liveBookUrl(ui.book, "");
     return `
       <div class="np-v1312-row" style="margin-top:6px;padding:7px 11px;border-radius:10px;background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.32);align-items:center;gap:8px;flex-wrap:wrap;">
         <span style="font-size:11.5px;font-weight:800;color:#6ee7b7;"><i class="fa-solid fa-arrow-up-right-from-square"></i> ${esc(ui.book)}:</span>
