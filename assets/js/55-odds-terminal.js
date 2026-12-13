@@ -6245,8 +6245,72 @@
     return parts.join(" ") || String(r.info || "");
   }
 
+  let _crossBookOppCache = { poolRef: null, list: [] };
+
+  function computeCrossBookOpportunities(pool) {
+    if (_crossBookOppCache.poolRef === pool) return _crossBookOppCache.list;
+    const buckets = new Map();
+    for (let i = 0; i < pool.length; i += 1) {
+      const r = pool[i];
+      if (!r || isPolymarketRecord(r)) continue;
+      const cur = Number(r.current || 0);
+      if (cur < 1.15 || cur > 7.5) continue;
+      const sp = String(r.sport || "football").toLowerCase();
+      const fn = String(r.fixtureNorm || r.match || "").toLowerCase();
+      const mk = String(r.matchedMarketId || r.marketId || r.market || "").toLowerCase();
+      const fam = mk.includes("match_winner") || mk.includes("full_time_1x2") ? "ms"
+        : (mk.includes("total_points") || mk.includes("total_goals") || mk.includes("total_sets") || /^football\.goals\./.test(mk)) ? "total"
+        : (mk.includes("handicap") || mk.includes("handikap")) ? "hcp"
+        : mk;
+      const outKey = String(r.outcome || "").toLowerCase().trim();
+      const bKey = `${sp}|${fn}|${fam}|${r.line ?? ""}|${outKey}`;
+      let arr = buckets.get(bKey);
+      if (!arr) { arr = []; buckets.set(bKey, arr); }
+      arr.push(r);
+    }
+
+    const out = [];
+    for (const arr of buckets.values()) {
+      const byBk = new Map();
+      for (let i = 0; i < arr.length; i += 1) {
+        const r = arr[i];
+        const bk = String(r.bookmaker || r.source || "").toLowerCase();
+        if (!bk) continue;
+        if (!byBk.has(bk) || Number(r.current) > Number(byBk.get(bk).current)) byBk.set(bk, r);
+      }
+      if (byBk.size < 2) continue;
+      const sorted = Array.from(byBk.values()).sort((a, b) => Number(b.current) - Number(a.current));
+      const best = sorted[0];
+      const refRec = sorted[1];
+      const bOdd = Number(best.current || 0);
+      const rOdd = Number(refRec.current || 0);
+      if (bOdd < 1.38 || bOdd > 6.5 || rOdd < 1.15) continue;
+      const edgePct = Number((((bOdd / rOdd) - 1) * 100).toFixed(1));
+      if (edgePct < 4.0 || edgePct > 45.0) continue;
+      const refBookName = String(refRec.bookmaker || refRec.source || "Piyasa").toUpperCase();
+      const bestBookName = String(best.bookmaker || best.source || "Büro").toUpperCase();
+      const allOpenNames = Array.from(new Set([
+        ...(Array.isArray(best.openBooks) ? best.openBooks : []),
+        best.bookmaker,
+        refRec.bookmaker
+      ].filter(Boolean)));
+      out.push({
+        ...best,
+        evPct: Math.max(Number(best.evPct || 0), edgePct),
+        referenceOdd: rOdd,
+        openBooks: allOpenNames,
+        signalType: best.signalType || "Bürolar Arası Fiyat Hatası",
+        info: `${bestBookName} (${money(bOdd)}) bu seçimi ${refBookName} (${money(rOdd)}) oranına göre +%${edgePct.toFixed(1)} daha yüksek fiyatlamış.`
+      });
+    }
+    out.sort((a, b) => Number(b.evPct || 0) - Number(a.evPct || 0));
+    _crossBookOppCache = { poolRef: pool, list: out };
+    return out;
+  }
+
   function renderLiveHotDeck() {
-    const rawSports = allSportsPool().filter(r => {
+    const pool = allSportsPool();
+    const preScored = pool.filter(r => {
       if (state.sport !== "all" && r.sport !== state.sport) return false;
       const cur = Number(r.current || 0);
       const ev = Number(r.evPct || 0);
@@ -6258,7 +6322,9 @@
       const hasRealLineGap = gap >= 1.5 && cur >= 1.60 && cur <= 2.35;
       const hasStatEdge = Boolean(r.statAlert) && ev >= 4.0 && cur >= 1.45;
       return hasRealPriceEdge || hasRealLineGap || hasStatEdge;
-    }).sort((a, b) => {
+    });
+    const crossBook = computeCrossBookOpportunities(pool).filter(r => state.sport === "all" || r.sport === state.sport);
+    const rawSports = [...preScored, ...crossBook].sort((a, b) => {
       const ea = Math.max(Number(a.evPct || 0), Number(a.lineGap || 0) * 2.5);
       const eb = Math.max(Number(b.evPct || 0), Number(b.lineGap || 0) * 2.5);
       return eb - ea;
@@ -6294,8 +6360,10 @@
           <b style="display:block;font-size:14.5px;color:#f8fafc;margin-bottom:6px;">Şu an ${escapeHtml(spName)} tarafında gerçek matematiksel fırsat yakalanmadı</b>
           <span style="font-size:12.5px;color:#94a3b8;display:block;margin-bottom:14px;">Normal bahis sitesi gibi sıradan oranları listelemiyoruz; yalnızca keskin piyasa farkı, avantajlı barem veya güçlü seri yakalandığında buraya düşer.</span>
           <div style="display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:center;">
-            <button type="button" class="v541-poly-refresh-btn" data-odds-tab="nba-props"><i class="fa-solid fa-crosshairs"></i> Oyuncu Bahisleri Fırsatlarına Bak</button>
-            <button type="button" class="v541-poly-refresh-btn" data-odds-tab="all-sites"><i class="fa-solid fa-list"></i> Tüm Canlı Maçları Gör</button>
+            ${(state.sport === "all" || state.sport === "football" || state.sport === "basketball")
+              ? `<button type="button" class="v541-poly-refresh-btn" data-odds-tab="nba-props"><i class="fa-solid fa-crosshairs"></i> Oyuncu Bahisleri Fırsatlarına Bak</button>`
+              : ""}
+            <button type="button" class="v541-poly-refresh-btn" data-odds-action="refresh"><i class="fa-solid fa-rotate"></i> Yeniden Tara</button>
           </div>
         </div>
       </section>`;
@@ -6500,12 +6568,11 @@
 
         <div class="odds-v528-toolbar v544-odds-toolbar v546-unified-toolbar">
           ${renderCategoryRow()}
-          <div class="odds-v528-tabs v544-tabs">
+          ${state.sport !== "polymarket" ? `<div class="odds-v528-tabs v544-tabs">
             ${tabButton("opportunities", "🔥 Fırsat Radarı")}
-            ${tabButton("all-sites", "Canlı Maçlar")}
-            ${tabButton("nba-props", "🎯 Oyuncu Bahisleri")}
-            ${tabButton("markets", "Market Kataloğu")}
-          </div>
+            ${(state.sport === "all" || state.sport === "football" || state.sport === "basketball") ? tabButton("nba-props", "🎯 Oyuncu Bahisleri") : ""}
+            ${(state.sport === "all" || state.sport === "football" || state.sport === "basketball") ? tabButton("markets", "Market Kataloğu") : ""}
+          </div>` : ""}
         </div>
 
         <div class="odds-v528-content odds-tab-${escapeAttr(state.tab)}" data-odds-content data-odds-active-tab="${escapeAttr(state.tab)}">${content()}</div>
@@ -6814,6 +6881,9 @@
   }
 
   function content() {
+    if ((state.sport === "volleyball" || state.sport === "tennis" || state.sport === "polymarket") && (state.tab === "nba-props" || state.tab === "markets" || state.tab === "all-sites")) {
+      state.tab = "opportunities";
+    }
     if (state.tab === "nba-props") return renderNbaPropsHub();
     if (state.tab === "intel") return renderSportsIntelHub();
     if (state.tab === "bot") return renderBotCenter();

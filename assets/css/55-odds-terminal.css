@@ -7145,14 +7145,20 @@
 }
 .omega-tab-odds .v544-category-row button.polymarket {
     opacity: 0.92 !important;
-    border: 1px solid rgba(59, 130, 246, 0.45) !important;
-    background: linear-gradient(180deg, #1d4ed8 0%, #1e3a8a 100%) !important;
-    color: #dbeafe !important;
+    border: 1px solid rgba(148, 163, 184, 0.22) !important;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.78) 0%, rgba(10, 16, 28, 0.88) 100%) !important;
+    color: #cbd5e1 !important;
+    box-shadow: none !important;
+}
+.omega-tab-odds .v544-category-row button.polymarket:hover {
+    border-color: rgba(59, 130, 246, 0.55) !important;
+    background: linear-gradient(180deg, rgba(30, 58, 138, 0.42) 0%, rgba(15, 23, 42, 0.88) 100%) !important;
+    color: #eff6ff !important;
 }
 .omega-tab-odds .v544-category-row button.polymarket.active {
     opacity: 1 !important;
-    border: 1.5px solid #93c5fd !important;
-    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important;
+    border: 1.5px solid #60a5fa !important;
+    background: linear-gradient(180deg, rgba(37, 99, 235, 0.34), rgba(30, 58, 138, 0.72)) !important;
     color: #ffffff !important;
-    box-shadow: 0 0 22px rgba(59, 130, 246, 0.48) !important;
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.36) !important;
 }
