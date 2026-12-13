@@ -6259,7 +6259,7 @@
       const r = pool[i];
       if (!r || isPolymarketRecord(r) || isBlockedLotteryMarket(r)) continue;
       const cur = Number(r.current || 0);
-      if (cur < 1.12 || cur > 3.40) continue;
+      if (cur < 1.12 || cur > 50.0) continue;
       const sp = String(r.sport || "football").toLowerCase();
       const fn = String(r.fixtureNorm || r.match || "").toLowerCase();
       const mk = String(r.matchedMarketId || r.marketId || r.market || "").toLowerCase();
@@ -6289,10 +6289,13 @@
       const refRec = sorted[1];
       const bOdd = Number(best.current || 0);
       const rOdd = Number(refRec.current || 0);
-      // Gerçekçi kasa büyütme bandı (1.20 - 3.20): hem sağlam düşük oranlı favoriler hem 2.50-3.00 arası değerli fırsatlar; 4-6 oranlı piyango sürprizler elenir
-      if (bOdd < 1.20 || bOdd > 3.20 || rOdd < 1.10 || rOdd > 2.95) continue;
+      // Referans (gerçek piyasa) oranı mutlaka yüksek tutma ihtimalli olmalı (<= 2.95)!
+      // Ama referans oran 1.10 - 2.95 iken bir büro yanlışlıkla 4.00, 6.00 hatta 15.00 açtıysa bu GERÇEK HATALI ORAN (PALP) fırsatıdır — asla eleme!
+      if (rOdd < 1.10 || rOdd > 2.95 || bOdd < 1.20) continue;
+      const isPalpableError = bOdd >= rOdd * 1.45 && bOdd >= 3.20;
+      if (!isPalpableError && bOdd > 3.20) continue;
       const edgePct = Number((((bOdd / rOdd) - 1) * 100).toFixed(1));
-      if (edgePct < 4.0 || edgePct > 35.0) continue;
+      if (edgePct < 4.0) continue;
       const refBookName = String(refRec.bookmaker || refRec.source || "Piyasa").toUpperCase();
       const bestBookName = String(best.bookmaker || best.source || "Büro").toUpperCase();
       const allOpenNames = Array.from(new Set([
@@ -6306,7 +6309,8 @@
         referenceOdd: rOdd,
         referenceBook: refBookName,
         openBooks: allOpenNames,
-        signalType: best.signalType || "Fiyat Farkı",
+        isPalpableError,
+        signalType: isPalpableError ? "🚨 HATALI ORAN!" : (best.signalType || "Fiyat Farkı"),
         info: `${bestBookName} ${money(bOdd)} vs ${refBookName} ${money(rOdd)}`
       });
     }
@@ -6321,15 +6325,15 @@
       if (state.sport !== "all" && r.sport !== state.sport) return false;
       if (isBlockedLotteryMarket(r)) return false;
       const cur = Number(r.current || 0);
+      const ref = Number(r.referenceOdd || 0);
       const ev = Number(r.evPct || 0);
       const gap = Number(r.lineGap || 0);
-      if (cur < 1.20 || cur > 3.20) return false;
-      if (ev > 35) return false;
-      if (r.referenceOdd && cur > Number(r.referenceOdd) * 1.40) return false;
-      const hasRealPriceEdge = ev >= 4.0 && Number(r.referenceOdd || 0) > 1.01;
+      const isPalp = ref >= 1.10 && ref <= 2.95 && cur >= ref * 1.45;
+      if (!isPalp && (cur < 1.20 || cur > 3.20 || ev > 35)) return false;
+      const hasRealPriceEdge = ev >= 4.0 && ref >= 1.10 && ref <= 2.95;
       const hasRealLineGap = gap >= 1.5 && cur >= 1.45 && cur <= 2.90;
-      const hasStatEdge = Boolean(r.statAlert) && ev >= 4.0 && cur >= 1.25;
-      return hasRealPriceEdge || hasRealLineGap || hasStatEdge;
+      const hasStatEdge = Boolean(r.statAlert) && ev >= 4.0 && cur >= 1.25 && cur <= 3.20;
+      return isPalp || hasRealPriceEdge || hasRealLineGap || hasStatEdge;
     });
     const crossBook = computeCrossBookOpportunities(pool).filter(r => state.sport === "all" || r.sport === state.sport);
     const rawSports = [...preScored, ...crossBook].sort((a, b) => {
