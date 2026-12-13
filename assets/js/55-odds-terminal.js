@@ -4093,14 +4093,42 @@
     if (sport === "football") {
       if (rawLow === "football.result.full_time_1x2" || rawLow === "match_winner" || rawLow === "1x2") {
         add("football.result.mac_sonucu");
+      } else if (rawLow === "football.double_chance") {
+        add("football.result.cifte_sans");
+      } else if (rawLow === "football.ht.result_1x2") {
+        add("football.result.ilk_yari_sonucu");
+      } else if (/^football\.ht\.total_(\d+_\d+)_ou$/.test(rawLow)) {
+        const m = rawLow.match(/^football\.ht\.total_(\d+_\d+)_ou$/);
+        if (m) add(`football.halves.ilk_yari_${m[1]}_gol_alt_ust`);
+      } else if (/^football\.home\.total_(\d+_\d+)_ou$/.test(rawLow)) {
+        const m = rawLow.match(/^football\.home\.total_(\d+_\d+)_ou$/);
+        if (m) {
+          add(`football.team_goals.ev_sahibi_${m[1]}_gol_alt_ust`);
+          if (m[1] === "0_5") add("football.team_goals.ev_sahibi_gol_atar");
+        }
+      } else if (/^football\.away\.total_(\d+_\d+)_ou$/.test(rawLow)) {
+        const m = rawLow.match(/^football\.away\.total_(\d+_\d+)_ou$/);
+        if (m) {
+          add(`football.team_goals.deplasman_${m[1]}_gol_alt_ust`);
+          if (m[1] === "0_5") add("football.team_goals.deplasman_gol_atar");
+        }
       } else if (rawLow === "both_teams_to_score" || rawLow === "btts" || rawLow === "football.btts") {
         if (outcomeLow.includes("yok") || outcomeLow === "no" || outcomeLow.includes("hayir")) add("football.team_goals.karsilikli_gol_yok");
         else if (outcomeLow.includes("var") || outcomeLow === "yes" || outcomeLow.includes("evet")) add("football.team_goals.karsilikli_gol_var");
         else { add("football.team_goals.karsilikli_gol_var"); add("football.team_goals.karsilikli_gol_yok"); }
-      } else if (rawLow === "asian_handicap" || rawLow.includes("handicap")) {
+      } else if (rawLow === "asian_handicap" || rawLow === "football.handicap.mac_handikapi" || rawLow === "football.handicap.result_1x2" || rawLow.includes("handicap")) {
         add("football.handicap.mac_handikapi");
         add("football.handicap.ev_sahibi_handikap");
         add("football.handicap.deplasman_handikap");
+        const absLs = lineSlug(r.line != null ? Math.abs(Number(r.line)) : null);
+        if (absLs) {
+          if (outcomeLow.startsWith("1") || outcomeLow.includes("home")) add(`football.handicap.ev_sahibi_${absLs}_handikap`);
+          else if (outcomeLow.startsWith("2") || outcomeLow.includes("away")) add(`football.handicap.deplasman_${absLs}_handikap`);
+          else {
+            add(`football.handicap.ev_sahibi_${absLs}_handikap`);
+            add(`football.handicap.deplasman_${absLs}_handikap`);
+          }
+        }
       } else if (rawLow === "total_goals_over_under" || rawLow === "football.goals.total_ou") {
         if (ls) {
           add(`football.goals.${ls}_gol_alt_ust`);
@@ -4111,10 +4139,18 @@
         if (m) add(`football.goals.${m[1]}_gol_alt_ust`);
       } else if (rawLow.includes("ev_sahibi_gol") || rawLow.includes("home_goals") || rawLow.includes("team1_goals")) {
         if (ls) add(`football.team_goals.ev_sahibi_${ls}_gol_alt_ust`);
-        add("football.team_goals.ev_sahibi_gol_atar");
+        if (ls === "0_5" || !ls) add("football.team_goals.ev_sahibi_gol_atar");
       } else if (rawLow.includes("deplasman_gol") || rawLow.includes("away_goals") || rawLow.includes("team2_goals")) {
         if (ls) add(`football.team_goals.deplasman_${ls}_gol_alt_ust`);
-        add("football.team_goals.deplasman_gol_atar");
+        if (ls === "0_5" || !ls) add("football.team_goals.deplasman_gol_atar");
+      } else if (rawLow === "football.halves.ilk_yari_ev_sahibi_0_5_gol_alt_ust") {
+        add("football.team_goals.ev_sahibi_ilk_yari_gol_atar");
+      } else if (rawLow === "football.halves.ilk_yari_deplasman_0_5_gol_alt_ust") {
+        add("football.team_goals.deplasman_ilk_yari_gol_atar");
+      } else if (rawLow === "football.halves.ikinci_yari_ev_sahibi_0_5_gol_alt_ust") {
+        add("football.team_goals.ev_sahibi_ikinci_yari_gol_atar");
+      } else if (rawLow === "football.halves.ikinci_yari_deplasman_0_5_gol_alt_ust") {
+        add("football.team_goals.deplasman_ikinci_yari_gol_atar");
       } else if (/^football\.corner\.total_(\d+_\d+)_ou$/.test(rawLow)) {
         const m = rawLow.match(/^football\.corner\.total_(\d+_\d+)_ou$/);
         add("football.corners.toplam_korner_alt_ust");
