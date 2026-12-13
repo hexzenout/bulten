@@ -124,14 +124,20 @@ export default async function handler(req, res) {
     const nowSec = Math.floor(Date.now() / 1000);
     const updatedAt = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
 
-    const [fbTop, bkHtml] = await Promise.all([
+    const [fbTop, bkZip] = await Promise.all([
       fetchJsonSafe(
-        `${active.base}/service-api/main-line-feed/v3/topgames1x2?cfView=3&count=14&country=${active.fc}&fcountry=${active.fc}&gr=${active.gr}&grMode=4&lng=tr&ref=${active.ref}&sportIds=1`,
+        `${active.base}/service-api/main-line-feed/v3/topgames1x2?cfView=3&count=30&country=${active.fc}&fcountry=${active.fc}&gr=${active.gr}&grMode=4&lng=tr&ref=${active.ref}&sportIds=1`,
         5500,
         xHeaders
       ),
-      fetchTextSafe(`${active.base}/en/line/basketball`, 5500)
+      fetchJsonSafe(
+        `${active.base}/service-api/LineFeed/Get1x2_VZip?sports=3&count=50&lng=tr&mode=4&country=${active.fc}&gr=${active.gr}`,
+        5000,
+        xHeaders
+      )
     ]);
+
+    const BAD_MATCH_RE = /cyber|siber|esport|e-?sport|virtual|sanal|fifa|efootball|pes\b|nba\s*2k|2k\d|sim\b|simulated|short|3x3|4x4|5x5|amatör|amator|masa|rezerv|reserve|u19|u20|u21|u23|kadın|kadin|women|fem|\(w\)|\(k\)|g-?lig|g league/i;
 
     const games = [];
     const fbItems = Array.isArray(fbTop) ? fbTop : (fbTop?.items || fbTop?.data || []);
@@ -142,21 +148,32 @@ export default async function handler(req, res) {
       const home = String(item?.opponent1?.fullName || item?.O1 || "").trim();
       const away = String(item?.opponent2?.fullName || item?.O2 || "").trim();
       const league = String(item?.liga?.name || item?.L || "Futbol").trim();
-      if (!home || !away || /cyber|esports|amatör|masa/i.test(league)) continue;
+      if (!home || !away || BAD_MATCH_RE.test(`${league} ${home} ${away}`)) continue;
       games.push({ id: gid, sport: "football", home, away, league, startTs });
-      if (games.length >= 12) break;
+      if (games.length >= 16) break;
     }
 
-    if (bkHtml) {
-      const reBk = /\\"id\\":(\d+),\\"mainGameId\\":\d+,\\"permanentId\\":\d+,\\"sportId\\":3,[\s\S]*?\\"champName\\":\\"([^\\"]+)\\",[\s\S]*?\\"firstOpponentName\\":\\"([^\\"]+)\\",[\s\S]*?\\"secondOpponentName\\":\\"([^\\"]+)\\",\\"secondOpponentCountryId\\":\d+,[\s\S]*?\\"startUnixTimestamp\\":(\d+)/g;
+    const bkItems = Array.isArray(bkZip?.Value) ? bkZip.Value : [];
+    if (bkItems.length) {
       const seenBk = new Set();
-      let m;
-      while ((m = reBk.exec(bkHtml)) !== null && seenBk.size < 8) {
-        const gid = Number(m[1]);
-        const startTs = Number(m[5]);
+      const sortedBk = [...bkItems].sort((a, b) => {
+        const la = String(a?.L || a?.LE || "");
+        const lb = String(b?.L || b?.LE || "");
+        const pa = /\bnba\b|euroleague|eurolig/i.test(la) ? 0 : 1;
+        const pb = /\bnba\b|euroleague|eurolig/i.test(lb) ? 0 : 1;
+        return pa - pb;
+      });
+      for (const item of sortedBk) {
+        if (seenBk.size >= 10) break;
+        const gid = Number(item?.I || 0);
+        const startTs = Number(item?.S || 0);
         if (!gid || seenBk.has(gid) || startTs < nowSec - 7200 || startTs > nowSec + 72 * 3600) continue;
+        const home = String(item?.O1 || item?.O1E || "").trim();
+        const away = String(item?.O2 || item?.O2E || "").trim();
+        const league = String(item?.L || item?.LE || "Basketbol").trim();
+        if (!home || !away || BAD_MATCH_RE.test(`${league} ${home} ${away}`)) continue;
         seenBk.add(gid);
-        games.push({ id: gid, sport: "basketball", league: m[2], home: m[3], away: m[4], startTs });
+        games.push({ id: gid, sport: "basketball", league, home, away, startTs });
       }
     }
 

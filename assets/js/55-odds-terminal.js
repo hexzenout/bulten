@@ -9253,8 +9253,10 @@
   window.__oddsTerminalV577 = window.__oddsTerminalV554;
 
   let expiryPruneTimer = null;
+  let lastAutoSportsRefreshMs = 0;
   function startOddsExpiryPruner() {
     if (expiryPruneTimer) return;
+    lastAutoSportsRefreshMs = Date.now();
     expiryPruneTimer = setInterval(() => {
       if (!document.body.classList.contains("omega-tab-odds")) return;
       if (Array.isArray(state.livePolymarket?.markets) && state.livePolymarket.markets.length) {
@@ -9263,6 +9265,11 @@
         if (state.livePolymarket.markets.length !== before && !state.playModal) {
           renderContentOnly();
         }
+      }
+      // Ana Oran Terminali (maç sonucu, alt/üst, korner, kart, basketbol, tenis) her 3 dakikada bir otomatik canlı yenilenir
+      if (!state.playModal && document.visibilityState === "visible" && (Date.now() - lastAutoSportsRefreshMs >= 180000)) {
+        lastAutoSportsRefreshMs = Date.now();
+        loadLiveSportsOdds(true);
       }
     }, 30000);
   }
