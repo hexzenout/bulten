@@ -324,9 +324,17 @@ class StatsRadarEnricher:
             stat_avg = None
             boost_ev = 0.0
 
+            is_sub_scope = any(
+                k in mid
+                for k in (
+                    "ilk_yari", "ikinci_yari", "first_half", "second_half", "1h", "2h",
+                    "ev_sahibi", "deplasman", "team1", "team2", "home", "away",
+                )
+            )
+
             if sp == "football":
-                # 1. Total Goals Over/Under
-                if "total_" in mid and "goal" in mid and line_f is not None:
+                # 1. Total Goals Over/Under (full-match only)
+                if not is_sub_scope and "total_" in mid and "goal" in mid and line_f is not None:
                     tot_games = sum(p["games"] for p in profs)
                     if line_f <= 1.5 and ("üst" in outcome or "over" in outcome):
                         hits = sum(p["over15_hits"] for p in profs)
@@ -358,8 +366,8 @@ class StatsRadarEnricher:
                         alert_info = f"İki takımın son {tot_games} maçının {hits}'inde karşılıklı gol oldu (%{pct})"
                         boost_ev = 4.5
 
-                # 3. Corners Over/Under
-                elif ("corner" in mid or "korner" in mid) and line_f is not None:
+                # 3. Corners Over/Under (full-match combined total ONLY — never 1H or single team!)
+                elif not is_sub_scope and ("corner" in mid or "korner" in mid) and line_f is not None:
                     c_vals = [p["avg_corners"] for p in profs if p.get("avg_corners") is not None]
                     if c_vals:
                         avg_c = round(sum(c_vals) / len(c_vals), 1)
@@ -374,8 +382,8 @@ class StatsRadarEnricher:
                             alert_info = f"Son maçlarda maç başı ortalama {avg_c} korner çıkmış; açık barem {line_f} yüksek kalmış!"
                             boost_ev = 4.8
 
-                # 4. Yellow Cards Over/Under
-                elif ("card" in mid or "kart" in mid) and line_f is not None:
+                # 4. Yellow Cards Over/Under (full-match combined total ONLY)
+                elif not is_sub_scope and ("card" in mid or "kart" in mid) and line_f is not None:
                     k_vals = [p["avg_cards"] for p in profs if p.get("avg_cards") is not None]
                     if k_vals:
                         avg_k = round(sum(k_vals) / len(k_vals), 1)
@@ -385,8 +393,8 @@ class StatsRadarEnricher:
                             alert_info = f"Son maçlarda ortalama {avg_k} sarı kart çıkmış; açık barem {line_f}!"
                             boost_ev = 4.9
 
-                # 5. Fouls / Shots
-                elif ("foul" in mid or "faul" in mid) and line_f is not None:
+                # 5. Fouls / Shots (full-match combined total ONLY)
+                elif not is_sub_scope and ("foul" in mid or "faul" in mid) and line_f is not None:
                     f_vals = [p["avg_fouls"] for p in profs if p.get("avg_fouls") is not None]
                     if f_vals:
                         avg_f = round(sum(f_vals) / len(f_vals), 1)

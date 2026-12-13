@@ -165,14 +165,36 @@ def _enrich_cross_book_edges(records: List[Dict[str, Any]], prev_snapshot_path: 
         bks = {x.get("bookmaker") for x in grp}
         if len(bks) < 2:
             continue
-        lines = [float(x["line"]) for x in grp]
+        # Her burodan yalnizca dengeli ana baremi (1.65 - 2.35 arasi, 1.90'a en yakin) sec;
+        # alternatif 1.24 / 2.50 baremleri gercek barem farki sanilmasin!
+        main_by_bk: Dict[str, Dict[str, Any]] = {}
+        for x in grp:
+            cur_odd = float(x.get("current") or x.get("odds") or 0)
+            if cur_odd < 1.65 or cur_odd > 2.35:
+                continue
+            bk = str(x.get("bookmaker") or "")
+            prev = main_by_bk.get(bk)
+            if prev is None or abs(cur_odd - 1.90) < abs(float(prev.get("current") or prev.get("odds") or 0) - 1.90):
+                main_by_bk[bk] = x
+        if len(main_by_bk) < 2:
+            continue
+        main_rows = list(main_by_bk.values())
+        lines = [float(x["line"]) for x in main_rows]
         min_l, max_l = min(lines), max(lines)
         gap = round(max_l - min_l, 2)
         if 1.0 <= gap <= 4.5:
-            for r in grp:
+            out_sample = str(main_rows[0].get("outcome") or main_rows[0].get("selection") or "").lower()
+            is_over = any(k in out_sample for k in ("üst", "ust", "over"))
+            is_under = any(k in out_sample for k in ("alt", "under"))
+            for r in main_rows:
                 cur_l = float(r["line"])
-                if cur_l in (min_l, max_l) and gap > float(r.get("lineGap") or 0):
+                # Ust seciminde yalnizca DUSUK barem, Alt seciminde yalnizca YUKSEK barem avantajlidir
+                advantaged = (is_over and cur_l == min_l) or (is_under and cur_l == max_l)
+                if advantaged and gap > float(r.get("lineGap") or 0):
                     r["lineGap"] = gap
+                    r["signalType"] = "Barem Farkı"
+                    other_l = max_l if is_over else min_l
+                    r["info"] = f"{str(r.get('bookmaker') or '').upper()} ana baremi ({cur_l}) diğer bürolara ({other_l}) göre {gap} puan avantajlı!"
 
     return records
 
@@ -226,31 +248,41 @@ def _attach_all_bookmaker_coverage(records: List[Dict[str, Any]]) -> List[Dict[s
         bk = str(r.get("bookmaker") or "").lower()
         by_fixture.setdefault(fix, {})[bk] = str(r.get("url") or "")
 
+    # Canonical site URLs from assets/data/odds-sources.json (single source of truth)
+    src_urls: Dict[str, str] = {}
+    try:
+        src_path = Path(__file__).resolve().parent.parent / "assets" / "data" / "odds-sources.json"
+        if src_path.exists():
+            src_cfg = json.loads(src_path.read_text(encoding="utf-8"))
+            for s in (src_cfg.get("sites") or []):
+                if s.get("id") and s.get("url"):
+                    src_urls[str(s["id"]).lower()] = str(s["url"]).strip()
+    except Exception:
+        pass
+
+    betandyou_url = src_urls.get("betandyou") or "https://refpa05287.com/L?tag=d_1320643m_15789c_&site=1320643&ad=15789&r=tr/"
+    stake_url = src_urls.get("stake") or "https://stake3117.com/tr/"
+    gamdom_url = src_urls.get("gamdom") or "http://shrtio.com/GamdomTR"
+    metawin_url = src_urls.get("metawin") or "https://metawin.com/sports/"
+    iddaa_url = src_urls.get("iddaa") or "https://www.iddaa.com"
+
     for r in records:
         if r.get("bookmaker") == "polymarket":
             continue
         fix = str(r.get("fixtureNorm") or r.get("matchId") or "").strip().lower()
-        sp = "basketball" if "basket" in str(r.get("sport") or "").lower() else "soccer"
-        sp_b2b = "basketball" if sp == "basketball" else "football"
         present = by_fixture.get(fix, {})
 
         books_map: Dict[str, str] = {}
         if "iddaa" in present:
-            books_map["İddaa"] = present["iddaa"] or "https://www.iddaa.com/program"
+            books_map["İddaa"] = present["iddaa"] or iddaa_url
         if "1xbet" in present:
-            u1x = present["1xbet"] or f"https://1xbet.com/tr/line/{sp_b2b}"
-            books_map["1xBet / Betandyou"] = u1x
-            books_map["Betandyou"] = "https://betandyou-82417.top/tr"
+            books_map["Betandyou"] = betandyou_url
         if "stake" in present:
-            books_map["Stake"] = present["stake"] or "https://stake.com/tr/sports"
+            books_map["Stake"] = present["stake"] or stake_url
         if "gamdom" in present:
-            books_map["Gamdom"] = present["gamdom"] or "https://gamdom80018.com/sports"
+            books_map["Gamdom"] = present["gamdom"] or gamdom_url
         if "metawin" in present:
-            books_map["MetaWin"] = present["metawin"] or "https://metawin.com/sports"
-
-        # Yalnizca o macta gercekten verisi cekilen burolar listelenir (tahmini TR/kripto buro eklenmez)
-        if "iddaa" in present:
-            books_map["İddaa"] = present["iddaa"] or "https://www.iddaa.com" 
+            books_map["MetaWin"] = present["metawin"] or metawin_url
 
         r["openBooks"] = list(books_map.keys())
         r["bookUrls"] = books_map

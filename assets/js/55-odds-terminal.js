@@ -5681,11 +5681,11 @@
   }
 
   function volleyballMenuIconHtml() {
-    return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 2.5c2.6 3.2 3.8 6.8 3.5 11.2"/><path d="M3.6 15.8c3.9-1.1 7.6-.8 11.9 1.6"/><path d="M19.8 6.8c-3.8 1.5-6.9 4.2-9 8.7"/></svg>`;
+    return `<i class="fa-solid fa-volleyball" style="color:#38bdf8;"></i>`;
   }
 
   function tennisMenuIconHtml() {
-    return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M5.4 5.4c3.4 3.4 3.4 9.8 0 13.2"/><path d="M18.6 5.4c-3.4 3.4-3.4 9.8 0 13.2"/></svg>`;
+    return `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#a3e635"/><path d="M5.2 4.8c3.6 3.8 3.6 10.6 0 14.4M18.8 4.8c-3.6 3.8-3.6 10.6 0 14.4" fill="none" stroke="#14532d" stroke-width="2.1" stroke-linecap="round"/></svg>`;
   }
 
   function polyMarkSvg() {
@@ -5892,6 +5892,14 @@
 
   function renderRecordOpenBooks(recordsInput, activeBookmaker = "") {
     const list = Array.isArray(recordsInput) ? recordsInput : (recordsInput ? [recordsInput] : []);
+    const dynamicSites = Array.isArray(state.sources?.sites) ? state.sources.sites : [];
+    const findSiteUrl = (id, fallback) => (dynamicSites.find(x => x && x.id === id && x.url)?.url) || fallback;
+    const canonicalBetandyou = findSiteUrl("betandyou", "https://refpa05287.com/L?tag=d_1320643m_15789c_&site=1320643&ad=15789&r=tr/");
+    const canonicalStake = findSiteUrl("stake", "https://stake3117.com/tr/");
+    const canonicalGamdom = findSiteUrl("gamdom", "http://shrtio.com/GamdomTR");
+    const canonicalIddaa = findSiteUrl("iddaa", "https://www.iddaa.com");
+    const canonicalMetawin = findSiteUrl("metawin", "https://metawin.com/sports/");
+
     const mergedUrls = {};
     const openNames = [];
     for (const item of list) {
@@ -5902,39 +5910,40 @@
         if (!rawName) continue;
         let name = String(rawName).trim();
         let u = urls[rawName] || "";
-        if (/nesine/i.test(name)) {
+        if (/nesine|iddaa/i.test(name)) {
           name = "İddaa";
-          if (!u || /nesine\.com/i.test(u)) u = "https://www.iddaa.com";
-        } else if (/betandyou|melbet/i.test(name)) {
+          u = canonicalIddaa;
+        } else if (/betandyou|melbet|1xbet/i.test(name)) {
           name = "Betandyou";
-          u = "https://betandyou-82417.top/tr";
+          u = canonicalBetandyou;
+        } else if (/stake/i.test(name)) {
+          name = "Stake";
+          u = canonicalStake;
         } else if (/gamdom/i.test(name)) {
           name = "Gamdom";
-          if (!u || /gamdom\.com/i.test(u)) u = "https://gamdom80018.com/sports";
+          u = canonicalGamdom;
+        } else if (/metawin/i.test(name)) {
+          name = "MetaWin";
+          u = canonicalMetawin;
         }
         if (!openNames.includes(name)) openNames.push(name);
-        if (u && (!mergedUrls[name] || /nesine\.com|betandyou\.com|gamdom\.com/i.test(mergedUrls[name]))) {
-          mergedUrls[name] = u;
-        }
+        if (u) mergedUrls[name] = u;
       }
     }
 
-    const dynamicSites = Array.isArray(state.sources?.sites) ? state.sources.sites : [];
-    const findSiteUrl = (id, fallback) => (dynamicSites.find(x => x && x.id === id && x.url)?.url) || fallback;
     const allCatalogBooks = [
-      ["İddaa", findSiteUrl("iddaa", "https://www.iddaa.com")],
-      ["1xBet", findSiteUrl("1xbet", "https://1xbet.com/tr/live")],
-      ["Betandyou", findSiteUrl("betandyou", "https://betandyou-82417.top/tr")],
-      ["Stake", findSiteUrl("stake", "https://stake.com/sports")],
-      ["Gamdom", findSiteUrl("gamdom", "https://gamdom80018.com/sports")],
-      ["MetaWin", findSiteUrl("metawin", "https://metawin.com/sports")],
+      ["İddaa", canonicalIddaa],
+      ["Betandyou", canonicalBetandyou],
+      ["Stake", canonicalStake],
+      ["Gamdom", canonicalGamdom],
+      ["MetaWin", canonicalMetawin],
       ["Rainbet", findSiteUrl("rainbet", "https://rainbet.com/sports")],
       ["Shuffle", findSiteUrl("shuffle", "https://shuffle.com/sports")],
-      ["Holiganbet", findSiteUrl("holigan", "https://www.holiganbet7759.com/tr/sports")],
-      ["Betsmove", findSiteUrl("betsmove", "https://www.betsmove2016.com/tr/sports")],
-      ["Turkbet", findSiteUrl("turkbet", "https://www.turkbet.com/tr/sports")],
-      ["Betsat", findSiteUrl("betsat", "https://www.betsat.com/tr/sports")],
-      ["Tempobet", findSiteUrl("tempobet", "https://www.tempobet.com")]
+      ["Holiganbet", findSiteUrl("holigan", "http://dub.run/holiguncel")],
+      ["Betsmove", findSiteUrl("betsmove", "https://dub.is/betsmovetelegram")],
+      ["Turkbet", findSiteUrl("turkbet", "https://bit.ly/TB-Telegram2026")],
+      ["Betsat", findSiteUrl("betsat", "https://bit.ly/BS-Telegram2026")],
+      ["Tempobet", findSiteUrl("tempobet", "https://www.3002tempobet.com/")]
     ];
 
     const closedBooks = allCatalogBooks.filter(([bName]) => {
@@ -6005,23 +6014,39 @@
 
   function renderLiveHotDeck() {
     const rawSports = allSportsPool().filter(r => {
+      if (state.sport !== "all" && r.sport !== state.sport) return false;
+      const cur = Number(r.current || 0);
       const ev = Number(r.evPct || 0);
       const gap = Number(r.lineGap || 0);
+      if (cur < 1.40 || cur > 7.5) return false;
       if (ev > 55) return false;
-      if (r.referenceOdd && Number(r.current || 0) > Number(r.referenceOdd) * 1.55) return false;
-      return (ev >= 2.5 && Number(r.referenceOdd || 0) > 1.01) || gap >= 1.5;
+      if (r.referenceOdd && cur > Number(r.referenceOdd) * 1.55) return false;
+      const hasRealPriceEdge = ev >= 3.0 && Number(r.referenceOdd || 0) > 1.01;
+      const hasRealLineGap = gap >= 1.5 && cur >= 1.60 && cur <= 2.35;
+      const hasStatEdge = Boolean(r.statAlert) && ev >= 4.0 && cur >= 1.45;
+      return hasRealPriceEdge || hasRealLineGap || hasStatEdge;
+    }).sort((a, b) => {
+      const ea = Math.max(Number(a.evPct || 0), Number(a.lineGap || 0) * 2.5);
+      const eb = Math.max(Number(b.evPct || 0), Number(b.lineGap || 0) * 2.5);
+      return eb - ea;
     });
     const seenHotMatches = new Map();
+    const seenMarketLine = new Set();
     const sports = [];
     for (const r of rawSports) {
       const mk = r.matchId || r.match;
+      const mlKey = `${mk}|${r.marketId || r.marketLabel}|${r.line ?? ""}`;
+      if (seenMarketLine.has(mlKey)) continue;
       const cnt = seenHotMatches.get(mk) || 0;
-      if (cnt >= 2) continue;
+      if (cnt >= 1) continue;
+      seenMarketLine.add(mlKey);
       seenHotMatches.set(mk, cnt + 1);
       sports.push(r);
       if (sports.length >= 8) break;
     }
-    const poly = (state.livePolymarket?.markets || []).filter(m => !isPolymarketContractExpired(m) && Number(m.edgePct || 0) >= 4 && Number(m.hoursLeft ?? 99) <= 48 && Number(m.current || 0) >= 1.15).slice(0, 6);
+    const poly = state.sport === "all"
+      ? (state.livePolymarket?.markets || []).filter(m => !isPolymarketContractExpired(m) && Number(m.edgePct || 0) >= 4 && Number(m.hoursLeft ?? 99) <= 48 && Number(m.current || 0) >= 1.15).slice(0, 6)
+      : [];
     if (!sports.length && !poly.length) return "";
     const siteBtnsHtml = renderQuickPlaySites();
     return `<section class="v546-live-hot-deck" aria-label="Canlı Sıcak Fırsatlar">
@@ -6037,9 +6062,11 @@
           const edge = Math.max(Number(r.evPct || 0), Number(r.lineGap || 0) * 2.5, Number(r.dropPct || 0) * 0.6);
           const calc = computeSmartStake(edge, r.current);
           const engine = r.sport === "basketball" ? "basketball" : "football";
-          const engineLabel = engine === "basketball" ? "Basketbol" : "Futbol";
+          const engineLabel = ({ basketball: "Basketbol", volleyball: "Voleybol", tennis: "Tenis", football: "Futbol" }[r.sport] || "Futbol");
           const outcomeText = `${r.outcome}${r.line != null ? " (" + r.line + ")" : ""}`;
-          const pick = `${(r.marketLabel && r.marketLabel !== "None" ? r.marketLabel : "Maç Sonucu")}: ${outcomeText}`;
+          const fallbackMkt = r.line != null ? (r.sport === "basketball" ? "Toplam Sayı Alt / Üst" : "Alt / Üst") : "Maç Sonucu";
+          const safeMktLabel = (r.marketLabel && r.marketLabel !== "None" ? r.marketLabel : fallbackMkt);
+          const pick = `${safeMktLabel}: ${outcomeText}`;
           const outLow = String(r.outcome || "").toLowerCase();
           const pickBadgeStyle = outLow.includes("alt") || outLow.includes("under")
             ? "display:inline-block;padding:1px 7px;border-radius:5px;background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.55);color:#7dd3fc;font-weight:800;"
@@ -6054,7 +6081,7 @@
             </div>
             <b>${escapeHtml(r.match)}</b>
             <div class="v546-hot-meta">
-              <span>Seçim: <span style="color:#cbd5e1;">${escapeHtml((r.marketLabel && r.marketLabel !== "None" ? r.marketLabel : "Maç Sonucu"))}:</span> <span style="${pickBadgeStyle}">${escapeHtml(outcomeText)}</span></span>
+              <span>Seçim: <span style="color:#cbd5e1;">${escapeHtml(safeMktLabel)}:</span> <span style="${pickBadgeStyle}">${escapeHtml(outcomeText)}</span></span>
               <span>Oran: <b>${money(r.current)}</b>${r.referenceOdd ? ` (Keskin Ref ${money(r.referenceOdd)})` : ""}</span>
             </div>
             <div class="v546-tr-explain">
