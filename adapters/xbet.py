@@ -312,24 +312,62 @@ class XBetAdapter(BaseOddsAdapter):
                         self._emit_record(rows, base_meta, "football.result.cifte_sans", "Çifte Şans", None, "12", ev.get("cf"))
                     elif t == 6:
                         self._emit_record(rows, base_meta, "football.result.cifte_sans", "Çifte Şans", None, "X2", ev.get("cf"))
-            elif gid == 19:  # BTTS
+            elif gid == 19:  # BTTS & Both Teams 1.5+ Over
                 for ev in evs:
                     t = ev.get("type")
-                    if t == 180 and ev.get("parameter") is None:
+                    p = ev.get("parameter")
+                    if t == 180 and p is None:
                         self._emit_record(rows, base_meta, "football.team_goals.karsilikli_gol_var", "Karşılıklı Gol Var", None, "Var", ev.get("cf"))
-                    elif t == 181 and ev.get("parameter") is None:
+                    elif t == 181 and p is None:
                         self._emit_record(rows, base_meta, "football.team_goals.karsilikli_gol_yok", "Karşılıklı Gol Yok", None, "Yok", ev.get("cf"))
-            elif gid == 17:  # Total Goals O/U
+                    elif t == 11273 and p == 2.0:
+                        self._emit_record(rows, base_meta, "football.team_goals.her_iki_takim_da_1_5_ust_gol_atar", "Her İki Takım da 1.5 Üst Gol Atar / Atmaz", 1.5, "Evet", ev.get("cf"))
+                    elif t == 11274 and p == 2.0:
+                        self._emit_record(rows, base_meta, "football.team_goals.her_iki_takim_da_1_5_ust_gol_atar", "Her İki Takım da 1.5 Üst Gol Atar / Atmaz", 1.5, "Hayır", ev.get("cf"))
+            elif gid == 17:  # Total Goals O/U (all standard lines 0.5 .. 6.5)
                 for ev in evs:
                     p = ev.get("parameter")
-                    if p in (1.5, 2.5, 3.5):
-                        p_slug = str(p).replace(".", "_")
-                        mid = f"football.goals.total_{p_slug}_ou"
-                        lbl = f"{p} Gol Alt / Üst"
+                    if p in (0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.5, 6.5):
+                        is_int = float(p).is_integer()
+                        p_slug = str(int(p)) if is_int else str(p).replace(".", "_")
+                        mid = f"football.goals.toplam_{p_slug}_gol_alt_ust" if is_int else f"football.goals.{p_slug}_gol_alt_ust"
+                        lbl = f"Toplam {int(p)} Gol Alt / Üst" if is_int else f"{p} Gol Alt / Üst"
                         if ev.get("type") == 9:
                             self._emit_record(rows, base_meta, mid, lbl, p, "Üst", ev.get("cf"))
                         elif ev.get("type") == 10:
                             self._emit_record(rows, base_meta, mid, lbl, p, "Alt", ev.get("cf"))
+            elif gid == 15:  # Toplam 1 = Ev Sahibi Gol Alt / Üst (0.5 .. 4.5)
+                for ev in evs:
+                    p = ev.get("parameter")
+                    t = ev.get("type")
+                    if p in (0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5) and t in (11, 12):
+                        is_int = float(p).is_integer()
+                        p_slug = str(int(p)) if is_int else str(p).replace(".", "_")
+                        p_disp = str(int(p)) if is_int else str(p)
+                        mid = f"football.team_goals.ev_sahibi_{p_slug}_gol_alt_ust"
+                        lbl = f"Ev Sahibi {p_disp} Gol Alt / Üst"
+                        out_lbl = "Üst" if t == 11 else "Alt"
+                        self._emit_record(rows, base_meta, mid, lbl, p, out_lbl, ev.get("cf"))
+                        if p == 0.5:
+                            self._emit_record(rows, base_meta, "football.team_goals.ev_sahibi_gol_atar", "Ev Sahibi Gol Atar / Atmaz", 0.5, "Atar" if t == 11 else "Atmaz", ev.get("cf"))
+                            if t == 12:
+                                self._emit_record(rows, base_meta, "football.team_goals.deplasman_gol_yemez", "Deplasman Gol Yemez", 0.5, "Evet", ev.get("cf"))
+            elif gid == 62:  # Toplam 2 = Deplasman Gol Alt / Üst (0.5 .. 4.5)
+                for ev in evs:
+                    p = ev.get("parameter")
+                    t = ev.get("type")
+                    if p in (0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5) and t in (13, 14):
+                        is_int = float(p).is_integer()
+                        p_slug = str(int(p)) if is_int else str(p).replace(".", "_")
+                        p_disp = str(int(p)) if is_int else str(p)
+                        mid = f"football.team_goals.deplasman_{p_slug}_gol_alt_ust"
+                        lbl = f"Deplasman {p_disp} Gol Alt / Üst"
+                        out_lbl = "Üst" if t == 13 else "Alt"
+                        self._emit_record(rows, base_meta, mid, lbl, p, out_lbl, ev.get("cf"))
+                        if p == 0.5:
+                            self._emit_record(rows, base_meta, "football.team_goals.deplasman_gol_atar", "Deplasman Gol Atar / Atmaz", 0.5, "Atar" if t == 13 else "Atmaz", ev.get("cf"))
+                            if t == 14:
+                                self._emit_record(rows, base_meta, "football.team_goals.ev_sahibi_gol_yemez", "Ev Sahibi Gol Yemez", 0.5, "Evet", ev.get("cf"))
             elif gid == 2:  # Handicap / Draw No Bet
                 for ev in evs:
                     p = ev.get("parameter")
@@ -340,9 +378,32 @@ class XBetAdapter(BaseOddsAdapter):
                             self._emit_record(rows, base_meta, "football.result.beraberlikte_iade", "Beraberlikte İade", 0, "1", ev.get("cf"))
                         elif ev.get("type") == 8:
                             self._emit_record(rows, base_meta, "football.result.beraberlikte_iade", "Beraberlikte İade", 0, "2", ev.get("cf"))
-                    elif p in (-1.5, 1.5) and ev.get("isCenter"):
+                    elif p in (-3.5, -3.0, -2.5, -2.0, -1.5, -1.0, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5) and ev.get("type") in (7, 8):
                         out_lbl = f"1 ({p})" if ev.get("type") == 7 else f"2 ({p})"
                         self._emit_record(rows, base_meta, "football.handicap.mac_handikapi", "Maç Handikapı", p, out_lbl, ev.get("cf"))
+            elif gid == 75:  # First Team to Score
+                for ev in evs:
+                    t = ev.get("type")
+                    if t in (651, 652, 653):
+                        out_lbl = {651: "Ev Sahibi", 652: "Deplasman", 653: "Gol Olmaz"}[t]
+                        self._emit_record(rows, base_meta, "football.goal_time.ilk_golu_atan_takim", "İlk Golü Atan Takım", None, out_lbl, ev.get("cf"))
+            elif gid == 11:  # HT/FT (İlk Yarı / Maç Sonucu)
+                htft_map = {15: "1/1", 16: "1/X", 17: "1/2", 18: "X/1", 19: "X/X", 20: "X/2", 21: "2/1", 22: "2/X", 23: "2/2"}
+                for ev in evs:
+                    t = ev.get("type")
+                    if t in htft_map:
+                        self._emit_record(rows, base_meta, "football.result.ilk_yari_mac_sonucu", "İlk Yarı / Maç Sonucu", None, htft_map[t], ev.get("cf"))
+            elif gid == 14:  # Total Goals Odd/Even
+                for ev in evs:
+                    t = ev.get("type")
+                    if t in (182, 183):
+                        self._emit_record(rows, base_meta, "football.goals.toplam_gol_tek_cift", "Toplam Gol Tek / Çift", None, "Çift" if t == 182 else "Tek", ev.get("cf"))
+            elif gid == 18:  # Highest Scoring Half
+                for ev in evs:
+                    t = ev.get("type")
+                    if t in (188, 189, 190):
+                        out_lbl = {188: "1. Yarı", 189: "Eşit", 190: "2. Yarı"}[t]
+                        self._emit_record(rows, base_meta, "football.halves.en_cok_gol_hangi_yarida", "En Çok Gol Hangi Yarıda", None, out_lbl, ev.get("cf"))
             elif gid == 2460:  # Goal in interval 1-15 min
                 for ev in evs:
                     ps = (ev.get("eventParams") or {}).get("params") or []
@@ -371,14 +432,42 @@ class XBetAdapter(BaseOddsAdapter):
             game_type_id = meta.get("gameTypeId")
             period = meta.get("period")
 
-            # A) 1st Half Result
-            if period == 1 and not game_type_id:
+            # A) 1st Half & 2nd Half Main Markets (Result, DC, O/U, Team Goals, BTTS)
+            if period in (1, 2) and not game_type_id:
+                h_slug = "ilk_yari" if period == 1 else "ikinci_yari"
+                h_lbl = "İlk Yarı" if period == 1 else "İkinci Yarı"
                 for eg in sg.get("eventGroups") or []:
-                    if eg.get("groupId") == 1:
-                        for ev in self._flatten_group_events(eg):
+                    eg_gid = eg.get("groupId")
+                    evs = self._flatten_group_events(eg)
+                    if eg_gid == 1:
+                        for ev in evs:
                             if ev.get("type") in (1, 2, 3):
                                 out_lbl = {1: "1", 2: "X", 3: "2"}[ev["type"]]
-                                self._emit_record(rows, base_meta, "football.result.ilk_yari_sonucu", "İlk Yarı Sonucu", None, out_lbl, ev.get("cf"))
+                                self._emit_record(rows, base_meta, f"football.result.{h_slug}_sonucu", f"{h_lbl} Sonucu", None, out_lbl, ev.get("cf"))
+                    elif eg_gid == 8:
+                        for ev in evs:
+                            if ev.get("type") in (4, 5, 6):
+                                out_lbl = {4: "1X", 5: "12", 6: "X2"}[ev["type"]]
+                                self._emit_record(rows, base_meta, f"football.halves.{h_slug}_cifte_sans", f"{h_lbl} Çifte Şans", None, out_lbl, ev.get("cf"))
+                    elif eg_gid == 17:
+                        for ev in evs:
+                            p = ev.get("parameter")
+                            if p in (0.5, 1.5, 2.5) and ev.get("type") in (9, 10):
+                                p_slug = str(p).replace(".", "_")
+                                out_lbl = "Üst" if ev.get("type") == 9 else "Alt"
+                                self._emit_record(rows, base_meta, f"football.halves.{h_slug}_{p_slug}_gol_alt_ust", f"{h_lbl} {p} Gol Alt / Üst", p, out_lbl, ev.get("cf"))
+                    elif eg_gid == 15:
+                        for ev in evs:
+                            if ev.get("parameter") == 0.5 and ev.get("type") in (11, 12):
+                                self._emit_record(rows, base_meta, f"football.team_goals.ev_sahibi_{h_slug}_gol_atar", f"Ev Sahibi {h_lbl} Gol Atar / Atmaz", 0.5, "Atar" if ev.get("type") == 11 else "Atmaz", ev.get("cf"))
+                    elif eg_gid == 62:
+                        for ev in evs:
+                            if ev.get("parameter") == 0.5 and ev.get("type") in (13, 14):
+                                self._emit_record(rows, base_meta, f"football.team_goals.deplasman_{h_slug}_gol_atar", f"Deplasman {h_lbl} Gol Atar / Atmaz", 0.5, "Atar" if ev.get("type") == 13 else "Atmaz", ev.get("cf"))
+                    elif eg_gid == 19:
+                        for ev in evs:
+                            if ev.get("parameter") is None and ev.get("type") in (180, 181):
+                                self._emit_record(rows, base_meta, f"football.halves.{h_slug}_karsilikli_gol", f"{h_lbl} Karşılıklı Gol", None, "Var" if ev.get("type") == 180 else "Yok", ev.get("cf"))
 
             # B) CORNERS (Full Time & First 5 / 15 Mins & Race to 5)
             elif game_type_id == 2 and not period:
@@ -388,7 +477,7 @@ class XBetAdapter(BaseOddsAdapter):
                     if gid == 17:
                         for ev in evs:
                             p = ev.get("parameter")
-                            if p in (7.5, 8.5, 9.5, 10.5, 11.5):
+                            if p in (6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5):
                                 p_slug = str(p).replace(".", "_")
                                 mid = f"football.corner.total_{p_slug}_ou"
                                 lbl = f"{p} Korner Alt / Üst"
@@ -397,6 +486,21 @@ class XBetAdapter(BaseOddsAdapter):
                                     self._emit_record(rows, base_meta, mid, lbl, p, out_lbl, ev.get("cf"), info="1xBet Korner derin market.")
                                 if ev.get("isCenter") and out_lbl:
                                     self._emit_record(rows, base_meta, "football.corners.toplam_korner_alt_ust", "Toplam Korner Alt / Üst", p, out_lbl, ev.get("cf"))
+                    elif gid == 1:  # Corner 1X2
+                        for ev in evs:
+                            if ev.get("type") in (1, 2, 3):
+                                out_lbl = {1: "1", 2: "X", 3: "2"}[ev["type"]]
+                                self._emit_record(rows, base_meta, "football.corners.korner_mac_sonucu", "Korner Maç Sonucu", None, out_lbl, ev.get("cf"))
+                    elif gid == 15:  # Team 1 Corners O/U
+                        for ev in evs:
+                            if ev.get("isCenter") and ev.get("type") in (11, 12) and ev.get("parameter") is not None:
+                                out_lbl = "Üst" if ev.get("type") == 11 else "Alt"
+                                self._emit_record(rows, base_meta, "football.corners.ev_sahibi_korner_alt_ust", "Ev Sahibi Korner Alt / Üst", ev.get("parameter"), out_lbl, ev.get("cf"))
+                    elif gid == 62:  # Team 2 Corners O/U
+                        for ev in evs:
+                            if ev.get("isCenter") and ev.get("type") in (13, 14) and ev.get("parameter") is not None:
+                                out_lbl = "Üst" if ev.get("type") == 13 else "Alt"
+                                self._emit_record(rows, base_meta, "football.corners.deplasman_korner_alt_ust", "Deplasman Korner Alt / Üst", ev.get("parameter"), out_lbl, ev.get("cf"))
                     elif gid == 309:  # First 5 Minutes Corner Yes/No!
                         for ev in evs:
                             ps = (ev.get("eventParams") or {}).get("params") or []
