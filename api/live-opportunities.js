@@ -402,7 +402,294 @@ async function scanLiveBasketball() {
     }
   }
 
-  return { liveMatchesCount: liveEvs.length, opportunities: opps };
+  // EuroLeague canlı maç taraması
+  let elLiveCount = 0;
+  try {
+    const elSb = await fetchJson("https://site.api.espn.com/apis/site/v2/sports/basketball/eur.euroleague/scoreboard", 3800);
+    const elEvs = (elSb?.events || []).filter(e => e?.competitions?.[0]?.status?.type?.state === "in");
+    elLiveCount = elEvs.length;
+    for (const ev of elEvs) {
+      const eid = String(ev.id || "");
+      const comp = ev.competitions?.[0] || {};
+      const comps = comp.competitors || [];
+      const hC = comps.find(c => c.homeAway === "home") || comps[0] || {};
+      const aC = comps.find(c => c.homeAway === "away") || comps[1] || {};
+      const home = hC.team?.displayName || "Ev Sahibi";
+      const away = aC.team?.displayName || "Deplasman";
+      const hPts = Number(hC.score ?? 0) || 0;
+      const aPts = Number(aC.score ?? 0) || 0;
+      const totalPts = hPts + aPts;
+      const period = Number(comp.status?.period || 1);
+      const clock = String(comp.status?.displayClock || "10:00");
+      const odds0 = comp.odds?.[0] || {};
+      const preLine = Number(odds0.overUnder || 0) || 162.5;
+      const preHomeDec = americanToDecimal(odds0.homeTeamOdds?.moneyLine);
+      const preAwayDec = americanToDecimal(odds0.awayTeamOdds?.moneyLine);
+      if (period < 2 || period > 4) continue;
+
+      const favSide = (preHomeDec && preHomeDec <= 1.40) ? "home" : ((preAwayDec && preAwayDec <= 1.40) ? "away" : null);
+      if (favSide) {
+        const favTeam = favSide === "home" ? home : away;
+        const favOdd = favSide === "home" ? preHomeDec : preAwayDec;
+        const behind = favSide === "home" ? (aPts - hPts) : (hPts - aPts);
+        if (behind >= 5 && behind <= 14 && (period === 2 || period === 3)) {
+          opps.push({
+            id: `live-el-fav-${eid}`,
+            sport: "basketball",
+            league: "EuroLeague",
+            match: `${home} - ${away}`,
+            home,
+            away,
+            minute: `${period}.Ç ${clock}`,
+            score: `${hPts}-${aPts}`,
+            badge: `⚡ EUROLEAGUE FAVORİ GERİDE (-${behind})`,
+            pick: `${favTeam} Canlı Galibiyet / +Handikap`,
+            edgePct: Number(Math.min(18, 6.8 + behind * 0.7).toFixed(1)),
+            fairOdd: 1.78,
+            preLine,
+            liveStats: { totalPts, preLine },
+            reason: `${favTeam} maç öncesi ${favOdd.toFixed(2)} favori açılmıştı; ${period}. çeyrekte ${behind} sayı geride (${hPts}-${aPts}). EuroLeague'de ikinci yarı geri dönüş oranı yüksek favoride canlı değer oluştu.`
+          });
+        }
+      }
+
+      const [cm, cs] = clock.split(":").map(Number);
+      const remInPeriod = (Number.isFinite(cm) ? cm : 5) + ((Number.isFinite(cs) ? cs : 0) / 60);
+      const elapsed = Math.max(10, (period - 1) * 10 + (10 - remInPeriod));
+      const livePace40 = (totalPts / elapsed) * 40;
+      const diff = livePace40 - preLine;
+      if (Math.abs(diff) >= 14 && elapsed >= 14 && elapsed <= 33) {
+        const side = diff < 0 ? "Üst" : "Alt";
+        opps.push({
+          id: `live-el-pace-${eid}`,
+          sport: "basketball",
+          league: "EuroLeague",
+          match: `${home} - ${away}`,
+          home,
+          away,
+          minute: `${period}.Ç ${clock}`,
+          score: `${hPts}-${aPts}`,
+          badge: diff < 0 ? `🏀 EUROLEAGUE TEMPO ÜST` : `🏀 EUROLEAGUE TEMPO ALT`,
+          pick: `Canlı Toplam Sayı ${side}`,
+          edgePct: Number(Math.min(17, Math.abs(diff) * 0.72).toFixed(1)),
+          fairOdd: 1.85,
+          preLine,
+          liveStats: { totalPts, livePace40: Number(livePace40.toFixed(1)), preLine },
+          reason: `EuroLeague ${period}. çeyrek (${clock}) skor ${hPts}-${aPts} (canlı tempo ${livePace40.toFixed(1)} sayı, beklenen barem ${preLine}). Kalan bölümde ortalamaya dönüşte canlı ${side} değerli.`
+        });
+      }
+    }
+  } catch (_) {}
+
+  return { liveMatchesCount: liveEvs.length + elLiveCount, opportunities: opps };
+}
+
+async function scanLiveTennis() {
+  const tours = [
+    ["atp", "ATP Tenis"],
+    ["wta", "WTA Tenis"]
+  ];
+  const opps = [];
+  let liveCount = 0;
+
+  await Promise.all(tours.map(async ([tour, label]) => {
+    const sb = await fetchJson(`https://site.api.espn.com/apis/site/v2/sports/tennis/${tour}/scoreboard`, 4000);
+    for (const ev of (sb?.events || [])) {
+      for (const grp of (ev?.groupings || [{ competitions: ev?.competitions || [] }])) {
+        for (const comp of (grp?.competitions || [])) {
+          if (comp?.status?.type?.state !== "in") continue;
+          liveCount += 1;
+          const comps = comp.competitors || [];
+          if (comps.length < 2) continue;
+          const p1 = comps[0];
+          const p2 = comps[1];
+          const n1 = p1?.athlete?.displayName || p1?.team?.displayName || "Oyuncu 1";
+          const n2 = p2?.athlete?.displayName || p2?.team?.displayName || "Oyuncu 2";
+          const ls1 = (p1?.linescores || []).map(x => Number(x?.value ?? 0));
+          const ls2 = (p2?.linescores || []).map(x => Number(x?.value ?? 0));
+          let sets1 = 0, sets2 = 0, totalGames = 0;
+          for (let i = 0; i < Math.min(ls1.length, ls2.length); i += 1) {
+            totalGames += (ls1[i] || 0) + (ls2[i] || 0);
+            if (i < Math.min(ls1.length, ls2.length) - 1) {
+              if (ls1[i] > ls2[i]) sets1 += 1;
+              else if (ls2[i] > ls1[i]) sets2 += 1;
+            }
+          }
+          const rank1 = Number(p1?.curatedRank?.current || 999);
+          const rank2 = Number(p2?.curatedRank?.current || 999);
+          const scoreStr = ls1.map((v, idx) => `${v}-${ls2[idx] ?? 0}`).join(" / ");
+          const cid = String(comp.id || ev.id || "");
+          const tourney = ev?.name || label;
+
+          // 1) Sıralama favorisi ilk seti kaybetti (0-1 geride) -> Canlı geri dönüş / 2. Set
+          if (sets1 === 0 && sets2 === 1 && rank1 <= 40 && rank2 - rank1 >= 25) {
+            opps.push({
+              id: `live-ten-fav1-${cid}`,
+              sport: "tennis",
+              league: tourney,
+              match: `${n1} - ${n2}`,
+              home: n1,
+              away: n2,
+              minute: `2. Set`,
+              score: scoreStr,
+              badge: `🎾 FAVORİ 1. SETİ KAYBETTİ (#${rank1} vs #${rank2})`,
+              pick: `${n1} 2. Seti Kazanır / Canlı Maç Kazananı`,
+              edgePct: Number(Math.min(18, 7.5 + Math.min(8, (rank2 - rank1) / 10)).toFixed(1)),
+              fairOdd: 1.72,
+              preLine: null,
+              liveStats: { sets1, sets2, totalGames },
+              reason: `Dünya #${rank1} numarası ${n1}, #${rank2} numarası ${n2} karşısında ilk seti kaybetti (${scoreStr}). Klasman farkı yüksek favorilerde 2. set geri dönüş oranı canlı fiyata göre çok değerli.`
+            });
+          } else if (sets2 === 0 && sets1 === 1 && rank2 <= 40 && rank1 - rank2 >= 25) {
+            opps.push({
+              id: `live-ten-fav2-${cid}`,
+              sport: "tennis",
+              league: tourney,
+              match: `${n1} - ${n2}`,
+              home: n1,
+              away: n2,
+              minute: `2. Set`,
+              score: scoreStr,
+              badge: `🎾 FAVORİ 1. SETİ KAYBETTİ (#${rank2} vs #${rank1})`,
+              pick: `${n2} 2. Seti Kazanır / Canlı Maç Kazananı`,
+              edgePct: Number(Math.min(18, 7.5 + Math.min(8, (rank1 - rank2) / 10)).toFixed(1)),
+              fairOdd: 1.72,
+              preLine: null,
+              liveStats: { sets1, sets2, totalGames },
+              reason: `Dünya #${rank2} numarası ${n2}, #${rank1} numarası ${n1} karşısında ilk seti kaybetti (${scoreStr}). Klasman farkı yüksek favorilerde 2. set geri dönüş oranı canlı fiyata göre çok değerli.`
+            });
+          }
+
+          // 2) Karar seti (1-1) & yüksek oyun temposu -> Toplam Oyun Üst
+          if (sets1 === 1 && sets2 === 1 && totalGames >= 20) {
+            opps.push({
+              id: `live-ten-dec-${cid}`,
+              sport: "tennis",
+              league: tourney,
+              match: `${n1} - ${n2}`,
+              home: n1,
+              away: n2,
+              minute: `3. Set (Karar)`,
+              score: scoreStr,
+              badge: `🔥 KARAR SETİ SERVİS DÜELLOSU`,
+              pick: `3. Set 9.5 Oyun Üst / Maç Toplam Oyun Üst`,
+              edgePct: 9.2,
+              fairOdd: 1.80,
+              preLine: null,
+              liveStats: { sets1, sets2, totalGames },
+              reason: `İlk 2 set 1-1 dengede ve şimdiden ${totalGames} oyun oynandı (${scoreStr}). İki taraf da servisini koruduğu için karar setinde 9.5 Oyun Üst yüksek değer taşıyor.`
+            });
+          }
+        }
+      }
+    }
+  }));
+
+  return { liveMatchesCount: liveCount, opportunities: opps };
+}
+
+async function scanLiveVolleyball() {
+  const opps = [];
+  let liveCount = 0;
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 4200);
+    let arr = [];
+    try {
+      const r = await fetch("https://api.gamdom.onebittech.com/api/partidos?IdDeporte=190&IdProveedor=20&Modo=V", {
+        headers: {
+          "User-Agent": UA,
+          "Origin": "https://sb.gamdom.onebittech.com",
+          "Referer": "https://sb.gamdom.onebittech.com/",
+          "Accept": "application/json"
+        },
+        signal: ctrl.signal
+      });
+      if (r.ok) {
+        const j = await r.json();
+        if (Array.isArray(j)) arr = j;
+      }
+    } finally {
+      clearTimeout(t);
+    }
+
+    liveCount = arr.length;
+    for (const fx of arr.slice(0, 30)) {
+      const comps = fx?.Competidores || [];
+      if (comps.length < 2) continue;
+      const home = String(comps[0]?.Nombre || "").trim();
+      const away = String(comps[1]?.Nombre || "").trim();
+      if (!home || !away) continue;
+      const sb = fx?.Scoreboard || {};
+      const hSets = Number(sb.HomeScore ?? 0);
+      const aSets = Number(sb.AwayScore ?? 0);
+      const totalSets = hSets + aSets;
+      const league = String(fx?.InstanciaTorneo || fx?.Categoria || "Voleybol");
+      const fid = String(fx?.IdPartido || `${home}-${away}`);
+
+      // Extract live match winner odds from Modalidades
+      let odd1 = null, odd2 = null;
+      for (const mod of (fx?.Modalidades || [])) {
+        const mn = String(mod?.Modalidad || "").toLowerCase();
+        if (mn.includes("winner") || mn.includes("ganador") || mn === "1x2") {
+          for (const oc of (mod?.Ofertas || [])) {
+            const v = Number(oc?.CotizacionTicket || oc?.CotizacionWeb || 0);
+            if (!Number.isFinite(v) || v <= 1.01) continue;
+            if (oc?.Localia === 1) odd1 = v;
+            else if (oc?.Localia === 2) odd2 = v;
+          }
+        }
+      }
+
+      // 1) 1-1 veya 2-2 dengede kritik set -> Toplam Sayı Üst / 4+ Set
+      if ((hSets === 1 && aSets === 1) || (hSets === 2 && aSets === 2)) {
+        opps.push({
+          id: `live-vb-tie-${fid}`,
+          sport: "volleyball",
+          league,
+          match: `${home} - ${away}`,
+          home,
+          away,
+          minute: `${totalSets + 1}. Set`,
+          score: `${hSets}-${aSets} Set`,
+          badge: hSets === 2 ? `🏐 5. SET KARAR DÜELLOSU` : `🏐 1-1 DENGE — YÜKSEK SAYI FIRSATI`,
+          pick: hSets === 2 ? `5. Set Toplam Sayı Üst` : `Toplam Sayı Üst / 4.5 Set Üst`,
+          edgePct: hSets === 2 ? 10.5 : 8.8,
+          fairOdd: 1.82,
+          preLine: null,
+          liveStats: { hSets, aSets },
+          reason: `Setler ${hSets}-${aSets} başa baş gidiyor; iki takımın da set aldığı dengeli maçlarda kalan setlerde toplam sayı baremi yukarı kırılıyor.`
+        });
+      } else if (totalSets === 1 && odd1 && odd2) {
+        // 2) 0-1 geride olmasına rağmen canlı oran hâlâ favori/dengeli (<= 1.85) -> Güçlü geri dönüş sinyali
+        const trailHomeFav = (hSets === 0 && aSets === 1 && odd1 <= 1.85);
+        const trailAwayFav = (aSets === 0 && hSets === 1 && odd2 <= 1.85);
+        if (trailHomeFav || trailAwayFav) {
+          const favTeam = trailHomeFav ? home : away;
+          const favOdd = trailHomeFav ? odd1 : odd2;
+          opps.push({
+            id: `live-vb-fav-${fid}`,
+            sport: "volleyball",
+            league,
+            match: `${home} - ${away}`,
+            home,
+            away,
+            minute: `2. Set`,
+            score: `${hSets}-${aSets} Set`,
+            badge: `⚡ VOLEYBOL FAVORİ 0-1 GERİDE!`,
+            pick: `${favTeam} Canlı Galibiyet / 2. Set Kazananı`,
+            edgePct: 11.4,
+            fairOdd: favOdd,
+            preLine: null,
+            liveStats: { hSets, aSets },
+            reason: `${favTeam} ilk seti kaybetmesine rağmen piyasa hâlâ ${favOdd.toFixed(2)} ile ağır favori tutuyor. Güç farkı yüksek takımlarda 2. set tepkisi ve geri dönüş çok güçlü.`
+          });
+        }
+      }
+    }
+  } catch (_) {}
+
+  return { liveMatchesCount: liveCount, opportunities: opps };
 }
 
 export default async function handler(req, res) {
@@ -413,15 +700,18 @@ export default async function handler(req, res) {
 
   const sport = String(req.query?.sport || "all").toLowerCase();
   try {
-    const [fb, bk] = await Promise.all([
-      sport === "basketball" ? { liveMatchesCount: 0, opportunities: [] } : scanLiveFootball(),
-      sport === "football" ? { liveMatchesCount: 0, opportunities: [] } : scanLiveBasketball()
+    const empty = { liveMatchesCount: 0, opportunities: [] };
+    const [fb, bk, tn, vb] = await Promise.all([
+      (sport === "all" || sport === "football") ? scanLiveFootball() : empty,
+      (sport === "all" || sport === "basketball") ? scanLiveBasketball() : empty,
+      (sport === "all" || sport === "tennis") ? scanLiveTennis() : empty,
+      (sport === "all" || sport === "volleyball") ? scanLiveVolleyball() : empty
     ]);
-    const opportunities = [...fb.opportunities, ...bk.opportunities]
+    const opportunities = [...fb.opportunities, ...bk.opportunities, ...tn.opportunities, ...vb.opportunities]
       .sort((a, b) => Number(b.edgePct || 0) - Number(a.edgePct || 0));
     return res.status(200).json({
       generatedAt: new Date().toISOString(),
-      liveMatchesCount: fb.liveMatchesCount + bk.liveMatchesCount,
+      liveMatchesCount: fb.liveMatchesCount + bk.liveMatchesCount + tn.liveMatchesCount + vb.liveMatchesCount,
       opportunities
     });
   } catch (err) {

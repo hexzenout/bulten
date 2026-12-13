@@ -431,25 +431,26 @@ class XBetAdapter(BaseOddsAdapter):
                     if t in (188, 189, 190):
                         out_lbl = {188: "1. Yarı", 189: "Eşit", 190: "2. Yarı"}[t]
                         self._emit_record(rows, base_meta, "football.halves.en_cok_gol_hangi_yarida", "En Çok Gol Hangi Yarıda", None, out_lbl, ev.get("cf"))
-            elif gid == 2460:  # Goal in interval 1-15 min
+            elif gid == 2460:  # Goal in minute intervals (1-10, 1-15, 16-30, 31-45, 46-60, 61-75, 76-90)
+                interval_map = {
+                    ("1", "15"): ("football.goal_time.ilk_gol_dakika_araligi_1_15_olur_olmaz", "İlk Gol Dakika Aralığı 1-15 Olur / Olmaz", 15),
+                    ("16", "30"): ("football.goal_time.dakika_araligi_16_30_gol_olur_olmaz", "16-30 Dakika Aralığı Gol Olur / Olmaz", 30),
+                    ("31", "45"): ("football.goal_time.dakika_araligi_31_45_gol_olur_olmaz", "31-45 Dakika Aralığı Gol Olur / Olmaz", 45),
+                    ("46", "60"): ("football.goal_time.dakika_araligi_46_60_gol_olur_olmaz", "46-60 Dakika Aralığı Gol Olur / Olmaz", 60),
+                    ("61", "75"): ("football.goal_time.dakika_araligi_61_75_gol_olur_olmaz", "61-75 Dakika Aralığı Gol Olur / Olmaz", 75),
+                    ("76", "90"): ("football.goal_time.dakika_araligi_76_90_gol_olur_olmaz", "76-90 Dakika Aralığı Gol Olur / Olmaz", 90),
+                    ("1", "10"): ("football.goal_time.ilk_10_dakika_gol_olur_olmaz", "İlk 10 Dakika Gol Olur / Olmaz", 10),
+                    ("1", "30"): ("football.goal_time.ilk_30_dakika_gol_olur_olmaz", "İlk 30 Dakika Gol Olur / Olmaz", 30),
+                }
                 for ev in evs:
-                    ps = (ev.get("eventParams") or {}).get("params") or []
-                    if ps == ["1", "15"]:
-                        if ev.get("type") == 2860:
-                            self._emit_record(
-                                rows, base_meta,
-                                "football.goal_time.ilk_gol_dakika_araligi_1_15_olur_olmaz",
-                                "İlk Gol Dakika Aralığı 1-15 Olur / Olmaz",
-                                15, "Olur", ev.get("cf"),
-                                info="1xBet derin alt market: İlk 15 dakikada gol."
-                            )
-                        elif ev.get("type") == 2861:
-                            self._emit_record(
-                                rows, base_meta,
-                                "football.goal_time.ilk_gol_dakika_araligi_1_15_olur_olmaz",
-                                "İlk Gol Dakika Aralığı 1-15 Olur / Olmaz",
-                                15, "Olmaz", ev.get("cf"),
-                            )
+                    ps = tuple((ev.get("eventParams") or {}).get("params") or [])
+                    if ps in interval_map and ev.get("type") in (2860, 2861):
+                        mid, lbl, line_m = interval_map[ps]
+                        out_lbl = "Olur" if ev.get("type") == 2860 else "Olmaz"
+                        self._emit_record(
+                            rows, base_meta, mid, lbl, line_m, out_lbl, ev.get("cf"),
+                            info=f"1xBet derin dakika aralığı marketi ({ps[0]}-{ps[1]} dk)."
+                        )
 
         # 2. Deep Sub-Markets (Corners, Cards, First 5 Minutes, 1st Half, Fouls)
         for sg in ev_data.get("subGamesForMainGame") or []:
@@ -815,10 +816,15 @@ class XBetAdapter(BaseOddsAdapter):
                             self._emit_record(rows, base_meta, "basket.team_handicap.takim_1_handikap", "Takım 1 Handikap", p, f"1 ({p})", ev.get("cf"))
                         elif ev.get("type") == 8:
                             self._emit_record(rows, base_meta, "basket.team_handicap.takim_2_handikap", "Takım 2 Handikap", p, f"2 ({p})", ev.get("cf"))
-            elif gid == 60:  # Race to 5 / 10 / 20 Points
+            elif gid == 14:  # Total Points Odd/Even
+                for ev in evs:
+                    t = ev.get("type")
+                    if t in (182, 183):
+                        self._emit_record(rows, base_meta, "basket.main.toplam_sayi_tek_cift", "Toplam Sayı Tek / Çift", None, "Çift" if t == 182 else "Tek", ev.get("cf"))
+            elif gid == 60:  # Race to 5 / 10 / 15 / 20 / 25 / 30 Points
                 for ev in evs:
                     p = ev.get("parameter")
-                    if p in (5.0, 10.0, 20.0) and ev.get("type") in (2172, 2173):
+                    if p in (5.0, 10.0, 15.0, 20.0, 25.0, 30.0) and ev.get("type") in (2172, 2173):
                         pts = int(p)
                         out_lbl = "Ev Sahibi" if ev.get("type") == 2172 else "Deplasman"
                         self._emit_record(
@@ -829,7 +835,17 @@ class XBetAdapter(BaseOddsAdapter):
                             info=f"1xBet İlk {pts} Sayı yarışı."
                         )
 
-        # 2. Basketball Quarters & Halves Sub-Games
+        # 2. Basketball Quarters (1Q-4Q) & Halves (1H-2H) Sub-Games
+        q_meta_map = {
+            1: ("ilk_ceyrek", "İlk Çeyrek"),
+            2: ("ikinci_ceyrek", "2. Çeyrek"),
+            3: ("ucuncu_ceyrek", "3. Çeyrek"),
+            4: ("dorduncu_ceyrek", "4. Çeyrek"),
+        }
+        h_meta_map = {
+            11: ("ilk_yari", "İlk Yarı"),
+            12: ("ikinci_yari", "İkinci Yarı"),
+        }
         for sg in ev_data.get("subGamesForMainGame") or []:
             sg_id = int(sg.get("id") or 0)
             meta = sg_meta.get(sg_id, {})
@@ -837,39 +853,72 @@ class XBetAdapter(BaseOddsAdapter):
             game_type_id = meta.get("gameTypeId")
             if game_type_id:
                 continue
-            if period == 1:  # 1st Quarter
+            if period in q_meta_map:
+                q_slug, q_lbl = q_meta_map[period]
                 for eg in sg.get("eventGroups") or []:
                     gid = eg.get("groupId")
                     evs = self._flatten_group_events(eg)
                     if gid == 1:
                         for ev in evs:
-                            if ev.get("type") in (1, 3):
-                                out_lbl = "1" if ev.get("type") == 1 else "2"
-                                self._emit_record(rows, base_meta, "basket.quarters.ilk_ceyrek_sonucu", "İlk Çeyrek Sonucu", None, out_lbl, ev.get("cf"), info="1xBet 1. Çeyrek marketi.")
+                            t = ev.get("type")
+                            if t in (1, 3):
+                                out_lbl = "1" if t == 1 else "2"
+                                self._emit_record(rows, base_meta, f"basket.quarters.{q_slug}_sonucu", f"{q_lbl} Sonucu", None, out_lbl, ev.get("cf"), info=f"1xBet {q_lbl} marketi.")
+                            elif t == 2 and period == 1:
+                                self._emit_record(rows, base_meta, "basket.specials.ilk_ceyrek_beraberlik", "İlk Çeyrek Beraberlik", None, "X", ev.get("cf"))
                     elif gid == 17:
                         for ev in evs:
                             if ev.get("isCenter") and ev.get("type") in (9, 10):
                                 out_lbl = "Üst" if ev.get("type") == 9 else "Alt"
-                                self._emit_record(rows, base_meta, "basket.quarters.ilk_ceyrek_toplam_sayi", "İlk Çeyrek Toplam Sayı", ev.get("parameter"), out_lbl, ev.get("cf"))
+                                self._emit_record(rows, base_meta, f"basket.quarters.{q_slug}_toplam_sayi", f"{q_lbl} Toplam Sayı", ev.get("parameter"), out_lbl, ev.get("cf"))
                     elif gid == 2:
                         for ev in evs:
                             if ev.get("isCenter") and ev.get("parameter") is not None and ev.get("type") in (7, 8):
                                 out_lbl = f"1 ({ev['parameter']})" if ev.get("type") == 7 else f"2 ({ev['parameter']})"
-                                self._emit_record(rows, base_meta, "basket.quarters.ilk_ceyrek_handikap", "İlk Çeyrek Handikap", ev.get("parameter"), out_lbl, ev.get("cf"))
-            elif period == 11:  # 1st Half
+                                self._emit_record(rows, base_meta, f"basket.quarters.{q_slug}_handikap", f"{q_lbl} Handikap", ev.get("parameter"), out_lbl, ev.get("cf"))
+                    elif gid == 15:
+                        for ev in evs:
+                            if ev.get("isCenter") and ev.get("type") in (11, 12):
+                                out_lbl = "Üst" if ev.get("type") == 11 else "Alt"
+                                self._emit_record(rows, base_meta, f"basket.team_points.takim_1_{q_slug}_sayi_alt_ust", f"Takım 1 {q_lbl} Sayı Alt / Üst", ev.get("parameter"), out_lbl, ev.get("cf"))
+                    elif gid == 62:
+                        for ev in evs:
+                            if ev.get("isCenter") and ev.get("type") in (13, 14):
+                                out_lbl = "Üst" if ev.get("type") == 13 else "Alt"
+                                self._emit_record(rows, base_meta, f"basket.team_points.takim_2_{q_slug}_sayi_alt_ust", f"Takım 2 {q_lbl} Sayı Alt / Üst", ev.get("parameter"), out_lbl, ev.get("cf"))
+            elif period in h_meta_map:
+                h_slug, h_lbl = h_meta_map[period]
                 for eg in sg.get("eventGroups") or []:
                     gid = eg.get("groupId")
                     evs = self._flatten_group_events(eg)
                     if gid == 1:
                         for ev in evs:
-                            if ev.get("type") in (1, 3):
-                                out_lbl = "1" if ev.get("type") == 1 else "2"
-                                self._emit_record(rows, base_meta, "basket.main.ilk_yari_sonucu", "İlk Yarı Sonucu", None, out_lbl, ev.get("cf"))
+                            t = ev.get("type")
+                            if t in (1, 3):
+                                out_lbl = "1" if t == 1 else "2"
+                                self._emit_record(rows, base_meta, f"basket.main.{h_slug}_sonucu", f"{h_lbl} Sonucu", None, out_lbl, ev.get("cf"))
+                            elif t == 2 and period == 11:
+                                self._emit_record(rows, base_meta, "basket.specials.ilk_yari_beraberlik", "İlk Yarı Beraberlik", None, "X", ev.get("cf"))
                     elif gid == 17:
                         for ev in evs:
                             if ev.get("isCenter") and ev.get("type") in (9, 10):
                                 out_lbl = "Üst" if ev.get("type") == 9 else "Alt"
-                                self._emit_record(rows, base_meta, "basket.main.ilk_yari_toplam_sayi", "İlk Yarı Toplam Sayı", ev.get("parameter"), out_lbl, ev.get("cf"))
+                                self._emit_record(rows, base_meta, f"basket.main.{h_slug}_toplam_sayi", f"{h_lbl} Toplam Sayı", ev.get("parameter"), out_lbl, ev.get("cf"))
+                    elif gid == 2:
+                        for ev in evs:
+                            if ev.get("isCenter") and ev.get("parameter") is not None and ev.get("type") in (7, 8):
+                                out_lbl = f"1 ({ev['parameter']})" if ev.get("type") == 7 else f"2 ({ev['parameter']})"
+                                self._emit_record(rows, base_meta, f"basket.main.{h_slug}_handikap", f"{h_lbl} Handikap", ev.get("parameter"), out_lbl, ev.get("cf"))
+                    elif gid == 15:
+                        for ev in evs:
+                            if ev.get("isCenter") and ev.get("type") in (11, 12):
+                                out_lbl = "Üst" if ev.get("type") == 11 else "Alt"
+                                self._emit_record(rows, base_meta, f"basket.team_points.takim_1_{h_slug}_sayi_alt_ust", f"Takım 1 {h_lbl} Sayı Alt / Üst", ev.get("parameter"), out_lbl, ev.get("cf"))
+                    elif gid == 62:
+                        for ev in evs:
+                            if ev.get("isCenter") and ev.get("type") in (13, 14):
+                                out_lbl = "Üst" if ev.get("type") == 13 else "Alt"
+                                self._emit_record(rows, base_meta, f"basket.team_points.takim_2_{h_slug}_sayi_alt_ust", f"Takım 2 {h_lbl} Sayı Alt / Üst", ev.get("parameter"), out_lbl, ev.get("cf"))
         return rows
 
     def _fetch_single_game_deep(

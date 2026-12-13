@@ -59,7 +59,7 @@ const DYNAMIC_SOURCES = {
     tg: ["https://t.me/s/Tempobet_Turk"],
     regex: /(?:https?:\/\/)?(?:www\.)?(\d{3,5}tempobet\.com)/gi,
     probeStart: 3019,
-    probeEnd: 3042,
+    probeEnd: 3055,
     fallback: "https://www.3019tempobet.com"
   }
 };
@@ -73,7 +73,7 @@ async function probeTempobetLive(startNum, endNum) {
     const t = setTimeout(() => ctrl.abort(), 2200);
     try {
       const r = await fetch(url, { method: "HEAD", headers: { "User-Agent": UA }, redirect: "manual", signal: ctrl.signal });
-      if (r.status >= 200 && r.status < 400) return { n, url };
+      if ((r.status >= 200 && r.status < 400) || r.status === 403) return { n, url };
     } catch (_) {
     } finally {
       clearTimeout(t);
@@ -108,6 +108,12 @@ async function resolveLiveMirror(cfg) {
   if (cfg.shortlink) {
     const res = await fetchText(cfg.shortlink, 3500);
     if (res.finalUrl && !/shrtio|dub\.run|dub\.is|bit\.ly|t\.me/i.test(res.finalUrl)) {
+      if (/\/hub\/registration/i.test(res.finalUrl)) {
+        try {
+          const u = new URL(res.finalUrl);
+          return `${u.origin}/tr/sports`;
+        } catch (_) {}
+      }
       return res.finalUrl;
     }
   }
