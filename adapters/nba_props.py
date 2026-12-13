@@ -749,21 +749,34 @@ def _collect_soccer_props() -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]
 
         completed_ids: List[str] = []
         seen_cids: set = set()
-        for tid in list(team_ids)[:12]:
-            tsch = http_get_json(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/teams/{tid}/schedule", timeout=6.5) or {}
+        def _fetch_team_completed(tid_val: str) -> List[str]:
+            tsch = http_get_json(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/teams/{tid_val}/schedule", timeout=6.5) or {}
+            t_cids: List[str] = []
             for pe in reversed(tsch.get("events") or []):
                 pcomp = (pe.get("competitions") or [{}])[0]
                 if ((pcomp.get("status") or {}).get("type") or {}).get("state") == "post":
                     peid = str(pe.get("id") or "")
-                    if peid and peid not in seen_cids:
+                    if peid:
+                        t_cids.append(peid)
+                if len(t_cids) >= 10:
+                    break
+            return t_cids
+
+        with ThreadPoolExecutor(max_workers=8) as tpool:
+            for t_list in tpool.map(_fetch_team_completed, list(team_ids)[:16]):
+                for peid in t_list:
+                    if peid not in seen_cids:
                         seen_cids.add(peid)
                         completed_ids.append(peid)
-                if len(seen_cids) >= 20:
-                    break
 
         player_hist: Dict[str, Dict[str, Any]] = {}
-        for peid in completed_ids[:18]:
-            summ = http_get_json(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/summary?event={peid}", timeout=6.5) or {}
+        def _fetch_summary(peid_val: str) -> Dict[str, Any]:
+            return http_get_json(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/summary?event={peid_val}", timeout=6.5) or {}
+
+        with ThreadPoolExecutor(max_workers=8) as spool:
+            summaries = list(spool.map(_fetch_summary, completed_ids[:65]))
+
+        for summ in summaries:
             for ros in (summ.get("rosters") or []):
                 t_obj = ros.get("team") or {}
                 tid_str = str(t_obj.get("id") or "")
@@ -886,16 +899,23 @@ def _collect_soccer_props() -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]
                     if not glist:
                         continue
                     for mkey, mlabel, mshort, scol, step, dline, min_avg in [
-                        ("shots_on_target", "İsabetli Şut (0.5 Üst)", "İsabetli Şut", "SOT", 1.0, 0.5, 0.30),
-                        ("total_shots", "Toplam Şut (1.5 Üst)", "Şut", "SH", 1.0, 1.5, 0.90),
-                        ("anytime_goal", "Gol Atar (0.5 Üst)", "Gol", "G", 1.0, 0.5, 0.20),
+                        ("shots_on_target", "İsabetli Şut (0.5 Üst / 1+)", "İsabetli Şut", "SOT", 1.0, 0.5, 0.35),
+                        ("shots_on_target", "İsabetli Şut (1.5 Üst / 2+)", "İsabetli Şut", "SOT", 1.0, 1.5, 0.90),
+                        ("total_shots", "Toplam Şut (0.5 Üst / 1+)", "Şut", "SH", 1.0, 0.5, 0.70),
+                        ("total_shots", "Toplam Şut (1.5 Üst / 2+)", "Şut", "SH", 1.0, 1.5, 1.20),
+                        ("total_shots", "Toplam Şut (2.5 Üst / 3+)", "Şut", "SH", 1.0, 2.5, 2.00),
+                        ("anytime_goal", "Gol Atar (0.5 Üst)", "Gol", "G", 1.0, 0.5, 0.25),
                         ("player_card", "Kart Görür (0.5 Üst)", "Kart", "YC", 0.0, 0.5, 0.30),
                     ]:
                         vals = [g[mkey] for g in glist]
-                        if (sum(vals) / len(vals)) < min_avg:
+                        if len(vals) < 5 or (sum(vals) / len(vals)) < min_avg:
                             continue
+                        hit_rate = max(0.12, min(0.88, sum(1 for v in vals if v > dline) / len(vals)))
+                        est_over = round(max(1.15, min(6.50, 0.93 / hit_rate)), 2)
+                        est_under = round(max(1.15, min(6.50, 0.93 / max(0.12, 1.0 - hit_rate))), 2)
+                        line_tag = str(dline).replace(".", "_")
                         lg_props.append(_score_prop_record(
-                            prop_id=f"fb-mod-{slug}-{raw_eid}-{pid}-{mkey}",
+                            prop_id=f"fb-mod-{slug}-{raw_eid}-{pid}-{mkey}-{line_tag}",
                             sport="football",
                             league=lg_name,
                             league_short=lg_short,
@@ -919,12 +939,12 @@ def _collect_soccer_props() -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]
                             step=step,
                             line=dline,
                             open_line=dline,
-                            over_odd=1.80,
-                            under_odd=1.95,
+                            over_odd=est_over,
+                            under_odd=est_under,
                             vals_last10=vals,
                             stars_out=[],
                             player_out_status="",
-                            bookmaker="Form Modeli / 1xBet",
+                            bookmaker="Form Modeli",
                         ))
 
         return ev_records, lg_props

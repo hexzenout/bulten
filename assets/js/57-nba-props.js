@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1334";
+  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1336";
   const LIVE_API_URL = "/api/nba-props";
 
   const BOOK_TABS = [
@@ -313,7 +313,59 @@
     return loadPromise;
   }
 
-  function renderBookBadges(p, fallbackOdd = null) {
+  function hasRealBookOdd(item) {
+    const books = Array.isArray(item?.books) ? item.books : [];
+    if (books.some(b => b.status === "live_prop" && Number(b.targetOdd || b.overOdd || 0) > 1)) return true;
+    const id = String(item?.id || "");
+    if (id.startsWith("fb-mod-")) return false;
+    const bm = String(item?.bookmaker || "").toLowerCase();
+    if (bm.includes("model")) return false;
+    return Number(item?.overOdd || item?.bestBookOdd || 0) > 1;
+  }
+
+  function renderFormLast5AndCollapsible10(item, isUnder, compact = false) {
+    const s10 = Array.isArray(item.last10) && item.last10.length ? item.last10 : (Array.isArray(item.last5) ? item.last5 : []);
+    const s5 = Array.isArray(item.last5) && item.last5.length ? item.last5 : s10.slice(0, 5);
+    if (!s5.length) return "";
+    const h5 = isUnder ? (item.hit5Under ?? 0) : (item.hit5Over ?? 0);
+    const p5 = isUnder ? (item.pct5Under ?? 0) : (item.pct5Over ?? 0);
+    const h10 = isUnder ? (item.hit10Under ?? 0) : (item.hit10Over ?? 0);
+    const p10 = isUnder ? (item.pct10Under ?? 0) : (item.pct10Over ?? 0);
+    const n5 = s5.length;
+    const n10 = s10.length || item.gamesCount || n5;
+    const boxStyle = compact ? "min-width:22px;height:20px;font-size:10.5px;" : "";
+    const boxes5 = s5.map(val => {
+      const ok = isUnder ? (val < item.line) : (val > item.line);
+      return `<span class="np-v1312-l5 ${ok ? "hit" : "miss"}"${boxStyle ? ` style="${boxStyle}"` : ""}>${val}</span>`;
+    }).join("");
+    const boxes10 = s10.map(val => {
+      const ok = isUnder ? (val < item.line) : (val > item.line);
+      return `<span class="np-v1312-l5 ${ok ? "hit" : "miss"}" style="min-width:21px;height:19px;font-size:10px;">${val}</span>`;
+    }).join("");
+
+    return `
+      <div class="np-v1312-last5-wrap" style="flex-direction:column;align-items:stretch;gap:5px;${compact ? "padding:5px 7px;border-radius:7px;background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.14);" : ""}">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+          <div class="np-v1312-last5-boxes" style="gap:4px;">
+            <span class="np-v1312-l5-lbl" style="font-size:10.5px;">Son ${n5}:</span>
+            ${boxes5}
+          </div>
+          <span style="font-size:10.5px;color:#94a3b8;font-weight:700;">${h5}/${n5} (%${p5})${item.avg5 != null ? ` · Ort ${item.avg5}` : ""}${!compact && item.avgMin5 ? ` · ${item.avgMin5} dk` : ""}</span>
+        </div>
+        ${s10.length > n5 ? `
+          <details style="margin-top:1px;">
+            <summary style="list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:5px;font-size:10.5px;font-weight:700;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.28);color:#7dd3fc;user-select:none;">
+              Son ${n10} Maç (${h10}/${n10} · %${p10}) <i class="fa-solid fa-chevron-down" style="font-size:8.5px;"></i>
+            </summary>
+            <div style="margin-top:5px;padding-top:5px;border-top:1px solid rgba(148,163,184,.12);display:flex;flex-direction:column;gap:4px;">
+              <div class="np-v1312-last5-boxes" style="gap:3px;flex-wrap:wrap;">${boxes10}</div>
+              <span style="font-size:10.5px;color:#94a3b8;">Son ${n10} Maç: <b>${h10}/${n10} (%${p10})</b>${item.avg10 != null ? ` · Ort <b>${item.avg10}</b>` : ""}</span>
+            </div>
+          </details>` : ""}
+      </div>`;
+  }
+
+  function renderBookBadges(p) {
     const rawBooks = Array.isArray(p.books) ? p.books : [];
     const books = rawBooks.filter(b => cleanBookLabel(b.book));
     if (!books.length) return "";
@@ -327,14 +379,16 @@
         </summary>
         <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px;padding:7px 9px;border-radius:8px;background:rgba(12,18,28,.94);border:1px solid rgba(255,255,255,.12);">
           ${books.map((b, idx) => {
-            const isBest = idx === 0;
-            const oddNum = Number(b.targetOdd || b.overOdd || fallbackOdd || 0);
+            const isLiveProp = b.status === "live_prop";
+            const isBest = idx === 0 && isLiveProp;
+            const oddNum = isLiveProp ? Number(b.targetOdd || b.overOdd || 0) : 0;
             const oddTxt = Number.isFinite(oddNum) && oddNum > 1 ? ` · ${oddNum.toFixed(2)}` : "";
-            const bg = isBest ? "rgba(16,185,129,.22)" : "rgba(16,185,129,.11)";
-            const brd = isBest ? "rgba(16,185,129,.55)" : "rgba(16,185,129,.3)";
+            const bg = isLiveProp ? (isBest ? "rgba(16,185,129,.22)" : "rgba(16,185,129,.12)") : "rgba(56,189,248,.10)";
+            const brd = isLiveProp ? (isBest ? "rgba(16,185,129,.55)" : "rgba(16,185,129,.32)") : "rgba(56,189,248,.28)";
+            const clr = isLiveProp ? "#6ee7b7" : "#7dd3fc";
             const href = liveBookUrl(b.book, b.url);
             return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
-              style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:${bg};border:1px solid ${brd};color:#6ee7b7;text-decoration:none;white-space:nowrap;">
+              style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:${bg};border:1px solid ${brd};color:${clr};text-decoration:none;white-space:nowrap;">
               ${esc(b.book)}${oddTxt}${isBest ? " ⭐" : ""} ↗
             </a>`;
           }).join("")}
@@ -352,16 +406,8 @@
     const pickOver = `${p.player}${p.team ? ` (${p.team})` : ""} · ${p.marketShort} ${p.line} Üst`;
     const pickUnder = `${p.player}${p.team ? ` (${p.team})` : ""} · ${p.marketShort} ${p.line} Alt`;
     const displayBook = cleanBookLabel(p.bestBook);
-    const primaryUrl = liveBookUrl(displayBook || (isFb ? "stake" : "stake"), p.bestBookUrl);
-    const series10 = Array.isArray(p.last10) && p.last10.length ? p.last10 : (Array.isArray(p.last5) ? p.last5 : []);
-    const series5 = Array.isArray(p.last5) && p.last5.length ? p.last5 : series10.slice(0, 5);
-    const activeSeries = ui.formWindow === 10 ? series10 : series5;
-    const hit5 = isUnderRec ? (p.hit5Under ?? 0) : (p.hit5Over ?? 0);
-    const pct5 = isUnderRec ? (p.pct5Under ?? 0) : (p.pct5Over ?? 0);
-    const hit10 = isUnderRec ? (p.hit10Under ?? 0) : (p.hit10Over ?? 0);
-    const pct10 = isUnderRec ? (p.pct10Under ?? 0) : (p.pct10Over ?? 0);
-    const n5 = series5.length;
-    const n10 = series10.length || p.gamesCount || n5;
+    const primaryUrl = liveBookUrl(displayBook || "stake", p.bestBookUrl);
+    const isRealOdd = hasRealBookOdd(p);
 
     return `
       <article class="np-v1312-card ${p.playerOut ? "out" : (p.recSide ? "hot" : "")}">
@@ -379,44 +425,34 @@
             ? `<span class="np-v1312-badge out">⛔ ${esc(p.playerOut)}</span>`
             : (p.recSide
               ? `<span class="np-v1312-badge ${isOverRec ? "over" : "under"}">🔥 ${esc(p.recSide.toUpperCase())} · %${p.recPct}</span>`
-              : `<span class="np-v1312-badge neutral">Son ${p.gamesCount || 10}: %${Math.max(p.pct10Over || 0, p.pct10Under || 0)}</span>`)}
+              : `<span class="np-v1312-badge neutral">Son ${p.gamesCount || 5}: %${Math.max(p.pct10Over || 0, p.pct10Under || 0)}</span>`)}
         </div>
 
         ${renderBookBadges(p)}
 
         <div class="np-v1312-market-bar">
           <div class="np-v1312-line-box">
-            <span>${esc(p.marketLabel)}${displayBook ? ` <small style="color:#64748b;">(${esc(displayBook)})</small>` : ""}</span>
+            <span>${esc(p.marketLabel)}${isRealOdd && displayBook ? ` <small style="color:#64748b;">(${esc(displayBook)})</small>` : ""}</span>
             <div><b>${p.line}</b>${moveHtml}</div>
           </div>
           <div class="np-v1312-odds-btns">
-            <button type="button" class="np-v1312-odd-btn ${isOverRec ? "rec" : ""}" data-open-sport-modal="1" data-sp-engine="${isFb ? "football" : "basketball"}" data-sp-title="${esc(p.match)}" data-sp-pick="${esc(pickOver)}" data-sp-odd="${esc(String(p.overOdd))}" data-sp-stake="10">
-              <span>ÜST</span><b>${Number(p.overOdd).toFixed(2)}</b>
-            </button>
-            ${p.underOdd ? `
-              <button type="button" class="np-v1312-odd-btn ${isUnderRec ? "rec" : ""}" data-open-sport-modal="1" data-sp-engine="${isFb ? "football" : "basketball"}" data-sp-title="${esc(p.match)}" data-sp-pick="${esc(pickUnder)}" data-sp-odd="${esc(String(p.underOdd))}" data-sp-stake="10">
-                <span>ALT</span><b>${Number(p.underOdd).toFixed(2)}</b>
-              </button>` : ""}
+            ${isRealOdd ? `
+              <button type="button" class="np-v1312-odd-btn ${isOverRec ? "rec" : ""}" data-open-sport-modal="1" data-sp-engine="${isFb ? "football" : "basketball"}" data-sp-title="${esc(p.match)}" data-sp-pick="${esc(pickOver)}" data-sp-odd="${esc(String(p.overOdd))}" data-sp-stake="10">
+                <span>ÜST</span><b>${Number(p.overOdd).toFixed(2)}</b>
+              </button>
+              ${p.underOdd ? `
+                <button type="button" class="np-v1312-odd-btn ${isUnderRec ? "rec" : ""}" data-open-sport-modal="1" data-sp-engine="${isFb ? "football" : "basketball"}" data-sp-title="${esc(p.match)}" data-sp-pick="${esc(pickUnder)}" data-sp-odd="${esc(String(p.underOdd))}" data-sp-stake="10">
+                  <span>ALT</span><b>${Number(p.underOdd).toFixed(2)}</b>
+                </button>` : ""}
+            ` : `
+              <a class="np-v1312-odd-btn ${isOverRec ? "rec" : ""}" href="${esc(primaryUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+                <span>ÜST %${p.pct5Over ?? p.pct10Over ?? 0}</span><b>Oran Gör ↗</b>
+              </a>
+            `}
           </div>
         </div>
 
-        ${activeSeries.length ? `
-          <div class="np-v1312-last5-wrap" style="flex-direction:column;align-items:stretch;gap:6px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-              <div class="np-v1312-last5-boxes">
-                <span class="np-v1312-l5-lbl">Son ${activeSeries.length} Maç:</span>
-                ${activeSeries.map(val => {
-                  const ok = isUnderRec ? (val < p.line) : (val > p.line);
-                  return `<span class="np-v1312-l5 ${ok ? "hit" : "miss"}">${val}</span>`;
-                }).join("")}
-              </div>
-              <span class="np-v1312-avg">Ort (${ui.formWindow === 10 ? "10" : "5"}): <b>${ui.formWindow === 10 ? (p.avg10 ?? p.avg5 ?? "-") : (p.avg5 ?? p.avg10 ?? "-")}</b>${p.avgMin5 ? ` · ${p.avgMin5} dk` : ""}</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px;color:#94a3b8;">
-              <span><b>Son 5:</b> ${hit5}/${n5} (%${pct5})${p.avg5 != null ? ` · Ort ${p.avg5}` : ""}</span>
-              <span><b>Son 10:</b> ${hit10}/${n10} (%${pct10})${p.avg10 != null ? ` · Ort ${p.avg10}` : ""}</span>
-            </div>
-          </div>` : ""}
+        ${renderFormLast5AndCollapsible10(p, isUnderRec, false)}
 
         ${(p.ladder || []).length ? `
           <div class="np-v1312-ladder">
@@ -578,30 +614,19 @@
               <span style="font-size:12px;font-weight:900;letter-spacing:.4px;color:#fca5a5;">
                 🚨 ÖNE ÇIKAN OYUNCU FIRSATLARI
               </span>
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="np-v1312-pill ${ui.formWindow === 5 ? "active" : ""}" data-np-formwin="5" style="padding:3px 9px;font-size:11px;">Son 5 Maç</button>
-                <button type="button" class="np-v1312-pill ${ui.formWindow === 10 ? "active" : ""}" data-np-formwin="10" style="padding:3px 9px;font-size:11px;">Son 10 Maç</button>
-              </div>
+              <span style="font-size:11px;color:#fcd34d;font-weight:700;">Son 5 sabit · Son 10 kart içinden açılır</span>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;">
               ${visibleAlerts.map(a => {
                 const pickTxt = `${a.player}${a.team ? ` (${a.team})` : ""} · ${a.marketShort} ${a.line} ${a.recSide}`;
                 const alertBook = cleanBookLabel(a.bestBook) || "Büro";
                 const isUnder = a.recSide === "Alt";
-                const s10 = Array.isArray(a.last10) && a.last10.length ? a.last10 : (Array.isArray(a.last5) ? a.last5 : []);
-                const s5 = Array.isArray(a.last5) && a.last5.length ? a.last5 : s10.slice(0, 5);
-                const actSeries = ui.formWindow === 10 ? s10 : s5;
-                const h5 = isUnder ? (a.hit5Under ?? 0) : (a.hit5Over ?? 0);
-                const p5 = isUnder ? (a.pct5Under ?? 0) : (a.pct5Over ?? 0);
-                const h10 = isUnder ? (a.hit10Under ?? 0) : (a.hit10Over ?? 0);
-                const p10 = isUnder ? (a.pct10Under ?? 0) : (a.pct10Over ?? 0);
-                const n5 = s5.length;
-                const n10 = s10.length || a.gamesCount || n5;
+                const isRealOdd = hasRealBookOdd(a);
                 return `
                   <div style="background:rgba(15,23,42,.82);border:1px solid rgba(251,191,36,.32);border-radius:11px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
                       <span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;background:rgba(239,68,68,.2);color:#fca5a5;">🚨 FIRSAT · ${esc(leagueDisplayLabel(a.leagueShort))}</span>
-                      <span style="font-size:11px;font-weight:800;color:#4ade80;">%${a.recPct} Seri · +${Number(a.edgePct || 0).toFixed(1)}% Değer</span>
+                      <span style="font-size:11px;font-weight:800;color:#4ade80;">%${a.recPct} Seri</span>
                     </div>
                     <div style="font-size:13px;font-weight:800;color:#f8fafc;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                       <span>${esc(a.player)}</span>
@@ -609,28 +634,17 @@
                       <span style="color:#fbbf24;">— ${esc(a.marketShort)} ${a.line} ${esc(a.recSide)}</span>
                     </div>
                     <div style="font-size:11px;color:#94a3b8;">${esc(a.match)}</div>
-                    ${actSeries.length ? `
-                      <div style="padding:5px 7px;border-radius:7px;background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.14);display:flex;flex-direction:column;gap:4px;">
-                        <div class="np-v1312-last5-boxes" style="gap:4px;">
-                          <span class="np-v1312-l5-lbl" style="font-size:10.5px;">Son ${actSeries.length}:</span>
-                          ${actSeries.map(val => {
-                            const ok = isUnder ? (val < a.line) : (val > a.line);
-                            return `<span class="np-v1312-l5 ${ok ? "hit" : "miss"}" style="min-width:22px;height:20px;font-size:10.5px;">${val}</span>`;
-                          }).join("")}
-                        </div>
-                        <div style="font-size:10.5px;color:#94a3b8;display:flex;gap:8px;flex-wrap:wrap;">
-                          <span><b>Son 5:</b> ${h5}/${n5} (%${p5})${a.avg5 != null ? ` · Ort ${a.avg5}` : ""}</span>
-                          <span><b>Son 10:</b> ${h10}/${n10} (%${p10})${a.avg10 != null ? ` · Ort ${a.avg10}` : ""}</span>
-                        </div>
-                      </div>` : ""}
-                    ${renderBookBadges(a, a.bestBookOdd)}
+                    ${renderFormLast5AndCollapsible10(a, isUnder, true)}
+                    ${renderBookBadges(a)}
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;">
-                      <button type="button" class="np-v1312-odd-btn rec" style="padding:4px 10px;font-size:11px;"
-                        data-open-sport-modal="1" data-sp-engine="${a.sport === "football" ? "football" : "basketball"}"
-                        data-sp-title="${esc(a.match)}" data-sp-pick="${esc(pickTxt)}"
-                        data-sp-odd="${esc(String(a.bestBookOdd))}" data-sp-stake="10">
-                        <span>${esc(alertBook)}</span><b>${Number(a.bestBookOdd).toFixed(2)}</b>
-                      </button>
+                      ${isRealOdd ? `
+                        <button type="button" class="np-v1312-odd-btn rec" style="padding:4px 10px;font-size:11px;"
+                          data-open-sport-modal="1" data-sp-engine="${a.sport === "football" ? "football" : "basketball"}"
+                          data-sp-title="${esc(a.match)}" data-sp-pick="${esc(pickTxt)}"
+                          data-sp-odd="${esc(String(a.bestBookOdd))}" data-sp-stake="10">
+                          <span>${esc(alertBook)}</span><b>${Number(a.bestBookOdd).toFixed(2)}</b>
+                        </button>
+                      ` : `<span style="font-size:11px;color:#94a3b8;">Canlı oran için siteye geç</span>`}
                       ${a.bestBookUrl ? `<a href="${esc(liveBookUrl(alertBook, a.bestBookUrl))}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:800;color:#38bdf8;text-decoration:none;">Siteye Git (${esc(alertBook)}) ↗</a>` : ""}
                     </div>
                   </div>`;
@@ -673,8 +687,6 @@
 
             <button type="button" class="np-v1312-pill ${ui.viewBy === "grouped" ? "active" : ""}" data-np-view="grouped">🗂️ Maça Göre Grupla</button>
             <button type="button" class="np-v1312-pill ${ui.viewBy === "flat" ? "active" : ""}" data-np-view="flat">📊 Tek Liste</button>
-            <button type="button" class="np-v1312-pill ${ui.formWindow === 5 ? "active" : ""}" data-np-formwin="5">Son 5 Maç</button>
-            <button type="button" class="np-v1312-pill ${ui.formWindow === 10 ? "active" : ""}" data-np-formwin="10">Son 10 Maç</button>
 
             <div class="si-v1309-search-wrap">
               <i class="fa-solid fa-magnifying-glass"></i>

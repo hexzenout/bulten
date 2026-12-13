@@ -704,13 +704,13 @@ def enrich_props_with_bookmakers(
                 open_books.append({
                     "book": bname,
                     "status": "match_open",
-                    "overOdd": base_over,
-                    "underOdd": base_under,
-                    "targetOdd": base_over if rec_side == "Üst" else (base_under or base_over),
+                    "overOdd": None,
+                    "underOdd": None,
+                    "targetOdd": None,
                     "url": matched_m["url"],
                 })
 
-        open_books.sort(key=lambda x: (x["status"] == "live_prop", x["targetOdd"]), reverse=True)
+        open_books.sort(key=lambda x: (x["status"] == "live_prop", float(x.get("targetOdd") or 0.0)), reverse=True)
         p["books"] = open_books
         p["openBookNames"] = [b["book"] for b in open_books]
         if open_books:
