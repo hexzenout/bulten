@@ -670,8 +670,7 @@
     return `
       <div data-np-book-popover="1" style="position:absolute;top:calc(100% + 6px);left:0;z-index:90;min-width:168px;padding:6px;border-radius:10px;background:#0f172a;border:1px solid rgba(251,191,36,.42);box-shadow:0 12px 28px rgba(0,0,0,.62);display:flex;flex-direction:column;gap:4px;">
         ${items.map(it => `
-          <a href="${esc(it.href)}" target="_blank" rel="noopener noreferrer"
-            style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:7px;font-size:12px;font-weight:700;color:#f8fafc;text-decoration:none;background:rgba(30,41,59,.85);border:1px solid rgba(148,163,184,.18);white-space:nowrap;">
+          <a href="${esc(it.href)}" target="_blank" rel="noopener noreferrer" class="np-v1312-pop-link">
             <span>${esc(it.label)}</span>
             <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;color:#34d399;"></i>
           </a>
@@ -1042,6 +1041,19 @@
       }
     }, 180);
     return true;
+  }
+
+  function closeBookPopoverOnScroll() {
+    if (!ui.bookMenuOpen) return;
+    ui.bookMenuOpen = "";
+    const pops = document.querySelectorAll ? document.querySelectorAll("[data-np-book-popover]") : [];
+    for (let i = 0; i < pops.length; i += 1) {
+      if (pops[i]?.parentNode) pops[i].parentNode.removeChild(pops[i]);
+    }
+  }
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    window.addEventListener("scroll", closeBookPopoverOnScroll, { passive: true, capture: true });
+    window.addEventListener("wheel", closeBookPopoverOnScroll, { passive: true });
   }
 
   document.addEventListener("change", function (e) {
