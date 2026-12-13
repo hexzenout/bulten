@@ -148,9 +148,9 @@ export default async function handler(req, res) {
         const ssrRe = /\\"id\\":(\d+),\\"mainGameId\\":\d+,\\"permanentId\\":\d+,\\"sportId\\":3,.*?\\"champName\\":\\"([^\\"]+)\\"/gs;
         for (const mir of XBET_MIRRORS) {
           const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), 3800);
+          const t = setTimeout(() => ctrl.abort(), 6500);
           try {
-            const r = await fetch(`${mir.base}/en/line/basketball`, { headers: { "User-Agent": UA, "Accept": "text/html" }, signal: ctrl.signal });
+            const r = await fetch(`${mir.base}/en/line/basketball`, { headers: { "User-Agent": UA, "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9" }, signal: ctrl.signal });
             if (r.ok) {
               const html = await r.text();
               const seen = new Set();
