@@ -74,6 +74,7 @@
     market: "all",
     mode: "hot",       // "hot" | "all" | "move"
     viewBy: "grouped", // "grouped" | "flat"
+    formWindow: 5,     // 5 | 10
     search: "",
     loading: false,
     liveUpgraded: false
@@ -134,6 +135,40 @@
     if (!raw) return "";
     if (/draftkings|fanduel|betmgm|modeli|model\s*\//i.test(raw)) return "";
     return raw;
+  }
+
+  function liveBookUrl(bookName, fallbackUrl = "") {
+    const low = String(bookName || "").toLowerCase();
+    let slug = "";
+    if (low.includes("gamdom")) slug = "gamdom";
+    else if (low.includes("holigan")) slug = "holigan";
+    else if (low.includes("betsmove")) slug = "betsmove";
+    else if (low.includes("betandyou") || low.includes("1xbet") || low.includes("melbet")) slug = "betandyou";
+    else if (low.includes("turkbet") || low.includes("türkbet")) slug = "turkbet";
+    else if (low.includes("betsat")) slug = "betsat";
+    else if (low.includes("tempobet")) slug = "tempobet";
+    else if (low.includes("stake")) slug = "stake";
+    else if (low.includes("iddaa") || low.includes("nesine")) slug = "iddaa";
+    else if (low.includes("metawin")) slug = "metawin";
+    else if (low.includes("rainbet")) slug = "rainbet";
+    else if (low.includes("shuffle")) slug = "shuffle";
+    const isLiveHost = typeof location === "object" && location.protocol?.startsWith("http") && !location.hostname?.endsWith("github.io");
+    if (slug && isLiveHost) return `/api/book-redirect?book=${slug}`;
+    const fallbacks = {
+      gamdom: "http://shrtio.com/GamdomTR",
+      holigan: "http://dub.run/holiguncel",
+      betsmove: "https://dub.is/betsmovetelegram",
+      betandyou: "https://refpa05287.com/L?tag=d_1320643m_15789c_&site=1320643&ad=15789&r=tr/",
+      turkbet: "https://bit.ly/TB-Telegram2026",
+      betsat: "https://bit.ly/BS-Telegram2026",
+      tempobet: "https://t.me/s/Tempobet_Turk",
+      stake: "https://stake3117.com/tr/",
+      iddaa: "https://www.iddaa.com",
+      metawin: "https://metawin.com/sports/",
+      rainbet: "https://rainbet.com/sports",
+      shuffle: "https://shuffle.com/sports"
+    };
+    return (slug && fallbacks[slug]) || fallbackUrl || "https://stake3117.com/tr/";
   }
 
   function normalizePropItem(p) {
@@ -280,7 +315,8 @@
           const txt = isLiveProp
             ? `${esc(b.book)}: ${Number(b.targetOdd).toFixed(2)}${isBest ? " ⭐" : ""}`
             : `${esc(b.book)} ↗`;
-          return `<a href="${esc(b.url || "#")}" target="_blank" rel="noopener noreferrer"
+          const href = liveBookUrl(b.book, b.url);
+          return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
             style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;background:${bg};border:1px solid ${brd};color:${clr};text-decoration:none;white-space:nowrap;">
             ${txt}
           </a>`;
@@ -297,12 +333,17 @@
       : "";
     const pickOver = `${p.player}${p.team ? ` (${p.team})` : ""} · ${p.marketShort} ${p.line} Üst`;
     const pickUnder = `${p.player}${p.team ? ` (${p.team})` : ""} · ${p.marketShort} ${p.line} Alt`;
-    const primaryUrl = p.bestBookUrl || (isFb
-      ? "https://stake3117.com/tr/sports/soccer"
-      : ((p.leagueShort === "EuroLeague")
-          ? "https://stake3117.com/tr/sports/basketball/international/euroleague"
-          : "https://stake3117.com/tr/sports/basketball/usa/nba"));
     const displayBook = cleanBookLabel(p.bestBook);
+    const primaryUrl = liveBookUrl(displayBook || (isFb ? "stake" : "stake"), p.bestBookUrl);
+    const series10 = Array.isArray(p.last10) && p.last10.length ? p.last10 : (Array.isArray(p.last5) ? p.last5 : []);
+    const series5 = Array.isArray(p.last5) && p.last5.length ? p.last5 : series10.slice(0, 5);
+    const activeSeries = ui.formWindow === 10 ? series10 : series5;
+    const hit5 = isUnderRec ? (p.hit5Under ?? 0) : (p.hit5Over ?? 0);
+    const pct5 = isUnderRec ? (p.pct5Under ?? 0) : (p.pct5Over ?? 0);
+    const hit10 = isUnderRec ? (p.hit10Under ?? 0) : (p.hit10Over ?? 0);
+    const pct10 = isUnderRec ? (p.pct10Under ?? 0) : (p.pct10Over ?? 0);
+    const n5 = series5.length;
+    const n10 = series10.length || p.gamesCount || n5;
 
     return `
       <article class="np-v1312-card ${p.playerOut ? "out" : (p.recSide ? "hot" : "")}">
@@ -341,16 +382,22 @@
           </div>
         </div>
 
-        ${(p.last5 || []).length ? `
-          <div class="np-v1312-last5-wrap">
-            <div class="np-v1312-last5-boxes">
-              <span class="np-v1312-l5-lbl">Son ${p.last5.length}:</span>
-              ${p.last5.map(val => {
-                const ok = isUnderRec ? (val < p.line) : (val > p.line);
-                return `<span class="np-v1312-l5 ${ok ? "hit" : "miss"}">${val}</span>`;
-              }).join("")}
+        ${activeSeries.length ? `
+          <div class="np-v1312-last5-wrap" style="flex-direction:column;align-items:stretch;gap:6px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <div class="np-v1312-last5-boxes">
+                <span class="np-v1312-l5-lbl">Son ${activeSeries.length} Maç:</span>
+                ${activeSeries.map(val => {
+                  const ok = isUnderRec ? (val < p.line) : (val > p.line);
+                  return `<span class="np-v1312-l5 ${ok ? "hit" : "miss"}">${val}</span>`;
+                }).join("")}
+              </div>
+              <span class="np-v1312-avg">Ort (${ui.formWindow === 10 ? "10" : "5"}): <b>${ui.formWindow === 10 ? (p.avg10 ?? p.avg5 ?? "-") : (p.avg5 ?? p.avg10 ?? "-")}</b>${p.avgMin5 ? ` · ${p.avgMin5} dk` : ""}</span>
             </div>
-            <span class="np-v1312-avg">Ort: <b>${p.avg10 ?? "-"}</b>${p.avgMin5 ? ` · ${p.avgMin5} dk` : ""}</span>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px;color:#94a3b8;">
+              <span><b>Son 5:</b> ${hit5}/${n5} (%${pct5})${p.avg5 != null ? ` · Ort ${p.avg5}` : ""}</span>
+              <span><b>Son 10:</b> ${hit10}/${n10} (%${pct10})${p.avg10 != null ? ` · Ort ${p.avg10}` : ""}</span>
+            </div>
           </div>` : ""}
 
         ${(p.ladder || []).length ? `
@@ -539,7 +586,7 @@
                         data-sp-odd="${esc(String(a.bestBookOdd))}" data-sp-stake="10">
                         <span>${esc(alertBook)}</span><b>${Number(a.bestBookOdd).toFixed(2)}</b>
                       </button>
-                      ${a.bestBookUrl ? `<a href="${esc(a.bestBookUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:800;color:#38bdf8;text-decoration:none;">Siteye Git (${esc(alertBook)}) ↗</a>` : ""}
+                      ${a.bestBookUrl ? `<a href="${esc(liveBookUrl(alertBook, a.bestBookUrl))}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:800;color:#38bdf8;text-decoration:none;">Siteye Git (${esc(alertBook)}) ↗</a>` : ""}
                     </div>
                   </div>`;
               }).join("")}
@@ -581,6 +628,8 @@
 
             <button type="button" class="np-v1312-pill ${ui.viewBy === "grouped" ? "active" : ""}" data-np-view="grouped">🗂️ Maça Göre Grupla</button>
             <button type="button" class="np-v1312-pill ${ui.viewBy === "flat" ? "active" : ""}" data-np-view="flat">📊 Tek Liste</button>
+            <button type="button" class="np-v1312-pill ${ui.formWindow === 5 ? "active" : ""}" data-np-formwin="5">Son 5 Maç</button>
+            <button type="button" class="np-v1312-pill ${ui.formWindow === 10 ? "active" : ""}" data-np-formwin="10">Son 10 Maç</button>
 
             <div class="si-v1309-search-wrap">
               <i class="fa-solid fa-magnifying-glass"></i>
@@ -626,6 +675,14 @@
     if (vBtn) {
       e.preventDefault();
       ui.viewBy = vBtn.dataset.npView || "grouped";
+      rerender();
+      return true;
+    }
+
+    const fwBtn = e.target.closest("[data-np-formwin]");
+    if (fwBtn) {
+      e.preventDefault();
+      ui.formWindow = Number(fwBtn.dataset.npFormwin) === 10 ? 10 : 5;
       rerender();
       return true;
     }

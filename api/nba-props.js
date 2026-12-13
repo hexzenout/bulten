@@ -245,7 +245,7 @@ export default async function handler(req, res) {
         athleteId: p.athleteId, player: ainfo.name, playerOut, team: teamLabel, pos: ainfo.pos,
         marketKey: p.marketKey, marketLabel: p.marketLabel, marketShort: p.marketShort,
         line: p.line, openLine: p.openLine, lineMove: p.lineMove, overOdd: p.overOdd, underOdd: p.underOdd,
-        last5: vals5, avg5, avg10, avgMin5, gamesCount: n10,
+        last5: vals5, last10: vals10, avg5, avg10, avgMin5, gamesCount: n10,
         hit5Over, hit10Over, pct5Over, pct10Over, hit5Under, hit10Under, pct5Under, pct10Under,
         recSide, recPct, recHitStr, starsOut, edgeScore, ladder: buildLadder(p.line, p.step, vals10)
       });

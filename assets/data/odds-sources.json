@@ -73,7 +73,7 @@
     {
       "id": "tempobet",
       "name": "Tempobet",
-      "url": "https://www.3002tempobet.com/",
+      "url": "/api/book-redirect?book=tempobet",
       "type": "bookmaker",
       "enabled": true,
       "group": "independent"

@@ -416,7 +416,7 @@ def _scan_gamdom_matches() -> List[Dict[str, Any]]:
                         "home": h,
                         "away": a,
                         "sport": sp,
-                        "url": f"https://gamdom80018.com/sports/{'basketball' if sp == 'basketball' else 'soccer'}",
+                        "url": "http://shrtio.com/GamdomTR",
                     })
     return matches
 
@@ -647,7 +647,7 @@ def collect_bookmaker_availability() -> Dict[str, Any]:
         "İddaa": {"matches": iddaa_matches, "props": iddaa_props, "defaultUrl": "https://www.iddaa.com/program"},
         "1xBet / Betandyou": {"matches": xb_matches, "props": xb_props, "defaultUrl": (xb_matches[0]["url"] if xb_matches else "https://betandyou.com/tr/line")},
         "Stake": {"matches": stake_matches, "props": {}, "defaultUrl": f"{stake_base}/tr/sports"},
-        "Gamdom": {"matches": gd_matches, "props": {}, "defaultUrl": (gd_matches[0]["url"] if gd_matches else "https://gamdom80018.com/sports")},
+        "Gamdom": {"matches": gd_matches, "props": {}, "defaultUrl": "http://shrtio.com/GamdomTR"},
         "MetaWin / Rainbet": {"matches": mw_matches, "props": {}, "defaultUrl": "https://metawin.com/sports"},
         "Holigan / Betsmove": {"matches": hl_matches, "props": {}, "defaultUrl": hl_url},
         "Turkbet / Betsat": {"matches": tb_matches, "props": {}, "defaultUrl": f"{tb_live}/tr/sports"},

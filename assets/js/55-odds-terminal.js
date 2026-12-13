@@ -1448,7 +1448,7 @@
       lines: "all-sites"
     };
     safe.tab = tabMap[safe.tab] || safe.tab || DEFAULT_TAB;
-    if (!["opportunities", "markets", "all-sites", "drops", "bot", "intel", "nba-props"].includes(safe.tab)) safe.tab = DEFAULT_TAB;
+    if (!["opportunities", "markets", "all-sites", "drops", "bot", "nba-props"].includes(safe.tab)) safe.tab = DEFAULT_TAB;
     if (safe.sport === "polymarket") {
       safe.marketCategory = "all";
       safe.marketId = "all";
@@ -4071,6 +4071,77 @@
     return result;
   }
 
+  function lineSlug(val) {
+    if (val == null || val === "") return "";
+    const n = Number(val);
+    if (!Number.isFinite(n)) return "";
+    return String(n).replace(".", "_");
+  }
+
+  function resolveRecordCatalogIds(r) {
+    if (!r) return [];
+    const out = [];
+    const add = id => { if (id && !out.includes(id)) out.push(id); };
+    const rawKey = String(r.matchedMarketId || r.marketId || r.market || "").trim();
+    const rawLow = rawKey.toLowerCase();
+    const sport = String(r.sport || "").toLowerCase();
+    const ls = lineSlug(r.line);
+    const outcomeLow = String(r.outcome || "").toLowerCase();
+
+    if (rawKey) add(rawKey);
+
+    if (sport === "football") {
+      if (rawLow === "football.result.full_time_1x2" || rawLow === "match_winner" || rawLow === "1x2") {
+        add("football.result.mac_sonucu");
+      } else if (rawLow === "both_teams_to_score" || rawLow === "btts" || rawLow === "football.btts") {
+        if (outcomeLow.includes("yok") || outcomeLow === "no" || outcomeLow.includes("hayir")) add("football.team_goals.karsilikli_gol_yok");
+        else if (outcomeLow.includes("var") || outcomeLow === "yes" || outcomeLow.includes("evet")) add("football.team_goals.karsilikli_gol_var");
+        else { add("football.team_goals.karsilikli_gol_var"); add("football.team_goals.karsilikli_gol_yok"); }
+      } else if (rawLow === "asian_handicap" || rawLow.includes("handicap")) {
+        add("football.handicap.mac_handikapi");
+        add("football.handicap.ev_sahibi_handikap");
+        add("football.handicap.deplasman_handikap");
+      } else if (rawLow === "total_goals_over_under" || rawLow === "football.goals.total_ou") {
+        if (ls) {
+          add(`football.goals.${ls}_gol_alt_ust`);
+          if (!ls.includes("_")) add(`football.goals.toplam_${ls}_gol_alt_ust`);
+        }
+      } else if (/^football\.goals\.total_(\d+_\d+)_ou$/.test(rawLow)) {
+        const m = rawLow.match(/^football\.goals\.total_(\d+_\d+)_ou$/);
+        if (m) add(`football.goals.${m[1]}_gol_alt_ust`);
+      } else if (rawLow.includes("ev_sahibi_gol") || rawLow.includes("home_goals") || rawLow.includes("team1_goals")) {
+        if (ls) add(`football.team_goals.ev_sahibi_${ls}_gol_alt_ust`);
+        add("football.team_goals.ev_sahibi_gol_atar");
+      } else if (rawLow.includes("deplasman_gol") || rawLow.includes("away_goals") || rawLow.includes("team2_goals")) {
+        if (ls) add(`football.team_goals.deplasman_${ls}_gol_alt_ust`);
+        add("football.team_goals.deplasman_gol_atar");
+      } else if (/^football\.corner\.total_(\d+_\d+)_ou$/.test(rawLow)) {
+        const m = rawLow.match(/^football\.corner\.total_(\d+_\d+)_ou$/);
+        add("football.corners.toplam_korner_alt_ust");
+        if (m) add(`football.corners.${m[1]}_korner_alt_ust`);
+      } else if (rawLow === "football.corners.toplam_korner_alt_ust" && ls) {
+        add(`football.corners.${ls}_korner_alt_ust`);
+      } else if (rawLow === "football.cards.toplam_kart_alt_ust" && ls) {
+        add(`football.cards.${ls}_kart_alt_ust`);
+      } else if (rawLow === "football.stats.first_half_team1_fouls_ou") {
+        add("football.stats.ilk_yari_ev_sahibi_faul_alt_ust");
+      }
+    } else if (sport === "basketball") {
+      if (rawLow === "basket.match_winner" || rawLow === "match_winner") {
+        add("basket.main.mac_sonucu");
+      } else if (rawLow === "basket.total_points_ou" || rawLow === "total_points_over_under") {
+        add("basket.main.toplam_sayi_alt_ust");
+      } else if (rawLow === "point_handicap" || rawLow === "asian_handicap") {
+        add("basket.main.mac_handikapi");
+      } else if (rawLow === "basket.team1_points_ou") {
+        add("basket.main.takim_1_toplam_sayi_alt_ust");
+      } else if (rawLow === "basket.team2_points_ou") {
+        add("basket.main.takim_2_toplam_sayi_alt_ust");
+      }
+    }
+    return out;
+  }
+
   function liveMarketCountMap() {
     const pool = allSportsPool();
     if (_liveMarketCountCache.poolRef === pool && _liveMarketCountCache.map) {
@@ -4078,9 +4149,10 @@
     }
     const counts = new Map();
     for (let i = 0; i < pool.length; i += 1) {
-      const r = pool[i];
-      const key = r.matchedMarketId || r.marketId || r.market;
-      if (key) counts.set(key, (counts.get(key) || 0) + 1);
+      const ids = resolveRecordCatalogIds(pool[i]);
+      for (let j = 0; j < ids.length; j += 1) {
+        counts.set(ids[j], (counts.get(ids[j]) || 0) + 1);
+      }
     }
     _liveMarketCountCache = { poolRef: pool, map: counts };
     return counts;
@@ -4109,11 +4181,19 @@
     for (let i = 0; i < list.length; i += 1) {
       const r = list[i];
       if (sportFilter !== "all" && r.sport !== sportFilter) continue;
-      const marketKey = r.matchedMarketId || r.marketId || r.market;
-      if (marketFilter !== "all" && marketKey !== marketFilter && r.market !== marketFilter) continue;
-      if (mMap) {
-        const category = mMap[marketKey]?.categoryId || "";
-        if (category !== catFilter) continue;
+      if (marketFilter !== "all" || mMap) {
+        const catIds = resolveRecordCatalogIds(r);
+        if (marketFilter !== "all" && !catIds.includes(marketFilter) && r.market !== marketFilter) continue;
+        if (mMap) {
+          let catMatched = false;
+          for (let cIdx = 0; cIdx < catIds.length; cIdx += 1) {
+            if ((mMap[catIds[cIdx]]?.categoryId || "") === catFilter) {
+              catMatched = true;
+              break;
+            }
+          }
+          if (!catMatched) continue;
+        }
       }
       if (needBookmakerFilter) {
         const bk = String(r.bookmaker || r.source || "").toLowerCase();
@@ -5958,15 +6038,40 @@
     return out;
   }
 
+  function resolveLiveBookUrl(bookNameOrId, fallbackUrl = "") {
+    const low = String(bookNameOrId || "").toLowerCase();
+    let slug = "";
+    if (low.includes("betandyou") || low.includes("1xbet") || low.includes("melbet")) slug = "betandyou";
+    else if (low.includes("gamdom")) slug = "gamdom";
+    else if (low.includes("holigan")) slug = "holigan";
+    else if (low.includes("betsmove")) slug = "betsmove";
+    else if (low.includes("turkbet") || low.includes("türkbet")) slug = "turkbet";
+    else if (low.includes("betsat")) slug = "betsat";
+    else if (low.includes("tempobet")) slug = "tempobet";
+    else if (low.includes("stake")) slug = "stake";
+    else if (low.includes("iddaa") || low.includes("nesine")) slug = "iddaa";
+    else if (low.includes("metawin")) slug = "metawin";
+    else if (low.includes("rainbet")) slug = "rainbet";
+    else if (low.includes("shuffle")) slug = "shuffle";
+    const isLiveHost = typeof location === "object" && location.protocol?.startsWith("http") && !location.hostname?.endsWith("github.io");
+    if (slug && isLiveHost) return `/api/book-redirect?book=${slug}`;
+    return fallbackUrl || "#";
+  }
+
   function renderRecordOpenBooks(recordsInput, activeBookmaker = "") {
     const list = Array.isArray(recordsInput) ? recordsInput : (recordsInput ? [recordsInput] : []);
     const dynamicSites = Array.isArray(state.sources?.sites) ? state.sources.sites : [];
-    const findSiteUrl = (id, fallback) => (dynamicSites.find(x => x && x.id === id && x.url)?.url) || fallback;
+    const findSiteUrl = (id, fallback) => resolveLiveBookUrl(id, (dynamicSites.find(x => x && x.id === id && x.url)?.url) || fallback);
     const canonicalBetandyou = findSiteUrl("betandyou", "https://refpa05287.com/L?tag=d_1320643m_15789c_&site=1320643&ad=15789&r=tr/");
     const canonicalStake = findSiteUrl("stake", "https://stake3117.com/tr/");
     const canonicalGamdom = findSiteUrl("gamdom", "http://shrtio.com/GamdomTR");
     const canonicalIddaa = findSiteUrl("iddaa", "https://www.iddaa.com");
     const canonicalMetawin = findSiteUrl("metawin", "https://metawin.com/sports/");
+    const canonicalHoligan = findSiteUrl("holigan", "http://dub.run/holiguncel");
+    const canonicalBetsmove = findSiteUrl("betsmove", "https://dub.is/betsmovetelegram");
+    const canonicalTurkbet = findSiteUrl("turkbet", "https://bit.ly/TB-Telegram2026");
+    const canonicalBetsat = findSiteUrl("betsat", "https://bit.ly/BS-Telegram2026");
+    const canonicalTempobet = findSiteUrl("tempobet", "https://t.me/s/Tempobet_Turk");
 
     const mergedUrls = {};
     const openNames = [];
@@ -5993,6 +6098,23 @@
         } else if (/metawin/i.test(name)) {
           name = "MetaWin";
           u = canonicalMetawin;
+        } else if (/holigan/i.test(name)) {
+          name = "Holiganbet";
+          u = canonicalHoligan;
+        } else if (/betsmove/i.test(name)) {
+          name = "Betsmove";
+          u = canonicalBetsmove;
+        } else if (/turkbet|türkbet/i.test(name)) {
+          name = "Turkbet";
+          u = canonicalTurkbet;
+        } else if (/betsat/i.test(name)) {
+          name = "Betsat";
+          u = canonicalBetsat;
+        } else if (/tempobet/i.test(name)) {
+          name = "Tempobet";
+          u = canonicalTempobet;
+        } else {
+          u = resolveLiveBookUrl(name, u);
         }
         if (!openNames.includes(name)) openNames.push(name);
         if (u) mergedUrls[name] = u;
@@ -6007,11 +6129,11 @@
       ["MetaWin", canonicalMetawin],
       ["Rainbet", findSiteUrl("rainbet", "https://rainbet.com/sports")],
       ["Shuffle", findSiteUrl("shuffle", "https://shuffle.com/sports")],
-      ["Holiganbet", findSiteUrl("holigan", "http://dub.run/holiguncel")],
-      ["Betsmove", findSiteUrl("betsmove", "https://dub.is/betsmovetelegram")],
-      ["Turkbet", findSiteUrl("turkbet", "https://bit.ly/TB-Telegram2026")],
-      ["Betsat", findSiteUrl("betsat", "https://bit.ly/BS-Telegram2026")],
-      ["Tempobet", findSiteUrl("tempobet", "https://www.3002tempobet.com/")]
+      ["Holiganbet", canonicalHoligan],
+      ["Betsmove", canonicalBetsmove],
+      ["Turkbet", canonicalTurkbet],
+      ["Betsat", canonicalBetsat],
+      ["Tempobet", canonicalTempobet]
     ];
 
     const closedBooks = allCatalogBooks.filter(([bName]) => {
@@ -6050,11 +6172,11 @@
   }
 
   function renderQuickPlaySites() {
-    const sites = (state.sources?.sites || []).filter(s => s.url && ["betandyou", "gamdom", "stake", "1xbet", "betsmove", "holigan", "turkbet", "nesine"].includes(s.id)).slice(0, 5);
+    const sites = (state.sources?.sites || []).filter(s => s.url && ["betandyou", "gamdom", "stake", "1xbet", "betsmove", "holigan", "turkbet", "nesine", "tempobet"].includes(s.id)).slice(0, 5);
     if (!sites.length) {
-      return `<a class="v546-site-btn" href="https://www.iddaa.com" target="_blank" rel="noopener noreferrer">Nesine</a>`;
+      return `<a class="v546-site-btn" href="${escapeAttr(resolveLiveBookUrl("iddaa", "https://www.iddaa.com"))}" target="_blank" rel="noopener noreferrer">İddaa</a>`;
     }
-    return sites.map(s => `<a class="v546-site-btn" href="${escapeAttr(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.name)}</a>`).join("");
+    return sites.map(s => `<a class="v546-site-btn" href="${escapeAttr(resolveLiveBookUrl(s.id || s.name, s.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.name)}</a>`).join("");
   }
 
   function buildHotValueReason(r, edge) {
@@ -6161,12 +6283,22 @@
             ? "display:inline-block;padding:1px 7px;border-radius:5px;background:rgba(16,185,129,.18);border:1px solid rgba(16,185,129,.55);color:#6ee7b7;font-weight:800;"
             : "display:inline-block;padding:1px 7px;border-radius:5px;background:rgba(250,204,21,.18);border:1px solid rgba(250,204,21,.55);color:#fde047;font-weight:800;";
           const timeLine = formatTrKickoffLine(r.kickoff, r.sport, r.isLive, r.score, r.minute);
+          const hotParts = String(r.match || "").split(" - ");
+          const hotHome = r.home || hotParts[0] || "";
+          const hotAway = r.away || hotParts[1] || "";
+          const hotIntel = window.omega_SportsIntel?.getTeamAlert?.(r.sport, hotHome, hotAway) || null;
+          const hotIntelText = hotIntel ? `${hotIntel.categoryLabel}: ${hotIntel.title}` : (r.intelAlert || "");
           return `<article class="v546-hot-card sport">
             <div class="v546-hot-top">
               <span class="tag">${escapeHtml(engineLabel)} · ${escapeHtml(r.signalType || r.league || "")}</span>
               <span class="edge">+%${edge.toFixed(1)}</span>
             </div>
-            <b>${escapeHtml(r.match)}</b>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <b>${escapeHtml(r.match)}</b>
+              ${(r.sport === "football" || r.sport === "basketball") && hotHome && hotAway ? `<button type="button" class="si-match-intel-btn" data-team-form-toggle="1" data-tf-sport="${escapeAttr(r.sport)}" data-tf-home="${escapeAttr(hotHome)}" data-tf-away="${escapeAttr(hotAway)}" title="Takımların son 5 ve son 10 maç sonuçları"><i class="fa-solid fa-chart-simple"></i> Son 5 / 10</button>` : ""}
+            </div>
+            ${hotIntelText ? `<div style="margin:6px 0;padding:5px 8px;border-radius:7px;background:rgba(239,68,68,.14);border:1px solid rgba(248,113,113,.38);color:#fecaca;font-size:11.5px;font-weight:600;"><i class="fa-solid fa-kit-medical"></i> ${escapeHtml(translateIntelBannerTr(hotIntelText).slice(0, 125))}</div>` : ""}
+            <div data-team-form-slot="1" style="display:none;margin:6px 0;"></div>
             <div class="v546-hot-meta">
               <span>Seçim: <span style="color:#cbd5e1;">${escapeHtml(safeMktLabel)}:</span> <span style="${pickBadgeStyle}">${escapeHtml(outcomeText)}</span></span>
               <span>Oran: <b>${money(r.current)}</b>${r.referenceOdd ? ` (Keskin Ref ${money(r.referenceOdd)})` : ""}</span>
@@ -6329,9 +6461,7 @@
             ${tabButton("opportunities", "🔥 Fırsat Radarı")}
             ${tabButton("all-sites", "Canlı Maçlar")}
             ${tabButton("nba-props", "🎯 Oyuncu Bahisleri")}
-            ${tabButton("intel", "🌍 İstihbarat & Ligler")}
             ${tabButton("markets", "Market Kataloğu")}
-            ${tabButton("sources", "Kaynaklar")}
           </div>
         </div>
 
@@ -6875,9 +7005,10 @@
           return `<article class="v546-match-card">
             <div class="v546-match-head">
               <span class="v546-match-league"><i class="fa-solid ${icon}"></i> ${escapeHtml(m.league)}</span>
-              <span class="v546-match-time">${escapeHtml(timeStr ? "Başlangıç: " + timeStr : "")}<button type="button" class="si-match-intel-btn" data-open-league-intel="1" data-li-sport="${escapeAttr(m.sport || "football")}" data-li-league="${escapeAttr(m.league || "")}" data-li-match="${escapeAttr(m.match || "")}" data-li-home="${escapeAttr(homeName)}" data-li-away="${escapeAttr(awayName)}" title="Bu ligin resmi kaynakları, sakatlık raporu ve yerel muhabirleri"><i class="fa-solid fa-earth-europe"></i> İstihbarat</button></span>
+              <span class="v546-match-time">${escapeHtml(timeStr ? "Başlangıç: " + timeStr : "")}${(m.sport === "football" || m.sport === "basketball") && homeName && awayName ? `<button type="button" class="si-match-intel-btn" data-team-form-toggle="1" data-tf-sport="${escapeAttr(m.sport || "football")}" data-tf-home="${escapeAttr(homeName)}" data-tf-away="${escapeAttr(awayName)}" title="Takımların son 5 ve son 10 maç sonuçları"><i class="fa-solid fa-chart-simple"></i> Son 5 / 10</button>` : ""}</span>
             </div>
             <b class="v546-match-name">${escapeHtml(m.match)}</b>
+            <div data-team-form-slot="1" style="display:none;margin:6px 0;"></div>
             ${(() => { const sOdd = m.odds.find(x => x.statAlert); return sOdd ? `<div class="v546-stat-radar-pill" style="margin:5px 0 6px;padding:4px 8px;border-radius:6px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35);color:#a7f3d0;font-size:11.5px;"><i class="fa-solid fa-chart-line"></i> ${escapeHtml(sOdd.statAlert)}${sOdd.line != null ? ` (${escapeHtml(String(sOdd.outcome || ""))} ${escapeHtml(String(sOdd.line))})` : ""}</div>` : ""; })()}
             ${intelBanner ? `<button type="button" class="si-match-alert-strip" data-open-league-intel="1" data-li-sport="${escapeAttr(m.sport || "football")}" data-li-league="${escapeAttr(m.league || "")}" data-li-match="${escapeAttr(m.match || "")}" data-li-home="${escapeAttr(homeName)}" data-li-away="${escapeAttr(awayName)}"><i class="fa-solid fa-kit-medical"></i> <span data-intel-raw="${escapeAttr(intelBanner)}">${escapeHtml(translateIntelBannerTr(intelBanner).slice(0, 115))}</span></button>` : ""}
             <div class="v546-odd-pills">
@@ -7900,7 +8031,99 @@
   }
 
 
+  const teamFormCache = new Map();
+
+  function renderTeamFormRows(teamObj, winSize, isBasket) {
+    if (!teamObj || !teamObj.found) {
+      return `<div style="font-size:11px;color:#94a3b8;padding:3px 0;"><b>${escapeHtml(teamObj?.name || "Takım")}</b>: Son maç verisi bulunamadı.</div>`;
+    }
+    const list = winSize === 10 ? (teamObj.last10 || []) : (teamObj.last5 || []);
+    const st = winSize === 10 ? (teamObj.stats10 || {}) : (teamObj.stats5 || {});
+    const badges = list.map(g => {
+      const bg = g.res === "W" ? "rgba(16,185,129,.22)" : (g.res === "D" ? "rgba(250,204,21,.2)" : "rgba(239,68,68,.22)");
+      const clr = g.res === "W" ? "#6ee7b7" : (g.res === "D" ? "#fde047" : "#fca5a5");
+      const lbl = g.res === "W" ? "G" : (g.res === "D" ? "B" : "M");
+      return `<span title="${escapeAttr(`${g.opp || ""} (${g.gf}-${g.ga})`)}" style="display:inline-flex;align-items:center;gap:3px;padding:2px 5px;border-radius:5px;background:${bg};color:${clr};font-size:10.5px;font-weight:800;">${lbl} ${g.gf}-${g.ga}</span>`;
+    }).join("");
+    const summaryTxt = isBasket
+      ? `${st.w || 0}G ${st.l || 0}M · Ort ${st.avgFor || 0} / ${st.avgAgainst || 0} (Top. ${st.avgTotal || 0})`
+      : `${st.w || 0}G ${st.d || 0}B ${st.l || 0}M · Ort ${st.avgFor || 0}-${st.avgAgainst || 0} · 2.5Ü %${st.over25Pct || 0} · KG %${st.bttsPct || 0}`;
+    return `<div style="padding:5px 0;border-top:1px solid rgba(148,163,184,.12);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+        <b style="font-size:11.5px;color:#f8fafc;">${escapeHtml(teamObj.name)}</b>
+        <span style="font-size:10.5px;color:#94a3b8;">${escapeHtml(summaryTxt)}</span>
+      </div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;">${badges}</div>
+    </div>`;
+  }
+
+  function renderTeamFormPanelHtml(data, winSize, key) {
+    const isBasket = data?.sport === "basketball";
+    return `<div style="padding:8px 10px;border-radius:9px;background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.28);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+        <span style="font-size:11px;font-weight:800;color:#7dd3fc;"><i class="fa-solid fa-chart-simple"></i> Takım Formu</span>
+        <div style="display:flex;gap:4px;">
+          <button type="button" data-tf-window="5" data-tf-key="${escapeAttr(key)}" style="padding:2px 7px;border-radius:6px;border:1px solid ${winSize === 5 ? "#38bdf8" : "rgba(148,163,184,.25)"};background:${winSize === 5 ? "rgba(56,189,248,.22)" : "transparent"};color:${winSize === 5 ? "#e0f2fe" : "#94a3b8"};font-size:10.5px;font-weight:700;cursor:pointer;">Son 5</button>
+          <button type="button" data-tf-window="10" data-tf-key="${escapeAttr(key)}" style="padding:2px 7px;border-radius:6px;border:1px solid ${winSize === 10 ? "#38bdf8" : "rgba(148,163,184,.25)"};background:${winSize === 10 ? "rgba(56,189,248,.22)" : "transparent"};color:${winSize === 10 ? "#e0f2fe" : "#94a3b8"};font-size:10.5px;font-weight:700;cursor:pointer;">Son 10</button>
+        </div>
+      </div>
+      ${renderTeamFormRows(data?.home, winSize, isBasket)}
+      ${renderTeamFormRows(data?.away, winSize, isBasket)}
+    </div>`;
+  }
+
   function handleOddsClick(e) {
+    const tfWinBtn = e.target.closest("[data-tf-window]");
+    if (tfWinBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const key = tfWinBtn.dataset.tfKey || "";
+      const winSize = Number(tfWinBtn.dataset.tfWindow) === 10 ? 10 : 5;
+      const slot = tfWinBtn.closest("[data-team-form-slot]");
+      const cached = teamFormCache.get(key);
+      if (slot && cached) {
+        slot.innerHTML = renderTeamFormPanelHtml(cached, winSize, key);
+      }
+      return;
+    }
+
+    const tfBtn = e.target.closest("[data-team-form-toggle]");
+    if (tfBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const card = tfBtn.closest("article");
+      const slot = card?.querySelector?.("[data-team-form-slot]");
+      if (!slot) return;
+      if (slot.style.display !== "none" && slot.innerHTML.trim()) {
+        slot.style.display = "none";
+        return;
+      }
+      const sport = tfBtn.dataset.tfSport || "football";
+      const home = tfBtn.dataset.tfHome || "";
+      const away = tfBtn.dataset.tfAway || "";
+      const key = `${sport}|${home}|${away}`;
+      slot.style.display = "block";
+      if (teamFormCache.has(key)) {
+        slot.innerHTML = renderTeamFormPanelHtml(teamFormCache.get(key), 5, key);
+        return;
+      }
+      slot.innerHTML = `<div style="padding:8px 10px;border-radius:9px;background:rgba(15,23,42,.8);border:1px solid rgba(56,189,248,.22);font-size:11px;color:#94a3b8;"><i class="fa-solid fa-spinner fa-spin"></i> Son 5 ve son 10 maç verileri çekiliyor...</div>`;
+      fetch(`/api/team-form?sport=${encodeURIComponent(sport)}&home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`)
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (!data) {
+            slot.innerHTML = `<div style="padding:7px 10px;border-radius:8px;background:rgba(15,23,42,.8);font-size:11px;color:#94a3b8;">Takım form verisi şu an alınamadı.</div>`;
+            return;
+          }
+          teamFormCache.set(key, data);
+          slot.innerHTML = renderTeamFormPanelHtml(data, 5, key);
+        })
+        .catch(() => {
+          slot.innerHTML = `<div style="padding:7px 10px;border-radius:8px;background:rgba(15,23,42,.8);font-size:11px;color:#94a3b8;">Takım form verisi şu an alınamadı.</div>`;
+        });
+      return;
+    }
+
     const leagueIntelBtn = e.target.closest("[data-open-league-intel]");
     if (leagueIntelBtn) {
       e.preventDefault();
