@@ -1990,10 +1990,20 @@
 
   function curatedMarketCategories() {
     if (!curatedMarketCategoryCache) {
-      curatedMarketCategoryCache = marketCatalogCategoriesFromData().map(cat => ({
-        ...cat,
-        markets: (cat.markets || []).map((m, index) => enrichMarket(cat, m, index))
-      }));
+      const seenCatIds = new Set();
+      curatedMarketCategoryCache = marketCatalogCategoriesFromData()
+        .filter(cat => {
+          const name = String(cat?.name || "").trim();
+          const id = String(cat?.id || "").trim();
+          if (!name || id === "streak_goals") return false;
+          if (id && seenCatIds.has(id)) return false;
+          if (id) seenCatIds.add(id);
+          return true;
+        })
+        .map(cat => ({
+          ...cat,
+          markets: (cat.markets || []).map((m, index) => enrichMarket(cat, m, index))
+        }));
       assertUniqueMarketIds(curatedMarketCategoryCache);
     }
     return curatedMarketCategoryCache;
@@ -4026,22 +4036,54 @@
     return false;
   }
 
+  let _allSportsPoolCache = { liveRef: null, snapRef: null, result: null };
+  let _liveMarketCountCache = { poolRef: null, map: null };
+
   function allSportsPool() {
     const liveRows = Array.isArray(state.liveSportsOdds?.records) ? state.liveSportsOdds.records : [];
-    const snapRows = Array.isArray(state.snapshot?.records) ? state.snapshot.records.filter(r => !isPolymarketRecord(r)) : [];
+    const snapRaw = Array.isArray(state.snapshot?.records) ? state.snapshot.records : [];
+    if (_allSportsPoolCache.liveRef === liveRows && _allSportsPoolCache.snapRef === snapRaw && _allSportsPoolCache.result) {
+      return _allSportsPoolCache.result;
+    }
+    const snapRows = snapRaw.length ? snapRaw.filter(r => !isPolymarketRecord(r)) : [];
+    let result;
     if (liveRows.length && snapRows.length) {
-      const seen = new Set(liveRows.map(r => `${r.bookmaker}|${r.matchId}|${r.matchedMarketId || r.marketId || r.market}|${r.line ?? ""}|${r.outcome}`));
-      const merged = [...liveRows];
-      snapRows.forEach(sr => {
+      const seen = new Set();
+      const merged = [];
+      for (let i = 0; i < liveRows.length; i += 1) {
+        const r = liveRows[i];
+        seen.add(`${r.bookmaker}|${r.matchId}|${r.matchedMarketId || r.marketId || r.market}|${r.line ?? ""}|${r.outcome}`);
+        merged.push(r);
+      }
+      for (let i = 0; i < snapRows.length; i += 1) {
+        const sr = snapRows[i];
         const k = `${sr.bookmaker}|${sr.matchId}|${sr.matchedMarketId || sr.marketId || sr.market}|${sr.line ?? ""}|${sr.outcome}`;
         if (!seen.has(k)) {
           seen.add(k);
           merged.push(sr);
         }
-      });
-      return merged;
+      }
+      result = merged;
+    } else {
+      result = liveRows.length ? liveRows : snapRows;
     }
-    return liveRows.length ? liveRows : snapRows;
+    _allSportsPoolCache = { liveRef: liveRows, snapRef: snapRaw, result };
+    return result;
+  }
+
+  function liveMarketCountMap() {
+    const pool = allSportsPool();
+    if (_liveMarketCountCache.poolRef === pool && _liveMarketCountCache.map) {
+      return _liveMarketCountCache.map;
+    }
+    const counts = new Map();
+    for (let i = 0; i < pool.length; i += 1) {
+      const r = pool[i];
+      const key = r.matchedMarketId || r.marketId || r.market;
+      if (key) counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    _liveMarketCountCache = { poolRef: pool, map: counts };
+    return counts;
   }
 
   function records(raw = false) {
@@ -4053,23 +4095,49 @@
       : (Array.isArray(adapter?.displayRecords) && adapter.displayRecords.length
         ? adapter.displayRecords
         : (Array.isArray(adapter?.records) ? adapter.records.map((record, index) => standardRecordToDisplayRecord(record, adapter.rawRecords?.[index] || {}, adapter.dataMode || "fallback")) : []));
-    const list = adapterRecords.filter(r => !isPolymarketRecord(r));
+    const list = pool.length ? adapterRecords : adapterRecords.filter(r => !isPolymarketRecord(r));
     if (raw) return list;
+    const sportFilter = state.sport;
+    const catFilter = state.marketCategory;
+    const marketFilter = state.marketId;
+    const fKey = String(state.bookmakerFilter || "all").toLowerCase();
+    const needBookmakerFilter = Boolean(fKey && fKey !== "all");
     const search = normalizeText(state.search || "");
-    return list.filter(r => {
-      const sportOk = state.sport === "all" || r.sport === state.sport;
+    const searchTokens = search ? search.split(/\s+/).filter(Boolean) : null;
+    const mMap = catFilter !== "all" ? marketMap() : null;
+    const out = [];
+    for (let i = 0; i < list.length; i += 1) {
+      const r = list[i];
+      if (sportFilter !== "all" && r.sport !== sportFilter) continue;
       const marketKey = r.matchedMarketId || r.marketId || r.market;
-      const category = marketMap()[marketKey]?.categoryId || "";
-      const categoryOk = state.marketCategory === "all" || category === state.marketCategory;
-      const marketOk = state.marketId === "all" || marketKey === state.marketId || r.market === state.marketId;
-      const bk = String(r.bookmaker || r.source || "").toLowerCase();
-      const openList = Array.isArray(r.openBooks) ? r.openBooks.map(x => String(x).toLowerCase()) : [];
-      const fKey = String(state.bookmakerFilter || "all").toLowerCase();
-      const bookmakerOk = !fKey || fKey === "all" || bk === fKey || openList.some(ob => ob.includes(fKey));
-      const haystack = normalizeText([r.match, r.league, r.bookmaker, r.source, r.marketLabel, r.outcome, r.info, r.line, r.matchedBy].join(" "));
-      const searchOk = !search || textMatchesTokens(haystack, search.split(/\s+/).filter(Boolean));
-      return sportOk && categoryOk && marketOk && bookmakerOk && searchOk;
-    });
+      if (marketFilter !== "all" && marketKey !== marketFilter && r.market !== marketFilter) continue;
+      if (mMap) {
+        const category = mMap[marketKey]?.categoryId || "";
+        if (category !== catFilter) continue;
+      }
+      if (needBookmakerFilter) {
+        const bk = String(r.bookmaker || r.source || "").toLowerCase();
+        if (bk !== fKey) {
+          const openList = Array.isArray(r.openBooks) ? r.openBooks : null;
+          let matchedOpen = false;
+          if (openList) {
+            for (let j = 0; j < openList.length; j += 1) {
+              if (String(openList[j]).toLowerCase().includes(fKey)) {
+                matchedOpen = true;
+                break;
+              }
+            }
+          }
+          if (!matchedOpen) continue;
+        }
+      }
+      if (searchTokens) {
+        const haystack = normalizeText([r.match, r.league, r.bookmaker, r.source, r.marketLabel, r.outcome, r.info, r.line, r.matchedBy].join(" "));
+        if (!textMatchesTokens(haystack, searchTokens)) continue;
+      }
+      out.push(r);
+    }
+    return out;
   }
 
   function polymarketRecords(raw = false) {
@@ -6426,16 +6494,10 @@
           </button>
         </div>
         ${open ? (() => {
-          const pool = [
-            ...(typeof state === "object" && Array.isArray(state.liveSportsOdds) ? state.liveSportsOdds : []),
-            ...(typeof state === "object" && Array.isArray(state.snapshot) ? state.snapshot : []),
-            ...(typeof state === "object" && state.snapshot && Array.isArray(state.snapshot.records) ? state.snapshot.records : []),
-            ...(Array.isArray(window.omega_OddsRecords) ? window.omega_OddsRecords : [])
-          ];
-          const countFor = id => pool.filter(r => (r.matchedMarketId || r.marketId || r.market) === id).length;
+          const countMap = liveMarketCountMap();
           return `<div class="v537-market-list">
             ${markets.length ? markets.map(m => {
-              const cnt = countFor(m.id);
+              const cnt = countMap.get(m.id) || 0;
               const badge = cnt > 0 ? ` <span class="v546-mkt-live-badge" style="display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(16,185,129,.18);border:1px solid rgba(16,185,129,.45);color:#6ee7b7;font-size:11px;font-weight:700;">canlı: ${cnt}</span>` : "";
               return `<button type="button" class="v537-market-item omega-market-card" data-market-pick="${escapeAttr(m.id)}" data-category-pick="${escapeAttr(cat.id)}">
                 <b class="omega-market-card-title">${escapeHtml(m.name)}${badge}</b>
@@ -6735,30 +6797,34 @@
     const filtered = records();
     if (!filtered.length && activeBk === "all") return "";
     const byMatch = new Map();
-    filtered.forEach(r => {
+    for (let i = 0; i < filtered.length; i += 1) {
+      const r = filtered[i];
       const key = r.matchId || r.match;
-      if (!byMatch.has(key)) {
-        byMatch.set(key, {
+      let grp = byMatch.get(key);
+      if (!grp) {
+        grp = {
           matchId: key,
           sport: r.sport,
           league: r.league || (r.sport === "basketball" ? "Basketbol" : r.sport === "tennis" ? "Tenis" : "Futbol"),
           match: r.match,
           kickoff: r.kickoff,
           odds: [],
+          _seen: new Set(),
           deepCount: 0
-        });
+        };
+        byMatch.set(key, grp);
       }
-      const grp = byMatch.get(key);
       const mKey = String(r.matchedMarketId || r.marketId || r.market || "");
       const bkKey = String(r.bookmaker || r.source || "").toLowerCase();
       const pillKey = `${bkKey}|${mKey}|${r.line ?? ""}|${r.outcome}`;
-      if (!grp.odds.some(o => `${String(o.bookmaker || o.source || "").toLowerCase()}|${o.matchedMarketId || o.marketId || o.market || ""}|${o.line ?? ""}|${o.outcome}` === pillKey)) {
+      if (!grp._seen.has(pillKey)) {
+        grp._seen.add(pillKey);
         grp.odds.push(r);
         if (/corner|korner|card|kart|streak|1_15|ilk_5|ceyrek|faul|race|sayiya/.test(mKey)) {
           grp.deepCount += 1;
         }
       }
-    });
+    }
     const matches = Array.from(byMatch.values());
     const activeMeta = state.marketId !== "all" ? marketMap()[state.marketId] : null;
     const sportLabel = activeMeta
@@ -6786,7 +6852,7 @@
         }).join("")}
       </div>
       ${matches.length ? `<div class="v546-match-grid">
-        ${matches.slice(0, 300).map(m => {
+        ${matches.slice(0, 120).map(m => {
           const dt = m.kickoff ? new Date(m.kickoff) : null;
           const timeStr = dt && Number.isFinite(dt.getTime())
             ? dt.toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
@@ -6926,7 +6992,7 @@
     const liveDeck = renderLiveSportsMatchesDeck();
     const groups = compareGroups();
     if (liveDeck && !groups.length) return liveDeck;
-    const compareHtml = !groups.length ? "" : `<div class="v530-compare-list">${groups.map(g => {
+    const compareHtml = !groups.length ? "" : `<div class="v530-compare-list">${groups.slice(0, 60).map(g => {
       const first = g.rows[0];
       const best = first;
       return `<section class="v530-compare-card">
@@ -6945,6 +7011,25 @@
       </section>`;
     }).join("")}</div>`;
     if (liveDeck) return `${liveDeck}${compareHtml}`;
+    if (allSportsPool().length > 0) {
+      const activeMeta = state.marketId !== "all" ? marketMap()[state.marketId] : null;
+      const pickedLabel = activeMeta ? (activeMeta.label || activeMeta.name) : "Seçili market";
+      return `<section class="v546-live-sports-deck" aria-label="Market Sonucu">
+        <div class="v546-hot-head">
+          <div>
+            <span>MARKET FİLTRESİ · 0 CANLI ORAN</span>
+            <h3>${escapeHtml(pickedLabel)}</h3>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="v541-poly-refresh-btn" data-market-reset="1"><i class="fa-solid fa-xmark"></i> Market Filtresini Temizle</button>
+            <button type="button" class="v541-poly-refresh-btn" data-odds-tab="markets"><i class="fa-solid fa-layer-group"></i> Market Kataloğuna Dön</button>
+          </div>
+        </div>
+        <div class="v546-paper-empty" style="margin-top:12px;">
+          <b>${escapeHtml(pickedLabel)}</b> marketi için şu an güncel bültende açık canlı oran bulunamadı. Yeşil <b>canlı</b> etiketi olan marketlerden birini seçebilir veya filtreyi temizleyerek tüm maçları görebilirsiniz.
+        </div>
+      </section>`;
+    }
     return `${renderComparisonEnginePanel()}${compareHtml}${renderMockAdapterPreview()}${renderFixtureMatchPreview()}`;
   }
 
@@ -6970,14 +7055,14 @@
   function mockMatchCountForMarket(marketIdValue) {
     const pool = allSportsPool();
     if (pool.length) {
-      return pool.filter(r => (r.matchedMarketId || r.marketId || r.market) === marketIdValue).length;
+      return liveMarketCountMap().get(marketIdValue) || 0;
     }
     return mockOddsRecords().filter(record => record.matchedMarketId === marketIdValue || record.marketId === marketIdValue).length;
   }
 
   function renderMockMarketHint(marketIdValue) {
-    const count = mockMatchCountForMarket(marketIdValue);
     const isLivePool = allSportsPool().length > 0;
+    const count = isLivePool ? (liveMarketCountMap().get(marketIdValue) || 0) : mockMatchCountForMarket(marketIdValue);
     return count ? `<span class="v554-mock-market-hint ${isLivePool ? "is-live" : ""}" aria-label="Eşleşme sayısı">${isLivePool ? "canlı" : "demo"}: ${count}</span>` : "";
   }
 
