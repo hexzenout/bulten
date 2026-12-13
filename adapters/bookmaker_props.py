@@ -188,6 +188,12 @@ def _scan_iddaa_matches() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str], D
             852: "total_shots",
             799: "shots_on_target",
             794: "player_card",
+            831: "points",
+            832: "rebounds",
+            833: "assists",
+            834: "steals",
+            835: "blocks",
+            836: "threes",
         }
         plus_re = re.compile(r"\s+(\d+)\+\s*$")
 
@@ -287,6 +293,15 @@ def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, st
                 "sport": sp_path,
             })
 
+        XBET_GT52_MAP = {
+            119: ("anytime_goal", 0.5),
+            737: ("goals_2plus", 1.5),
+            2732: ("assists", 0.5),
+            3201: ("player_card", 0.5),
+            3217: ("shots_on_target", None),
+            3357: ("total_shots", None),
+        }
+
         def _inspect_v3_props(g: Dict[str, Any]) -> List[Tuple[str, str, float, Optional[float], Optional[float], str]]:
             gid = str(g.get("id") or "")
             if not gid or g.get("sport") != "football":
@@ -303,20 +318,29 @@ def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, st
                     continue
                 for eg in (sg.get("eventGroups") or []):
                     eg_gid = eg.get("groupId")
-                    if eg_gid not in (119, 737):
+                    if eg_gid not in XBET_GT52_MAP:
                         continue
-                    mkey = "anytime_goal" if eg_gid == 119 else "goals_2plus"
-                    lval = 0.5 if eg_gid == 119 else 1.5
+                    mkey, fixed_line = XBET_GT52_MAP[eg_gid]
                     for ev in xb._flatten_group_events(eg):
                         pname = str(ev.get("playerName") or (ev.get("player") or {}).get("name") or "").strip()
                         cf = ev.get("cf")
                         if not pname or cf is None:
                             continue
+                        if fixed_line is not None:
+                            lval = fixed_line
+                        else:
+                            raw_p = ev.get("parameter")
+                            if raw_p is None:
+                                continue
+                            try:
+                                lval = round(float(raw_p), 1)
+                            except Exception:
+                                continue
                         try:
                             fv = round(float(cf), 2)
                         except Exception:
                             continue
-                        if 1.10 <= fv <= 25.0:
+                        if 1.04 <= fv <= 25.0:
                             found.append((normalize_text(pname), mkey, lval, fv, None, by_live))
             return found
 

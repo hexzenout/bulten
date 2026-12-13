@@ -67,10 +67,41 @@ export default async function handler(req, res) {
   }
 
   try {
-    const [sb, dirData, injData] = await Promise.all([
+    const IDDAA_NBA_ST = { 831: "points", 832: "rebounds", 833: "assists", 834: "steals", 835: "blocks", 836: "threes" };
+    async function fetchIddaaNbaProps() {
+      const map = new Map();
+      try {
+        const bk = await fetchJson("https://sportsbookv2.iddaa.com/sportsbook/events?st=2&type=0&version=0", 3800);
+        const evs = (bk?.data?.events || []).filter(e => e && (e.m?.length || 0) >= 40).slice(0, 14);
+        const dets = await Promise.all(evs.map(e => fetchJson(`https://sportsbookv2.iddaa.com/sportsbook/event/${e.i}`, 3500)));
+        for (const det of dets) {
+          for (const m of (det?.data?.m || [])) {
+            const mkey = IDDAA_NBA_ST[m?.st];
+            if (!mkey) continue;
+            for (const o of (m.o || [])) {
+              const rawName = String(o?.n || "").trim();
+              const oddVal = Number(o?.odd);
+              if (!rawName || !Number.isFinite(oddVal) || oddVal <= 1.01 || oddVal > 25) continue;
+              const pm = rawName.match(/^(.+?)\s+(\d+)\+\s*$/);
+              if (!pm) continue;
+              const pnorm = norm(pm[1]);
+              const lineVal = Number((Number(pm[2]) - 0.5).toFixed(1));
+              map.set(`${pnorm}|${mkey}|${lineVal}`, Number(oddVal.toFixed(2)));
+              if (!map.has(`${pnorm}|${mkey}|any`) || Math.abs(oddVal - 1.85) < Math.abs(map.get(`${pnorm}|${mkey}|any`).odd - 1.85)) {
+                map.set(`${pnorm}|${mkey}|any`, { line: lineVal, odd: Number(oddVal.toFixed(2)) });
+              }
+            }
+          }
+        }
+      } catch (_) {}
+      return map;
+    }
+
+    const [sb, dirData, injData, iddaaNbaMap] = await Promise.all([
       fetchJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard", 5000),
       fetchJson("https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=false&page=1&limit=350&sort=general.avgMinutes:desc", 5000),
-      fetchJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries", 5000)
+      fetchJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries", 5000),
+      fetchIddaaNbaProps()
     ]);
 
     const events = (sb?.events || []).filter(e => e?.competitions?.[0]?.status?.type?.state !== "post");
@@ -238,13 +269,30 @@ export default async function handler(req, res) {
       const starsOut = (starsOutByTeam.get(matchedTn) || []).filter(s => !s.toLowerCase().includes(ainfo.name.toLowerCase())).slice(0, 2);
       if (starsOut.length && recSide === "Üst" && !playerOut) edgeScore = Math.min(99, edgeScore + 6);
 
+      const pnorm = norm(ainfo.name);
+      const exactIddaaOdd = iddaaNbaMap.get(`${pnorm}|${p.marketKey}|${Number(p.line.toFixed(1))}`);
+      const books = [];
+      const openBookNames = [];
+      if (exactIddaaOdd) {
+        books.push({
+          book: "İddaa",
+          status: "live_prop",
+          overOdd: exactIddaaOdd,
+          underOdd: null,
+          targetOdd: exactIddaaOdd,
+          url: "https://www.iddaa.com"
+        });
+        openBookNames.push("İddaa");
+      }
+
       props.push({
         id: `nba-prop-${p.eventId}-${p.athleteId}-${p.marketKey}`,
         sport: "basketball", leagueShort: "NBA", leagueGroup: "nba",
         eventId: p.eventId, match: p.match, home: p.home, away: p.away, kickoff: p.kickoff, isLive: p.isLive,
         athleteId: p.athleteId, player: ainfo.name, playerOut, team: teamLabel, pos: ainfo.pos,
         marketKey: p.marketKey, marketLabel: p.marketLabel, marketShort: p.marketShort,
-        line: p.line, openLine: p.openLine, lineMove: p.lineMove, overOdd: p.overOdd, underOdd: p.underOdd,
+        line: p.line, openLine: p.openLine, lineMove: p.lineMove, overOdd: exactIddaaOdd || p.overOdd, underOdd: p.underOdd,
+        books, openBookNames, bestBook: exactIddaaOdd ? "İddaa" : "", bestBookOdd: exactIddaaOdd || p.overOdd, bestBookUrl: exactIddaaOdd ? "https://www.iddaa.com" : "",
         last5: vals5, last10: vals10, avg5, avg10, avgMin5, gamesCount: n10,
         hit5Over, hit10Over, pct5Over, pct10Over, hit5Under, hit10Under, pct5Under, pct10Under,
         recSide, recPct, recHitStr, starsOut, edgeScore, ladder: buildLadder(p.line, p.step, vals10)

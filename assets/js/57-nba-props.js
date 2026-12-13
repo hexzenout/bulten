@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1344";
+  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1345";
   const LIVE_API_URL = "/api/nba-props";
 
   const BOOK_TABS = [
