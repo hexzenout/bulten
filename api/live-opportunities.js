@@ -106,6 +106,10 @@ async function scanLiveFootball() {
     const hSot = statNum(hStats, ["shotsontarget", "shots on target"]);
     const aSot = statNum(aStats, ["shotsontarget", "shots on target"]);
     const totalSot = hSot + aSot;
+    const hShots = statNum(hStats, ["totalshots", "total shots", "shots"]);
+    const aShots = statNum(aStats, ["totalshots", "total shots", "shots"]);
+    const hPoss = statNum(hStats, ["possessionpct", "possession"]);
+    const aPoss = statNum(aStats, ["possessionpct", "possession"]);
 
     const opps = [];
 
@@ -274,6 +278,38 @@ async function scanLiveFootball() {
         liveStats: { hRed, aRed, hCorners, aCorners, hSot, aSot },
         reason: `Dk ${minute}, skor ${hGoals}-${aGoals} ama maçta şimdiden ${totalSot} isabetli şut (${hSot}-${aSot}) ve ${totalCorners} korner var.${preLine ? ` Maç öncesi piyasa baremi ${preLine} gol bekliyordu.` : ""} Canlı oran skora göre fazla şişmiş durumda → ${nextLine} Üst değerli bölge.`
       });
+    }
+
+    // 4) TAKIM ŞUT & TOPA HAKİMİYET TEMPOSU (Örn: Dk 70, takımın 12 şutu var -> 13.5 Şut Üst / 2 şut daha)
+    if (minute >= 52 && minute <= 80 && goalDiff <= 1) {
+      for (const [tName, tShots, tPoss, tSot] of [[home, hShots, hPoss, hSot], [away, aShots, aPoss, aSot]]) {
+        const shotPace90 = (tShots / Math.max(1, minute)) * 90;
+        if (tShots >= 10 && (shotPace90 >= 14.5 || (minute >= 65 && tShots >= 12)) && (tPoss === 0 || tPoss >= 55)) {
+          const nextShotLine = Number((tShots + 1.5).toFixed(1));
+          const remMin = Math.max(10, 94 - minute);
+          const expRemShots = (shotPace90 / 90) * remMin;
+          if (expRemShots >= 2.2) {
+            const edgePct = Number(Math.min(18, 6.5 + (expRemShots - 2.0) * 3.5).toFixed(1));
+            opps.push({
+              id: `live-shots-${eid}-${tName.slice(0, 6)}`,
+              sport: "football",
+              league: lgName,
+              match: `${home} - ${away}`,
+              home,
+              away,
+              minute,
+              score: `${hGoals}-${aGoals}`,
+              badge: `🎯 ŞUT KUŞATMASI (${tShots} Şut)`,
+              pick: `${tName} ${nextShotLine} Şut Üst (+2 Şut)`,
+              edgePct,
+              fairOdd: 1.65,
+              preLine,
+              liveStats: { hRed, aRed, hCorners, aCorners, hSot, aSot },
+              reason: `Dk ${minute}'da ${tName} şimdiden ${tShots} şut (${tSot} isabetli${tPoss ? `, %${tPoss} topa sahip olma` : ""}) çekti ve skor ${hGoals}-${aGoals}. Kalan ~${remMin} dk'da en az 2 şut daha çekmesi (beklenen ${expRemShots.toFixed(1)} şut) çok yüksek ihtimal.`
+            });
+          }
+        }
+      }
     }
 
     return opps;

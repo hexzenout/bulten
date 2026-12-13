@@ -6259,7 +6259,7 @@
       const r = pool[i];
       if (!r || isPolymarketRecord(r) || isBlockedLotteryMarket(r)) continue;
       const cur = Number(r.current || 0);
-      if (cur < 1.15 || cur > 2.65) continue;
+      if (cur < 1.12 || cur > 3.40) continue;
       const sp = String(r.sport || "football").toLowerCase();
       const fn = String(r.fixtureNorm || r.match || "").toLowerCase();
       const mk = String(r.matchedMarketId || r.marketId || r.market || "").toLowerCase();
@@ -6289,8 +6289,8 @@
       const refRec = sorted[1];
       const bOdd = Number(best.current || 0);
       const rOdd = Number(refRec.current || 0);
-      // Yalnızca yüksek tutma ihtimalli (1.32 - 2.35) gerçek kasa büyütme fırsatları; sürpriz/piyango oranlar elenir
-      if (bOdd < 1.32 || bOdd > 2.35 || rOdd < 1.15 || rOdd > 2.25) continue;
+      // Gerçekçi kasa büyütme bandı (1.20 - 3.20): hem sağlam düşük oranlı favoriler hem 2.50-3.00 arası değerli fırsatlar; 4-6 oranlı piyango sürprizler elenir
+      if (bOdd < 1.20 || bOdd > 3.20 || rOdd < 1.10 || rOdd > 2.95) continue;
       const edgePct = Number((((bOdd / rOdd) - 1) * 100).toFixed(1));
       if (edgePct < 4.0 || edgePct > 35.0) continue;
       const refBookName = String(refRec.bookmaker || refRec.source || "Piyasa").toUpperCase();
@@ -6323,12 +6323,12 @@
       const cur = Number(r.current || 0);
       const ev = Number(r.evPct || 0);
       const gap = Number(r.lineGap || 0);
-      if (cur < 1.32 || cur > 2.35) return false;
+      if (cur < 1.20 || cur > 3.20) return false;
       if (ev > 35) return false;
       if (r.referenceOdd && cur > Number(r.referenceOdd) * 1.40) return false;
       const hasRealPriceEdge = ev >= 4.0 && Number(r.referenceOdd || 0) > 1.01;
-      const hasRealLineGap = gap >= 1.5 && cur >= 1.55 && cur <= 2.30;
-      const hasStatEdge = Boolean(r.statAlert) && ev >= 4.0 && cur >= 1.40;
+      const hasRealLineGap = gap >= 1.5 && cur >= 1.45 && cur <= 2.90;
+      const hasStatEdge = Boolean(r.statAlert) && ev >= 4.0 && cur >= 1.25;
       return hasRealPriceEdge || hasRealLineGap || hasStatEdge;
     });
     const crossBook = computeCrossBookOpportunities(pool).filter(r => state.sport === "all" || r.sport === state.sport);
