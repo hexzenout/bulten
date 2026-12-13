@@ -6181,30 +6181,37 @@
     });
 
     const actNorm = String(activeBookmaker || "").toLowerCase();
-    const openHtml = openNames.length
-      ? `<span style="font-size:11px;color:#8fa3b8;font-weight:600;margin-right:2px;"><i class="fa-solid fa-layer-group"></i> Açık Bürolar:</span>` +
-        openNames.map(name => {
-          const href = mergedUrls[name] || "#";
-          const isPrimary = actNorm && name.toLowerCase().includes(actNorm);
-          const badgeStyle = isPrimary
-            ? "display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;text-decoration:none;background:rgba(255,209,102,.18);border:1px solid rgba(255,209,102,.65);color:#ffd166;"
-            : "display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:#d7e2ee;";
-          return `<a class="v546-site-btn v546-open-book-badge" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer" style="${badgeStyle}" title="${escapeAttr(name)} — Canlı bültende aç">${escapeHtml(name)} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9px;opacity:.75;"></i></a>`;
-        }).join("")
-      : "";
+    const openBadgesHtml = openNames.map(name => {
+      const href = mergedUrls[name] || "#";
+      const isPrimary = actNorm && name.toLowerCase().includes(actNorm);
+      const badgeStyle = isPrimary
+        ? "display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;text-decoration:none;background:rgba(16,185,129,.22);border:1px solid rgba(16,185,129,.6);color:#6ee7b7;"
+        : "display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600;text-decoration:none;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.32);color:#a7f3d0;";
+      return `<a class="v546-site-btn v546-open-book-badge" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer" style="${badgeStyle}" title="${escapeAttr(name)} — Doğrulanan canlı bültende aç">${escapeHtml(name)} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9px;opacity:.75;"></i></a>`;
+    }).join("");
 
-    const otherHtml = closedBooks.length
-      ? `<details class="v546-other-sites-dd" style="display:inline-block;position:relative;">
-          <summary style="list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:6px;font-size:11px;font-weight:600;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);color:#9fb2c7;user-select:none;">
-            <i class="fa-solid fa-globe" style="font-size:10px;opacity:.8;"></i> Diğer Siteler (${closedBooks.length}) <i class="fa-solid fa-chevron-down" style="font-size:9px;opacity:.75;"></i>
-          </summary>
-          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(12,18,28,.92);border:1px solid rgba(255,255,255,.12);">
-            ${closedBooks.map(([bName, bUrl]) => `<a class="v546-site-btn" href="${escapeAttr(bUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#cbd5e1;">${escapeHtml(bName)} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9px;opacity:.7;"></i></a>`).join("")}
+    const summaryLabel = openNames.length === 1
+      ? `Açık Büro: ${escapeHtml(openNames[0])}`
+      : (openNames.length > 1 ? `Açık Bürolar (${openNames.length})` : "Bürolar");
+
+    const manualOtherHtml = closedBooks.length
+      ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08);">
+          <span style="display:block;font-size:10px;color:#64748b;margin-bottom:4px;">Manuel kontrol (bu market doğrulanmadı):</span>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;">
+            ${closedBooks.map(([bName, bUrl]) => `<a class="v546-site-btn" href="${escapeAttr(bUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:5px;font-size:10.5px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:#94a3b8;">${escapeHtml(bName)} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:8.5px;opacity:.65;"></i></a>`).join("")}
           </div>
-        </details>`
+        </div>`
       : "";
 
-    return `${openHtml}${otherHtml}`;
+    return `<details class="v546-open-books-dd" style="display:inline-block;width:100%;">
+      <summary style="list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:7px;font-size:11px;font-weight:700;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);color:#6ee7b7;user-select:none;">
+        <i class="fa-solid fa-circle-check" style="font-size:10px;"></i> ${summaryLabel} <i class="fa-solid fa-chevron-down" style="font-size:9px;opacity:.8;"></i>
+      </summary>
+      <div style="margin-top:6px;padding:7px 9px;border-radius:8px;background:rgba(12,18,28,.94);border:1px solid rgba(255,255,255,.12);">
+        ${openNames.length ? `<div style="display:flex;flex-wrap:wrap;gap:5px;">${openBadgesHtml}</div>` : `<span style="font-size:11px;color:#94a3b8;">Doğrulanmış açık büro kaydı yok.</span>`}
+        ${manualOtherHtml}
+      </div>
+    </details>`;
   }
 
   function renderQuickPlaySites() {
@@ -6343,7 +6350,7 @@
               <span>${escapeHtml(buildHotValueReason(r, edge))}</span>
               ${timeLine ? `<small><i class="fa-regular fa-clock"></i> ${escapeHtml(timeLine)}</small>` : ""}
             </div>
-            <div class="v546-site-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;"><span>Verisi Doğrulanan Bürolar:</span>${renderRecordOpenBooks(r, r.bookmaker || r.source)}</div>
+            <div class="v546-site-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;">${renderRecordOpenBooks(r, r.bookmaker || r.source)}</div>
             <div class="v546-hot-foot">
               <span class="stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
               <div class="v546-hot-btns">
