@@ -41,7 +41,11 @@ export default async function handler(req, res) {
   }
 
   function norm(s) {
-    return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+    return String(s || "").toLowerCase()
+      .replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u")
+      .replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   }
 
   function parseMade(v) {
@@ -68,8 +72,18 @@ export default async function handler(req, res) {
 
   try {
     const IDDAA_NBA_ST = { 831: "points", 832: "rebounds", 833: "assists", 834: "steals", 835: "blocks", 836: "threes" };
+    const IDDAA_MKEY_META = {
+      points: { label: "Sayı (Puan)", short: "Sayı" },
+      rebounds: { label: "Ribaund", short: "Ribaund" },
+      assists: { label: "Asist", short: "Asist" },
+      threes: { label: "Üçlük (3PT)", short: "3PT" },
+      steals: { label: "Top Çalma", short: "Top Çalma" },
+      blocks: { label: "Blok", short: "Blok" }
+    };
     async function fetchIddaaNbaProps() {
       const map = new Map();
+      const extraMatches = [];
+      const extraProps = [];
       try {
         const [compData, bkPre, bkLive] = await Promise.all([
           fetchJson("https://sportsbookv2.iddaa.com/sportsbook/competitions", 3500),
@@ -82,33 +96,76 @@ export default async function handler(req, res) {
         const evs = allEvs.filter(e => {
           if (!e || !e.i || seenEv.has(e.i)) return false;
           const cname = compMap.get(String(e.ci || "")) || "";
-          const isNbaOrTop = cname.includes("nba") || cname.includes("euroleague") || cname.includes("eurolig") || Number(e.mc || e.mbc || 0) >= 35;
-          if (!isNbaOrTop) return false;
+          if (/kolej|kadın|kadin|u19|u20|u21|g-?lig/i.test(cname)) return false;
+          const isNbaOrEl = cname.includes("nba") || cname.includes("amerika basketbol") || cname.includes("euroleague") || cname.includes("eurolig");
+          if (!isNbaOrEl) return false;
           seenEv.add(e.i);
           return true;
         }).slice(0, 16);
-        const dets = await Promise.all(evs.map(e => fetchJson(`https://sportsbookv2.iddaa.com/sportsbook/event/${e.i}`, 3500)));
-        for (const det of dets) {
+        const dets = await Promise.all(evs.map(async e => {
+          const det = await fetchJson(`https://sportsbookv2.iddaa.com/sportsbook/event/${e.i}`, 3500);
+          return { ev: e, det };
+        }));
+        for (const { ev, det } of dets) {
+          const cname = compMap.get(String(ev.ci || "")) || "";
+          const isEl = cname.includes("euroleague") || cname.includes("eurolig");
+          const lgShort = isEl ? "EuroLeague" : "NBA";
+          const lgGroup = isEl ? "euroleague" : "nba";
+          const home = String(ev.hn || "").trim();
+          const away = String(ev.an || "").trim();
+          const matchName = `${home} - ${away}`;
+          const kickoff = ev.d ? new Date(Number(ev.d) * 1000).toISOString() : "";
+          const eventId = `iddaa-bk-${ev.i}`;
+          const bestByPlayerMkt = new Map();
           for (const m of (det?.data?.m || [])) {
             const mkey = IDDAA_NBA_ST[m?.st];
             if (!mkey) continue;
             for (const o of (m.o || [])) {
               const rawName = String(o?.n || "").trim();
               const oddVal = Number(o?.odd);
-              if (!rawName || !Number.isFinite(oddVal) || oddVal <= 1.01 || oddVal > 25) continue;
+              if (!rawName || !Number.isFinite(oddVal) || oddVal <= 1.05 || oddVal > 25) continue;
               const pm = rawName.match(/^(.+?)\s+(\d+)\+\s*$/);
               if (!pm) continue;
-              const pnorm = norm(pm[1]);
+              const cleanPlayer = pm[1].trim();
+              const pnorm = norm(cleanPlayer);
               const lineVal = Number((Number(pm[2]) - 0.5).toFixed(1));
-              map.set(`${pnorm}|${mkey}|${lineVal.toFixed(1)}`, Number(oddVal.toFixed(2)));
-              if (!map.has(`${pnorm}|${mkey}|any`) || Math.abs(oddVal - 1.85) < Math.abs(map.get(`${pnorm}|${mkey}|any`).odd - 1.85)) {
-                map.set(`${pnorm}|${mkey}|any`, { line: lineVal, odd: Number(oddVal.toFixed(2)) });
+              const oddFixed = Number(oddVal.toFixed(2));
+              map.set(`${pnorm}|${mkey}|${lineVal.toFixed(1)}`, oddFixed);
+              const pmKey = `${pnorm}|${mkey}`;
+              const prev = bestByPlayerMkt.get(pmKey);
+              if (!prev || Math.abs(oddFixed - 1.85) < Math.abs(prev.odd - 1.85)) {
+                bestByPlayerMkt.set(pmKey, { player: cleanPlayer, pnorm, mkey, line: lineVal, odd: oddFixed });
               }
             }
           }
+          let evPropCnt = 0;
+          for (const item of bestByPlayerMkt.values()) {
+            evPropCnt += 1;
+            const mm = IDDAA_MKEY_META[item.mkey] || { label: item.mkey, short: item.mkey };
+            const bk = { book: "İddaa", status: "live_prop", overOdd: item.odd, underOdd: null, targetOdd: item.odd, url: "https://www.iddaa.com/program/basketbol" };
+            extraProps.push({
+              id: `iddaa-bk-prop-${ev.i}-${item.pnorm.replace(/\s+/g, "_")}-${item.mkey}-${String(item.line).replace(".", "_")}`,
+              sport: "basketball", leagueShort: lgShort, leagueGroup: lgGroup,
+              eventId, match: matchName, home, away, kickoff, isLive: false,
+              athleteId: item.pnorm, player: item.player, playerOut: "", team: "", pos: "",
+              marketKey: item.mkey, marketLabel: mm.label, marketShort: mm.short,
+              line: item.line, openLine: item.line, lineMove: 0,
+              overOdd: item.odd, underOdd: null,
+              books: [bk], openBookNames: ["İddaa"],
+              bestBook: "İddaa", bestBookOdd: item.odd, bestBookUrl: "https://www.iddaa.com/program/basketbol",
+              last5: [], last10: [], gamesCount: 0, recSide: "", recPct: 0, recHitStr: "", starsOut: [], edgeScore: 48, ladder: []
+            });
+          }
+          if (evPropCnt > 0) {
+            extraMatches.push({
+              eventId, sport: "basketball", leagueShort: lgShort, leagueGroup: lgGroup,
+              match: matchName, home, away, homeShort: home, awayShort: away,
+              kickoff, isLive: false, propsCount: evPropCnt
+            });
+          }
         }
       } catch (_) {}
-      return map;
+      return { map, extraMatches, extraProps };
     }
 
     const XBET_HEADERS = {
@@ -292,13 +349,14 @@ export default async function handler(req, res) {
       return { map, extraMatches, extraProps };
     }
 
-    const [sb, dirData, injData, iddaaNbaMap, xbetBkRes] = await Promise.all([
+    const [sb, dirData, injData, iddaaBkRes, xbetBkRes] = await Promise.all([
       fetchJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard", 5000),
       fetchJson("https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=false&page=1&limit=350&sort=general.avgMinutes:desc", 5000),
       fetchJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries", 5000),
       fetchIddaaNbaProps(),
       fetchXbetNbaProps()
     ]);
+    const iddaaNbaMap = iddaaBkRes?.map || new Map();
     const xbetNbaMap = xbetBkRes?.map || new Map();
 
     const events = (sb?.events || []).filter(e => e?.competitions?.[0]?.status?.type?.state !== "post");
@@ -526,6 +584,36 @@ export default async function handler(req, res) {
       });
     }
 
+    if (iddaaBkRes?.extraProps?.length) {
+      const existingExact = new Set(props.map(p => `${norm(p.player)}|${p.marketKey}|${Number(p.line || 0).toFixed(1)}`));
+      const existingMatchNorms = new Set(matches.map(m => `${norm(m.home)}|${norm(m.away)}`));
+      for (const ep of iddaaBkRes.extraProps) {
+        const ek = `${norm(ep.player)}|${ep.marketKey}|${Number(ep.line || 0).toFixed(1)}`;
+        if (existingExact.has(ek)) continue;
+        existingExact.add(ek);
+        // Also attach 1xBet / Betandyou if it has the exact same player+market+line!
+        const xbHit = xbetNbaMap.get(ek);
+        if (xbHit && (xbHit.overOdd || xbHit.underOdd)) {
+          const xbBook = { book: "1xBet / Betandyou", status: "live_prop", overOdd: xbHit.overOdd || xbHit.underOdd, underOdd: xbHit.underOdd ?? null, targetOdd: xbHit.overOdd || xbHit.underOdd, url: "/api/book-redirect?book=1xbet" };
+          ep.books.push(xbBook);
+          ep.books.sort((a, b) => Number(b.targetOdd || 0) - Number(a.targetOdd || 0));
+          ep.openBookNames = ep.books.map(b => b.book);
+          ep.bestBook = ep.books[0].book;
+          ep.bestBookOdd = ep.books[0].targetOdd;
+          ep.bestBookUrl = ep.books[0].url;
+          ep.overOdd = ep.books[0].overOdd;
+          ep.underOdd = ep.books[0].underOdd ?? null;
+        }
+        props.push(ep);
+      }
+      for (const em of (iddaaBkRes.extraMatches || [])) {
+        const mk = `${norm(em.home)}|${norm(em.away)}`;
+        if (!existingMatchNorms.has(mk)) {
+          existingMatchNorms.add(mk);
+          matches.push(em);
+        }
+      }
+    }
     if (xbetBkRes?.extraMatches?.length) matches.push(...xbetBkRes.extraMatches);
     if (xbetBkRes?.extraProps?.length) props.push(...xbetBkRes.extraProps);
     props.sort((a, b) => (Boolean(b.recSide) - Boolean(a.recSide)) || (b.edgeScore - a.edgeScore) || (b.starsOut.length - a.starsOut.length));
