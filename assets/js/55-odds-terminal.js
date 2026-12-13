@@ -6915,35 +6915,108 @@
   }
 
   function formatPillLabelForOdd(o, hasMarketFilter) {
-    const mKey = String(o.matchedMarketId || o.marketId || o.market || "");
+    const mKey = String(o.matchedMarketId || o.marketId || o.market || "").toLowerCase();
     const mLabel = String(o.marketLabel || "");
+    const sp = String(o.sport || "").toLowerCase();
+    const outStr = String(o.outcome || "").trim();
     if (hasMarketFilter) {
-      return o.line != null ? `${o.line} ${o.outcome}` : String(o.outcome || "");
+      return o.line != null && !outStr.includes(String(o.line)) ? `${o.line} ${outStr}`.trim() : outStr;
     }
-    if (mKey === "football.result.full_time_1x2" || mKey === "basket.match_winner" || mKey === "match_winner" || mKey === "basket_match_winner") {
-      return `MS ${o.outcome}`;
+    if (mKey === "football.result.full_time_1x2" || mKey === "basket.match_winner" || mKey === "match_winner" || mKey === "basket_match_winner" || mKey === "tennis.match_winner" || mKey === "volleyball.match_winner") {
+      return `MS ${outStr}`;
     }
-    if (mKey.includes("ilk_5_dakika_korner")) return `İlk 5Dk Korner: ${o.outcome}`;
-    if (mKey.includes("ilk_15_dakika_korner")) return `İlk 15Dk Korner: ${o.outcome}`;
-    if (mKey.includes("ilk_5_kornere")) return `İlk 5 Korner: ${o.outcome}`;
-    if (mKey.includes("corner") || mKey.includes("korner")) return `${o.line ?? ""} Korner ${o.outcome}`.trim();
-    if (mKey.includes("kirmizi_kart")) return `Kırmızı Kart: ${o.outcome}`;
-    if (mKey.includes("ilk_15_dakika_kart")) return `İlk 15Dk Kart: ${o.outcome}`;
-    if (mKey.includes("cards") || mKey.includes("kart")) return `${o.line ?? ""} Kart ${o.outcome}`.trim();
-    if (mKey.includes("1_15_olur_olmaz")) return `1-15Dk Gol: ${o.outcome}`;
-    if (mKey.includes("karsilikli_gol")) return `KG ${o.outcome}`;
-    if (mKey.includes("ilk_ceyrek_sonucu")) return `1.Ç ${o.outcome}`;
-    if (mKey.includes("ilk_ceyrek_toplam")) return `1.Ç ${o.line ?? ""} ${o.outcome}`.trim();
-    if (mKey.includes("ilk_yari_sonucu")) return `İY ${o.outcome}`;
-    if (mKey.includes("sayiya_ulasan")) return `İlk ${o.line ?? ""} Sayı: ${o.outcome}`;
-    if (mLabel && o.line != null) {
+    if (mKey.includes("ilk_5_dakika_korner")) return `İlk 5Dk Korner: ${outStr}`;
+    if (mKey.includes("ilk_15_dakika_korner")) return `İlk 15Dk Korner: ${outStr}`;
+    if (mKey.includes("ilk_5_kornere")) return `İlk 5 Korner: ${outStr}`;
+    if (mKey.includes("corner") || mKey.includes("korner")) return `${o.line ?? ""} Korner ${outStr}`.trim();
+    if (mKey.includes("kirmizi_kart")) return `Kırmızı Kart: ${outStr}`;
+    if (mKey.includes("her_iki_takim_da_kart")) return `Her İki Takım Kart: ${outStr}`;
+    if (mKey.includes("ilk_15_dakika_kart")) return `İlk 15Dk Kart: ${outStr}`;
+    if (mKey.includes("cards") || mKey.includes("kart")) return `${o.line ?? ""} Kart ${outStr}`.trim();
+    if (mKey.includes("1_15_olur_olmaz")) return `1-15Dk Gol: ${outStr}`;
+    if (mKey.includes("karsilikli_gol") || mKey === "both_teams_to_score") return `KG ${outStr}`;
+    if (mKey.includes("ilk_ceyrek_sonucu")) return `1.Ç ${outStr}`;
+    if (mKey.includes("ilk_ceyrek_toplam")) return `1.Ç ${o.line ?? ""} ${outStr}`.trim();
+    if (mKey.includes("ilk_yari_sonucu")) return `İY ${outStr}`;
+    if (mKey.includes("sayiya_ulasan")) return `İlk ${o.line ?? ""} Sayı: ${outStr}`;
+    if (mKey.includes("handicap") || mKey.includes("handikap")) {
+      const mParen = outStr.match(/\(([+-]?[\d.]+)\)/);
+      if (mParen) {
+        const teamPart = outStr.replace(mParen[0], "").trim();
+        const shortTeam = teamPart.length > 14 ? teamPart.split(/\s+/).slice(0, 2).join(" ").slice(0, 14) : teamPart;
+        return `Hcp ${shortTeam} (${mParen[1]})`.trim();
+      }
+      return o.line != null ? `Hcp ${outStr} (${Number(o.line) > 0 ? "+" : ""}${o.line})` : `Hcp ${outStr}`;
+    }
+    if (o.line != null) {
+      if (sp === "basketball" || mKey.includes("total_points")) {
+        const prefix = /team1|ev_sahibi|home/i.test(mKey) ? "Ev " : (/team2|deplasman|away/i.test(mKey) ? "Dep " : "Top. ");
+        return `${prefix}${o.line} ${outStr}`.trim();
+      }
+      if (sp === "tennis" || mKey.includes("total_sets")) {
+        return `Oyun ${o.line} ${outStr}`.trim();
+      }
+      if (sp === "volleyball") {
+        return `Top. ${o.line} ${outStr}`.trim();
+      }
       const prefix = /first_half|ilk_yari|1h/i.test(mKey) ? "İY "
-        : /home|ev_sahibi/i.test(mKey) ? "Ev "
-        : /away|deplasman/i.test(mKey) ? "Dep "
+        : /second_half|ikinci_yari|2h/i.test(mKey) ? "2Y "
+        : /home|ev_sahibi|team1/i.test(mKey) ? "Ev "
+        : /away|deplasman|team2/i.test(mKey) ? "Dep "
         : "";
-      return `${prefix}${o.line} ${o.outcome}`.trim();
+      const unit = (mKey.includes("goal") || mKey.includes("gol")) ? " Gol" : "";
+      return `${prefix}${o.line}${unit} ${outStr}`.trim();
     }
-    return `${mLabel ? mLabel.slice(0, 14) + " " : ""}${o.outcome}`.trim();
+    return `${mLabel ? mLabel.slice(0, 14) + " " : ""}${outStr}`.trim();
+  }
+
+  function pickCleanMatchOdds(oddsList, hasMarketFilter) {
+    if (hasMarketFilter) return oddsList.slice(0, 8);
+    // Keep at most 1 balanced main line per market family (closest to 1.85-1.95) + top stat/deep alerts
+    const statOdds = oddsList.filter(o => o.statAlert || Number(o.evPct || 0) >= 3 || Number(o.lineGap || 0) >= 1.5);
+    const byFamily = new Map();
+    for (const o of oddsList) {
+      const mKey = String(o.matchedMarketId || o.marketId || o.market || "").toLowerCase();
+      const fam = mKey.includes("match_winner") || mKey.includes("full_time_1x2") ? "ms"
+        : (mKey.includes("total_points") || mKey.includes("total_goals") || mKey.includes("total_sets") || /^football\.goals\./.test(mKey)) ? "total"
+        : (mKey.includes("handicap") || mKey.includes("handikap")) ? "hcp"
+        : (mKey.includes("btts") || mKey.includes("karsilikli_gol")) ? "btts"
+        : mKey;
+      if (!byFamily.has(fam)) byFamily.set(fam, []);
+      byFamily.get(fam).push(o);
+    }
+    const pickBestLinePair = (arr) => {
+      if (!arr || !arr.length) return [];
+      const byLine = new Map();
+      for (const o of arr) {
+        const lk = `${String(o.bookmaker || "").toLowerCase()}|${o.line ?? ""}`;
+        if (!byLine.has(lk)) byLine.set(lk, []);
+        byLine.get(lk).push(o);
+      }
+      let bestPair = [];
+      let bestScore = -999;
+      for (const pair of byLine.values()) {
+        const avgDist = pair.reduce((s, x) => s + Math.abs(Number(x.current || 2) - 1.90), 0) / pair.length;
+        const sc = (pair.length >= 2 ? 10 : 0) - avgDist;
+        if (sc > bestScore) { bestScore = sc; bestPair = pair; }
+      }
+      return bestPair.slice(0, 3);
+    };
+    const out = [];
+    const seen = new Set();
+    const pushArr = (arr, limit) => {
+      for (const o of arr) {
+        if (out.length >= limit) break;
+        if (!seen.has(o)) { seen.add(o); out.push(o); }
+      }
+    };
+    pushArr(statOdds.slice(0, 2), 2);
+    pushArr(pickBestLinePair(byFamily.get("ms")), 5);
+    pushArr(pickBestLinePair(byFamily.get("total")), 7);
+    pushArr(pickBestLinePair(byFamily.get("hcp")), 8);
+    if (out.length < 6) pushArr(pickBestLinePair(byFamily.get("btts")), 8);
+    if (out.length < 6) pushArr(oddsList, 6);
+    return out.slice(0, 8);
   }
 
   function renderLiveSportsMatchesDeck() {
@@ -7033,11 +7106,7 @@
           const engine = m.sport === "basketball" ? "basketball" : "football";
           const icon = engine === "basketball" ? "fa-basketball" : "fa-futbol";
           const settleSub = engine === "basketball" ? "Uzatmalar dahil maç sonunda sonuçlanır" : "90 dk normal süre sonunda sonuçlanır";
-          // Prioritize statistical/streak alerts & deep sub-markets (Korner, Kart, Faul, İlk 5 Dk, 1. Çeyrek) over plain MS 1/X/2
-          const statOdds = m.odds.filter(o => o.statAlert || Number(o.evPct || 0) >= 3 || Number(o.lineGap || 0) >= 1.5);
-          const deepOdds = m.odds.filter(o => !statOdds.includes(o) && /corner|korner|card|kart|streak|foul|faul|1_15|ilk_5|ceyrek|race|sayiya|karsilikli|total_/.test(String(o.matchedMarketId || o.marketId || o.market || "")));
-          const mainOdds = m.odds.filter(o => !statOdds.includes(o) && !deepOdds.includes(o));
-          const displayOdds = hasMarketFilter ? m.odds.slice(0, 8) : [...statOdds.slice(0, 4), ...deepOdds.slice(0, 4), ...mainOdds.slice(0, 3)].slice(0, 8);
+          const displayOdds = pickCleanMatchOdds(m.odds, hasMarketFilter);
           const firstOdd = m.odds[0] || {};
           const parts = String(m.match || "").split(" - ");
           const homeName = firstOdd.home || parts[0] || "";

@@ -496,8 +496,6 @@
               : `<span class="np-v1312-badge neutral">Son ${p.gamesCount || 5}: %${Math.max(p.pct10Over || 0, p.pct10Under || 0)}</span>`)}
         </div>
 
-        ${renderBookBadges(p)}
-
         <div class="np-v1312-market-bar">
           <div class="np-v1312-line-box">
             <span>${esc(p.marketLabel)}${isRealOdd && displayBook ? ` <small style="color:#64748b;">(${esc(displayBook)})</small>` : ""}</span>
@@ -653,7 +651,6 @@
               <span style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid rgba(245,158,11,.35);">${esc(leagueDisplayLabel(grp.leagueShort))}</span>
               <strong style="font-size:14px;color:#f8fafc;">${esc(grp.match)}</strong>
               <span style="font-size:12px;color:#94a3b8;">${esc(fmtKickoff(grp.kickoff))}</span>
-              ${openArr.length ? `<span style="font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(16,185,129,.14);color:#6ee7b7;border:1px solid rgba(16,185,129,.3);font-weight:700;">Doğrulanan: ${esc(openArr.join(" · "))}</span>` : ""}
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
               <span style="font-size:12px;color:#94a3b8;">${grp.items.length} oyuncu fırsatı</span>
@@ -723,7 +720,6 @@
                     </div>
                     <div style="font-size:11px;color:#94a3b8;">${esc(a.match)}</div>
                     ${renderFormLast5AndCollapsible10(a, isUnder, true)}
-                    ${renderBookBadges(a)}
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;">
                       ${isRealOdd ? `
                         <button type="button" class="np-v1312-odd-btn rec" style="padding:4px 10px;font-size:11px;"
@@ -742,7 +738,7 @@
 
         <div class="np-v1312-filters">
           <div class="np-v1312-row">
-            ${BOOK_TABS.map(([bKey, bLbl]) => {
+            ${BOOK_TABS.filter(([bKey]) => bKey === "all" || (bookCounts.get(bKey) || 0) > 0 || ui.book === bKey).map(([bKey, bLbl]) => {
               const cnt = bKey === "all" ? allProps.length : (bookCounts.get(bKey) || 0);
               return `<button type="button" class="np-v1312-pill ${ui.book === bKey ? "active" : ""}" data-np-book="${esc(bKey)}">${bLbl} (${cnt})</button>`;
             }).join("")}
