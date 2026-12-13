@@ -188,11 +188,20 @@
     }
   }
 
+  function isIddaaBook(name) {
+    const clean = String(name || "")
+      .toLowerCase()
+      .replace(/ı/g, "i")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    return clean.includes("iddaa") || clean.includes("nesine");
+  }
+
   function findBestDiscrepancyAlerts(propsList, minGapPct, sportLabel) {
     const found = [];
     for (const p of (propsList || [])) {
       const books = (Array.isArray(p?.books) ? p.books : [])
-        .filter(b => b && b.status === "live_prop" && !/iddaa/i.test(String(b.book || "")) && Number(b.targetOdd || b.overOdd || 0) > 1.05);
+        .filter(b => b && b.status === "live_prop" && !isIddaaBook(b.book) && Number(b.targetOdd || b.overOdd || 0) > 1.05);
       if (books.length >= 2) {
         const sorted = [...books].sort((a, b) => Number(b.targetOdd || b.overOdd) - Number(a.targetOdd || a.overOdd));
         const hi = sorted[0];

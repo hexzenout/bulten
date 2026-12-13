@@ -656,6 +656,39 @@
       </article>`;
   }
 
+  function renderTopBookLaunchBar() {
+    if (ui.book === "all") return "";
+    const pair = PAIRED_BOOKS[ui.book];
+    if (pair) {
+      return `
+        <div class="np-v1312-row" style="margin-top:6px;padding:7px 11px;border-radius:10px;background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.32);align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:11.5px;font-weight:800;color:#6ee7b7;"><i class="fa-solid fa-arrow-up-right-from-square"></i> ${esc(ui.book)} — Siteye Git:</span>
+          <details open style="display:inline-block;position:relative;">
+            <summary style="list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:7px;font-size:11.5px;font-weight:800;background:rgba(15,23,42,.88);border:1px solid rgba(52,211,153,.45);color:#ecfdf5;user-select:none;">
+              Büro Seç <i class="fa-solid fa-chevron-down" style="font-size:9px;"></i>
+            </summary>
+            <div style="display:inline-flex;align-items:center;gap:6px;margin-left:8px;flex-wrap:wrap;">
+              ${pair.map(p => `
+                <a href="${esc(resolveBookHref(p.label, ""))}" target="_blank" rel="noopener noreferrer"
+                  style="display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:8px;font-size:11.5px;font-weight:800;text-decoration:none;background:linear-gradient(135deg,#059669,#047857);color:#ffffff;border:1px solid rgba(110,231,183,.45);">
+                  ${esc(p.label)} Sitesine Git <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
+                </a>
+              `).join("")}
+            </div>
+          </details>
+        </div>`;
+    }
+    const href = resolveBookHref(ui.book, "");
+    return `
+      <div class="np-v1312-row" style="margin-top:6px;padding:7px 11px;border-radius:10px;background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.32);align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="font-size:11.5px;font-weight:800;color:#6ee7b7;"><i class="fa-solid fa-arrow-up-right-from-square"></i> ${esc(ui.book)}:</span>
+        <a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
+          style="display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:8px;font-size:11.5px;font-weight:800;text-decoration:none;background:linear-gradient(135deg,#059669,#047857);color:#ffffff;border:1px solid rgba(110,231,183,.45);">
+          ${esc(ui.book)} Sitesine Git <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
+        </a>
+      </div>`;
+  }
+
   function renderHtml(activeSport = "all") {
     if (!propsData) {
       return `<div class="si-empty-box"><i class="fa-solid fa-spinner fa-spin"></i> Tüm ligler ve bürolardaki oyuncu bahisleri yükleniyor...</div>`;
@@ -857,16 +890,12 @@
 
         <div class="np-v1312-filters">
           <div class="np-v1312-row">
-            ${BOOK_TABS.filter(([bKey]) => {
-              if (bKey === "all" || bKey === ui.book) return true;
-              const cnt = bookCounts.get(bKey) || 0;
-              if (cnt > 0) return true;
-              return bKey === "İddaa" || bKey === "1xBet / Betandyou" || bKey === "Stake";
-            }).map(([bKey, bLbl]) => {
+            ${BOOK_TABS.map(([bKey, bLbl]) => {
               const cnt = bKey === "all" ? allProps.length : (bookCounts.get(bKey) || 0);
               return `<button type="button" class="np-v1312-pill ${ui.book === bKey ? "active" : ""}" data-np-book="${esc(bKey)}">${bLbl} (${cnt})</button>`;
             }).join("")}
           </div>
+          ${renderTopBookLaunchBar()}
 
           <div class="np-v1312-row">
             ${allowedLeagueTabs.map(([lKey, lLbl]) => {
