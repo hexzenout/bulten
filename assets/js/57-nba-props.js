@@ -815,7 +815,7 @@
     }).slice(0, 6);
 
     return `
-      <section class="np-v1312-shell" data-np-hub="1" aria-label="Global Oyuncu Bahisleri ve Fırsat Radarı">
+      <section class="np-v1312-shell" data-np-hub="1" style="min-height:72vh;" aria-label="Global Oyuncu Bahisleri ve Fırsat Radarı">
         <div class="np-v1312-hero">
           <div>
             <span class="np-v1312-kicker"><i class="fa-solid fa-radar"></i> OYUNCU BAHİSLERİ & CANLI SERİ FIRSAT RADARI</span>
@@ -831,52 +831,6 @@
           <div class="np-v1312-kpi orange"><span>Toplam Oyuncu Bahsi</span><b>${allProps.length}</b><small>${matches.length} Maç · ${scopePlayersCount} Oyuncu</small></div>
           <div class="np-v1312-kpi hot"><span>🔥 Seri Yakalayan Fırsat</span><b>${scopeHotCount}</b><small>Son 5'te %75+ & Son 10'da %65+ tutanlar</small></div>
         </div>
-
-        ${visibleAlerts.length ? `
-          <div style="margin:14px 0;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(239,68,68,.13),rgba(245,158,11,.10));border:1px solid rgba(248,113,113,.38);">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-              <span style="font-size:12px;font-weight:900;letter-spacing:.4px;color:#fca5a5;">
-                🚨 ÖNE ÇIKAN OYUNCU FIRSATLARI
-              </span>
-              <span style="font-size:11px;color:#fcd34d;font-weight:700;">Son 5 sabit · Son 10 kart içinden açılır</span>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;">
-              ${visibleAlerts.map(a => {
-                const pickTxt = `${a.player}${a.team ? ` (${a.team})` : ""} · ${a.marketShort} ${a.line} ${a.recSide}`;
-                const alertActive = resolveActiveBookEntry(a);
-                const alertBook = cleanBookLabel(alertActive ? alertActive.book : a.bestBook) || "Büro";
-                const alertOdd = alertActive ? (alertActive.targetOdd || alertActive.overOdd) : a.bestBookOdd;
-                const alertUrl = alertActive ? (alertActive.url || a.bestBookUrl) : a.bestBookUrl;
-                const isUnder = a.recSide === "Alt";
-                const isRealOdd = Boolean(alertActive) || hasRealBookOdd(a);
-                return `
-                  <div style="background:rgba(15,23,42,.82);border:1px solid rgba(251,191,36,.32);border-radius:11px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                      <span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;background:rgba(239,68,68,.2);color:#fca5a5;">🚨 FIRSAT · ${esc(leagueDisplayLabel(a.leagueShort))}</span>
-                      <span style="font-size:11px;font-weight:800;color:#4ade80;">%${a.recPct} Seri</span>
-                    </div>
-                    <div style="font-size:13px;font-weight:800;color:#f8fafc;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                      <span>${esc(a.player)}</span>
-                      ${a.team ? `<span style="font-size:11px;padding:1px 6px;border-radius:5px;background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.32);color:#fde68a;font-weight:700;">${esc(a.team)}</span>` : ""}
-                      <span style="color:#fbbf24;">— ${esc(a.marketShort)} ${a.line} ${esc(a.recSide)}</span>
-                    </div>
-                    <div style="font-size:11px;color:#94a3b8;">${esc(a.match)}</div>
-                    ${renderFormLast5AndCollapsible10(a, isUnder, true)}
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;">
-                      ${isRealOdd && Number(alertOdd) > 1 ? `
-                        <button type="button" class="np-v1312-odd-btn rec" style="padding:4px 10px;font-size:11px;"
-                          data-open-sport-modal="1" data-sp-engine="${a.sport === "football" ? "football" : "basketball"}"
-                          data-sp-title="${esc(a.match)}" data-sp-pick="${esc(pickTxt)}"
-                          data-sp-odd="${esc(String(alertOdd))}" data-sp-stake="10">
-                          <span>${esc(alertBook)}</span><b>${Number(alertOdd).toFixed(2)}</b>
-                        </button>
-                      ` : `<span style="font-size:11px;color:#94a3b8;">Canlı oran için siteye geç</span>`}
-                      ${alertUrl || alertBook ? renderFooterGoLink(alertBook, alertUrl, true) : ""}
-                    </div>
-                  </div>`;
-              }).join("")}
-            </div>
-          </div>` : ""}
 
         <div class="np-v1312-filters">
           <div class="np-v1312-row" style="overflow:visible;">
@@ -929,6 +883,52 @@
             `).join("")}
           </div>
         </div>
+
+        ${visibleAlerts.length ? `
+          <div style="margin:14px 0;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(239,68,68,.13),rgba(245,158,11,.10));border:1px solid rgba(248,113,113,.38);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+              <span style="font-size:12px;font-weight:900;letter-spacing:.4px;color:#fca5a5;">
+                🚨 ÖNE ÇIKAN OYUNCU FIRSATLARI
+              </span>
+              <span style="font-size:11px;color:#fcd34d;font-weight:700;">Son 5 sabit · Son 10 kart içinden açılır</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;">
+              ${visibleAlerts.map(a => {
+                const pickTxt = `${a.player}${a.team ? ` (${a.team})` : ""} · ${a.marketShort} ${a.line} ${a.recSide}`;
+                const alertActive = resolveActiveBookEntry(a);
+                const alertBook = cleanBookLabel(alertActive ? alertActive.book : a.bestBook) || "Büro";
+                const alertOdd = alertActive ? (alertActive.targetOdd || alertActive.overOdd) : a.bestBookOdd;
+                const alertUrl = alertActive ? (alertActive.url || a.bestBookUrl) : a.bestBookUrl;
+                const isUnder = a.recSide === "Alt";
+                const isRealOdd = Boolean(alertActive) || hasRealBookOdd(a);
+                return `
+                  <div style="background:rgba(15,23,42,.82);border:1px solid rgba(251,191,36,.32);border-radius:11px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                      <span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;background:rgba(239,68,68,.2);color:#fca5a5;">🚨 FIRSAT · ${esc(leagueDisplayLabel(a.leagueShort))}</span>
+                      <span style="font-size:11px;font-weight:800;color:#4ade80;">%${a.recPct} Seri</span>
+                    </div>
+                    <div style="font-size:13px;font-weight:800;color:#f8fafc;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <span>${esc(a.player)}</span>
+                      ${a.team ? `<span style="font-size:11px;padding:1px 6px;border-radius:5px;background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.32);color:#fde68a;font-weight:700;">${esc(a.team)}</span>` : ""}
+                      <span style="color:#fbbf24;">— ${esc(a.marketShort)} ${a.line} ${esc(a.recSide)}</span>
+                    </div>
+                    <div style="font-size:11px;color:#94a3b8;">${esc(a.match)}</div>
+                    ${renderFormLast5AndCollapsible10(a, isUnder, true)}
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;">
+                      ${isRealOdd && Number(alertOdd) > 1 ? `
+                        <button type="button" class="np-v1312-odd-btn rec" style="padding:4px 10px;font-size:11px;"
+                          data-open-sport-modal="1" data-sp-engine="${a.sport === "football" ? "football" : "basketball"}"
+                          data-sp-title="${esc(a.match)}" data-sp-pick="${esc(pickTxt)}"
+                          data-sp-odd="${esc(String(alertOdd))}" data-sp-stake="10">
+                          <span>${esc(alertBook)}</span><b>${Number(alertOdd).toFixed(2)}</b>
+                        </button>
+                      ` : `<span style="font-size:11px;color:#94a3b8;">Canlı oran için siteye geç</span>`}
+                      ${alertUrl || alertBook ? renderFooterGoLink(alertBook, alertUrl, true) : ""}
+                    </div>
+                  </div>`;
+              }).join("")}
+            </div>
+          </div>` : ""}
 
         ${contentHtml}
       </section>`;
