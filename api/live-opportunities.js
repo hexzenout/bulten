@@ -45,6 +45,13 @@ function parseMinute(clockStr) {
   return m ? Number(m[1]) : 0;
 }
 
+function americanToDecimal(ml) {
+  const n = Number(ml);
+  if (!Number.isFinite(n) || n === 0) return null;
+  if (n > 0) return Number((1 + n / 100).toFixed(2));
+  return Number((1 + 100 / Math.abs(n)).toFixed(2));
+}
+
 function statNum(statsArr, names) {
   for (const s of (statsArr || [])) {
     const n = String(s?.name || s?.label || "").toLowerCase();
@@ -80,7 +87,11 @@ async function scanLiveFootball() {
     const totalGoals = hGoals + aGoals;
     const goalDiff = Math.abs(hGoals - aGoals);
     const minute = parseMinute(comp.status?.displayClock || comp.status?.type?.shortDetail);
-    const preLine = Number(comp.odds?.[0]?.overUnder || 0) || null;
+    const odds0 = comp.odds?.[0] || {};
+    const preLine = Number(odds0.overUnder || 0) || null;
+    const preHomeDec = americanToDecimal(odds0.homeTeamOdds?.moneyLine);
+    const preAwayDec = americanToDecimal(odds0.awayTeamOdds?.moneyLine);
+    const preSpread = Number(odds0.spread);
 
     const summ = await fetchJson(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/summary?event=${eid}`, 4200);
     const teamsBox = summ?.boxscore?.teams || [];
@@ -97,6 +108,89 @@ async function scanLiveFootball() {
     const totalSot = hSot + aSot;
 
     const opps = [];
+
+    // 0) SÜPER FAVORİ GERİDE VEYA BERABERE (Örn: Maç öncesi 1.05 - 1.38 favori, dk 45-83 berabere/geride)
+    const favSide = (preHomeDec && preHomeDec <= 1.38) ? "home" : ((preAwayDec && preAwayDec <= 1.38) ? "away" : null);
+    if (favSide && minute >= 45 && minute <= 83) {
+      const favTeam = favSide === "home" ? home : away;
+      const favOdd = favSide === "home" ? preHomeDec : preAwayDec;
+      const favGoals = favSide === "home" ? hGoals : aGoals;
+      const dogGoals = favSide === "home" ? aGoals : hGoals;
+      const favBehind = dogGoals - favGoals; // 0 = tied, 1 = trailing by 1
+      if (favBehind === 0 || favBehind === 1) {
+        const isUltraFav = favOdd <= 1.22;
+        const pick = favBehind === 1
+          ? `${favTeam} Çifte Şans (${favSide === "home" ? "1X" : "X2"}) / +0.5 Gol Üst`
+          : `${favTeam} Kazanır (MS ${favSide === "home" ? "1" : "2"})`;
+        const edgePct = Number(Math.min(24, (isUltraFav ? 14.5 : 9.5) + (favBehind === 1 ? 3.5 : 0) + (totalSot >= 6 ? 2.5 : 0)).toFixed(1));
+        const fairOdd = favBehind === 1 ? (minute >= 70 ? 1.85 : 1.50) : (minute >= 70 ? 1.75 : 1.45);
+        opps.push({
+          id: `live-fav-${eid}`,
+          sport: "football",
+          league: lgName,
+          match: `${home} - ${away}`,
+          home,
+          away,
+          minute,
+          score: `${hGoals}-${aGoals}`,
+          badge: favBehind === 1 ? `⚡ SÜPER FAVORİ GERİDE!` : `⚡ SÜPER FAVORİ BERABERE!`,
+          pick,
+          edgePct,
+          fairOdd,
+          preLine,
+          liveStats: { hRed, aRed, hCorners, aCorners, hSot, aSot },
+          reason: `${favTeam} maç öncesi ${favOdd.toFixed(2)} gibi çok ağır favori açılmıştı; dk ${minute} ve skor ${hGoals}-${aGoals} (${favBehind === 1 ? "geride" : "berabere"}). Kalan sürede baskı kurup ${favBehind === 1 ? "en azından beraberliği bulma (Çifte Şans) veya gol çıkarma" : "maçı koparma"} ihtimali piyasanın canlı fiyatının çok üzerinde.`
+        });
+      }
+    }
+
+    // 0b) MAÇ ÖNCESİ GOLLÜ BEKLENTİ AMA 0-0 / 1-0 KALDI (Dk 55-82 En Az 1 Gol Daha!)
+    if (preLine && preLine >= 2.5 && minute >= 55 && minute <= 82 && ((totalGoals === 0) || (totalGoals === 1 && preLine >= 3.0))) {
+      const nextLine = Number((totalGoals + 0.5).toFixed(1));
+      const edgePct = Number(Math.min(20, 7.5 + (preLine - 2.5) * 6 + (totalSot >= 5 ? 3.5 : 0)).toFixed(1));
+      const fairOdd = minute >= 72 ? 1.58 : 1.32;
+      opps.push({
+        id: `live-zero-${eid}`,
+        sport: "football",
+        league: lgName,
+        match: `${home} - ${away}`,
+        home,
+        away,
+        minute,
+        score: `${hGoals}-${aGoals}`,
+        badge: totalGoals === 0 ? `🎯 0-0 PATLAMA FIRSATI` : `🎯 BAREM ALTI SKOR FIRSATI`,
+        pick: `${nextLine} Gol Üst (1 Gol Daha)`,
+        edgePct,
+        fairOdd,
+        preLine,
+        liveStats: { hRed, aRed, hCorners, aCorners, hSot, aSot },
+        reason: `Maç öncesi gol baremi ${preLine} (1.5 Üst ~1.20-1.28) bekleniyordu ama dk ${minute} ve skor hâlâ ${hGoals}-${aGoals}! Şu ana kadar ${totalSot} isabetli şut ve ${totalCorners} korner çıktı — geç dakikalarda ${nextLine} Gol Üst canlı oranı çok değerli bölgeye geldi.`
+      });
+    }
+
+    // 0c) İKİ TAKIM DA AÇIK OYNUYOR — KG VAR FIRSATI (Bir taraf henüz atamadı ama en az 3 isabetli şut çekti)
+    if (minute >= 48 && minute <= 78 && ((hGoals === 0 && aGoals >= 1 && hSot >= 3) || (aGoals === 0 && hGoals >= 1 && aSot >= 3))) {
+      const chasing = hGoals === 0 ? home : away;
+      const chasingSot = hGoals === 0 ? hSot : aSot;
+      const edgePct = Number(Math.min(17, 6.5 + (chasingSot - 2) * 2.2).toFixed(1));
+      opps.push({
+        id: `live-btts-${eid}`,
+        sport: "football",
+        league: lgName,
+        match: `${home} - ${away}`,
+        home,
+        away,
+        minute,
+        score: `${hGoals}-${aGoals}`,
+        badge: `⚽ KG VAR BASKISI`,
+        pick: `Karşılıklı Gol Var (Canlı)`,
+        edgePct,
+        fairOdd: 1.72,
+        preLine,
+        liveStats: { hRed, aRed, hCorners, aCorners, hSot, aSot },
+        reason: `${chasing} şu ana kadar ${chasingSot} isabetli şut bulmasına rağmen henüz gol çıkaramadı (dk ${minute}, skor ${hGoals}-${aGoals}). Geriye düştüğü için risk alacak → Canlı Karşılıklı Gol Var değerli.`
+      });
+    }
 
     // 1) KIRMIZI KART / EKSİK TAKIM BASKISI (11v9 veya 11v10)
     const redDiff = Math.abs(hRed - aRed);
@@ -207,8 +301,41 @@ async function scanLiveBasketball() {
     const totalPts = hPts + aPts;
     const period = Number(comp.status?.period || 1);
     const clock = String(comp.status?.displayClock || "12:00");
-    const preLine = Number(comp.odds?.[0]?.overUnder || 0) || null;
-    if (!preLine || period < 2 || period > 4) continue;
+    const odds0 = comp.odds?.[0] || {};
+    const preLine = Number(odds0.overUnder || 0) || null;
+    const preHomeDec = americanToDecimal(odds0.homeTeamOdds?.moneyLine);
+    const preAwayDec = americanToDecimal(odds0.awayTeamOdds?.moneyLine);
+    if (period < 2 || period > 4) continue;
+
+    // NBA Süper Favori Geriye Düştü (Maç öncesi <= 1.38 favori, 5-16 sayı geride)
+    const favSide = (preHomeDec && preHomeDec <= 1.38) ? "home" : ((preAwayDec && preAwayDec <= 1.38) ? "away" : null);
+    if (favSide) {
+      const favTeam = favSide === "home" ? home : away;
+      const favOdd = favSide === "home" ? preHomeDec : preAwayDec;
+      const behind = favSide === "home" ? (aPts - hPts) : (hPts - aPts);
+      if (behind >= 5 && behind <= 16 && (period === 2 || period === 3 || (period === 4 && Number(clock.split(":")[0]) >= 5))) {
+        const edgePct = Number(Math.min(19, 7.0 + behind * 0.65).toFixed(1));
+        opps.push({
+          id: `live-nba-fav-${eid}`,
+          sport: "basketball",
+          league: "NBA",
+          match: `${home} - ${away}`,
+          home,
+          away,
+          minute: `${period}.Ç ${clock}`,
+          score: `${hPts}-${aPts}`,
+          badge: `⚡ NBA FAVORİ GERİDE (-${behind} Sayı)`,
+          pick: `${favTeam} Canlı Galibiyet / +Handikap`,
+          edgePct,
+          fairOdd: 1.75,
+          preLine,
+          liveStats: { totalPts, livePace48: null, preLine },
+          reason: `${favTeam} maç öncesi ${favOdd.toFixed(2)} ağır favori açılmıştı; ${period}. çeyrekte (${clock}) ${behind} sayı geride (${hPts}-${aPts}). Geri dönüş gücü yüksek favoride canlı galibiyet veya artı handikap çok değerli.`
+        });
+      }
+    }
+
+    if (!preLine) continue;
 
     const [cm, cs] = clock.split(":").map(Number);
     const remInPeriod = (Number.isFinite(cm) ? cm : 6) + ((Number.isFinite(cs) ? cs : 0) / 60);
