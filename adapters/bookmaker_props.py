@@ -182,6 +182,15 @@ def _scan_iddaa_matches() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str], D
                 if eid.isdigit():
                     eids_to_scan.append((eid, url))
 
+        IDDAA_PLAYER_ST_MAP = {
+            12: "anytime_goal",
+            797: "assists",
+            852: "total_shots",
+            799: "shots_on_target",
+            794: "player_card",
+        }
+        plus_re = re.compile(r"\s+(\d+)\+\s*$")
+
         def _inspect_iddaa_event(item: Tuple[str, str]) -> List[Tuple[str, str, float, float, str]]:
             eid, murl = item
             det = http_get_json(f"https://sportsbookv2.iddaa.com/sportsbook/event/{eid}", timeout=6.0) or {}
@@ -190,42 +199,49 @@ def _scan_iddaa_matches() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str], D
             for m in mkts:
                 if not isinstance(m, dict):
                     continue
-                sov = m.get("sov")
-                try:
-                    line_v = float(sov) if sov is not None else 0.5
-                except Exception:
-                    line_v = 0.5
+                st_code = m.get("st")
+                mtype = IDDAA_PLAYER_ST_MAP.get(st_code)
+                if not mtype:
+                    continue
                 outs = m.get("o") or []
                 for o in outs:
                     if not isinstance(o, dict):
                         continue
                     oname = str(o.get("n") or "").strip()
                     odd_v = o.get("odd")
-                    if not oname or len(oname.split()) < 2:
-                        continue
-                    low = oname.lower()
-                    if any(w in low for w in ("üst", "alt", "ev ", "dep", "beraber", "var", "yok", "çifte", "handikap", "gol ", "korner", "kart", "ilk ", "son ", "tek", "çift")):
+                    if not oname:
                         continue
                     try:
                         fv = float(odd_v)
                     except Exception:
                         continue
-                    if 1.15 <= fv <= 25.0:
-                        pnorm = normalize_text(re.sub(r"\(.*?\)", "", oname).strip())
-                        if len(pnorm) >= 5:
-                            mtype = "points" if "/basketbol" in murl else "anytime_goal"
-                            found.append((pnorm, mtype, line_v, round(fv, 2), murl))
+                    if not (1.08 <= fv <= 30.0):
+                        continue
+                    pm = plus_re.search(oname)
+                    if pm:
+                        cnt = int(pm.group(1))
+                        line_v = round(cnt - 0.5, 1)
+                        clean_name = oname[:pm.start()].strip()
+                    else:
+                        line_v = 0.5
+                        clean_name = oname
+                    pnorm = normalize_text(re.sub(r"\(.*?\)", "", clean_name).strip())
+                    if len(pnorm) >= 4:
+                        found.append((pnorm, mtype, line_v, round(fv, 2), murl))
             return found
 
-        with ThreadPoolExecutor(max_workers=6) as pool:
-            for rows in pool.map(_inspect_iddaa_event, eids_to_scan[:45]):
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            for rows in pool.map(_inspect_iddaa_event, eids_to_scan[:95]):
                 for pnorm, mkey, lval, o_odd, murl in rows:
-                    prop_odds[(pnorm, mkey)] = {
+                    rec_obj = {
                         "line": lval,
                         "overOdd": o_odd,
                         "underOdd": None,
                         "url": murl,
                     }
+                    prop_odds[(pnorm, mkey, round(lval, 1))] = rec_obj
+                    if lval == 0.5 or (pnorm, mkey) not in prop_odds:
+                        prop_odds[(pnorm, mkey)] = rec_obj
     except Exception:
         pass
     return matches, prop_odds
@@ -304,17 +320,19 @@ def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, st
                             found.append((normalize_text(pname), mkey, lval, fv, None, by_live))
             return found
 
-        fb_games = [g for g in games if g.get("sport") == "football"][:24]
-        with ThreadPoolExecutor(max_workers=6) as pool:
+        fb_games = [g for g in games if g.get("sport") == "football"][:48]
+        with ThreadPoolExecutor(max_workers=8) as pool:
             for rows in pool.map(_inspect_v3_props, fb_games):
                 for pnorm, mkey, lval, o_odd, u_odd, murl in rows:
                     if pnorm and o_odd:
-                        prop_odds[(pnorm, mkey)] = {
+                        rec_obj = {
                             "line": lval,
                             "overOdd": o_odd,
                             "underOdd": u_odd,
                             "url": murl,
                         }
+                        prop_odds[(pnorm, mkey, round(lval, 1))] = rec_obj
+                        prop_odds[(pnorm, mkey)] = rec_obj
     except Exception:
         pass
     return open_matches, prop_odds
@@ -679,7 +697,8 @@ def enrich_props_with_bookmakers(
             bprops = binfo.get("props") or {}
 
             matched_m = next((m for m in bmatches if _teams_match(home, away, m["home"], m["away"])), None)
-            real_prop = bprops.get((pnorm, mkey)) if bprops else None
+            p_line = round(float(p.get("line") or 0.5), 1)
+            real_prop = (bprops.get((pnorm, mkey, p_line)) or bprops.get((pnorm, mkey))) if bprops else None
 
             if real_prop:
                 o_odd = float(real_prop["overOdd"])

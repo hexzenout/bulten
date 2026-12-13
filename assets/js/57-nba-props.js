@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1340";
+  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1344";
   const LIVE_API_URL = "/api/nba-props";
 
   const BOOK_TABS = [
@@ -738,7 +738,7 @@
 
         <div class="np-v1312-filters">
           <div class="np-v1312-row">
-            ${BOOK_TABS.filter(([bKey]) => bKey === "all" || (bookCounts.get(bKey) || 0) > 0 || ui.book === bKey).map(([bKey, bLbl]) => {
+            ${BOOK_TABS.map(([bKey, bLbl]) => {
               const cnt = bKey === "all" ? allProps.length : (bookCounts.get(bKey) || 0);
               return `<button type="button" class="np-v1312-pill ${ui.book === bKey ? "active" : ""}" data-np-book="${esc(bKey)}">${bLbl} (${cnt})</button>`;
             }).join("")}
