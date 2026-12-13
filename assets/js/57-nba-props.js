@@ -209,20 +209,37 @@
       ? [...baseMatches.filter(m => m.leagueShort !== "NBA"), ...liveMatches]
       : baseMatches;
 
-    // Alert kayıtlarına takım ismini eşleştir
-    const teamById = new Map();
+    // Alert kayıtlarına takım, bürolar ve son 5/10 verilerini eşleştir
+    const propById = new Map();
     const teamByPlayer = new Map();
     for (let i = 0; i < mergedProps.length; i += 1) {
       const p = mergedProps[i];
-      if (p.id && p.team) teamById.set(p.id, p.team);
+      if (p.id) propById.set(p.id, p);
       if (p.player && p.team && !teamByPlayer.has(p.player)) teamByPlayer.set(p.player, p.team);
     }
 
-    const mergedAlerts = baseAlerts.map(a => ({
-      ...a,
-      leagueShort: canonicalLeagueKey(a),
-      team: a.team || teamById.get(a.id) || teamByPlayer.get(a.player) || ""
-    }));
+    const mergedAlerts = baseAlerts.map(a => {
+      const mp = propById.get(a.id) || null;
+      return {
+        ...a,
+        leagueShort: canonicalLeagueKey(a),
+        team: a.team || mp?.team || teamByPlayer.get(a.player) || "",
+        books: Array.isArray(a.books) && a.books.length ? a.books : (mp?.books || []),
+        last5: Array.isArray(a.last5) && a.last5.length ? a.last5 : (mp?.last5 || []),
+        last10: Array.isArray(a.last10) && a.last10.length ? a.last10 : (mp?.last10 || []),
+        avg5: a.avg5 ?? mp?.avg5 ?? null,
+        avg10: a.avg10 ?? mp?.avg10 ?? null,
+        hit5Over: a.hit5Over ?? mp?.hit5Over ?? 0,
+        hit5Under: a.hit5Under ?? mp?.hit5Under ?? 0,
+        pct5Over: a.pct5Over ?? mp?.pct5Over ?? 0,
+        pct5Under: a.pct5Under ?? mp?.pct5Under ?? 0,
+        hit10Over: a.hit10Over ?? mp?.hit10Over ?? 0,
+        hit10Under: a.hit10Under ?? mp?.hit10Under ?? 0,
+        pct10Over: a.pct10Over ?? mp?.pct10Over ?? 0,
+        pct10Under: a.pct10Under ?? mp?.pct10Under ?? 0,
+        gamesCount: a.gamesCount ?? mp?.gamesCount ?? 0
+      };
+    });
 
     const playersSet = new Set();
     let hotStreaksCount = 0;
@@ -296,32 +313,33 @@
     return loadPromise;
   }
 
-  function renderBookBadges(p) {
-    const books = (p.books || []).filter(b => cleanBookLabel(b.book));
+  function renderBookBadges(p, fallbackOdd = null) {
+    const rawBooks = Array.isArray(p.books) ? p.books : [];
+    const books = rawBooks.filter(b => cleanBookLabel(b.book));
     if (!books.length) return "";
+    const summaryLabel = books.length === 1
+      ? `Açık Büro: ${esc(books[0].book)}`
+      : `Açık Bürolar (${books.length})`;
     return `
-      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:6px 0 8px;">
-        <span style="font-size:11px;font-weight:700;color:#94a3b8;">Nerede Açık:</span>
-        ${books.map((b, idx) => {
-          const isBest = idx === 0;
-          const isLiveProp = b.status === "live_prop";
-          const bg = isLiveProp
-            ? (isBest ? "rgba(16,185,129,.22)" : "rgba(16,185,129,.12)")
-            : "rgba(56,189,248,.11)";
-          const brd = isLiveProp
-            ? (isBest ? "rgba(16,185,129,.55)" : "rgba(16,185,129,.3)")
-            : "rgba(56,189,248,.26)";
-          const clr = isLiveProp ? "#6ee7b7" : "#7dd3fc";
-          const txt = isLiveProp
-            ? `${esc(b.book)}: ${Number(b.targetOdd).toFixed(2)}${isBest ? " ⭐" : ""}`
-            : `${esc(b.book)} ↗`;
-          const href = liveBookUrl(b.book, b.url);
-          return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
-            style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;background:${bg};border:1px solid ${brd};color:${clr};text-decoration:none;white-space:nowrap;">
-            ${txt}
-          </a>`;
-        }).join("")}
-      </div>`;
+      <details style="margin:6px 0 8px;width:100%;">
+        <summary style="list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:7px;font-size:11px;font-weight:700;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);color:#6ee7b7;user-select:none;">
+          <i class="fa-solid fa-circle-check" style="font-size:10px;"></i> ${summaryLabel} <i class="fa-solid fa-chevron-down" style="font-size:9px;opacity:.8;"></i>
+        </summary>
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px;padding:7px 9px;border-radius:8px;background:rgba(12,18,28,.94);border:1px solid rgba(255,255,255,.12);">
+          ${books.map((b, idx) => {
+            const isBest = idx === 0;
+            const oddNum = Number(b.targetOdd || b.overOdd || fallbackOdd || 0);
+            const oddTxt = Number.isFinite(oddNum) && oddNum > 1 ? ` · ${oddNum.toFixed(2)}` : "";
+            const bg = isBest ? "rgba(16,185,129,.22)" : "rgba(16,185,129,.11)";
+            const brd = isBest ? "rgba(16,185,129,.55)" : "rgba(16,185,129,.3)";
+            const href = liveBookUrl(b.book, b.url);
+            return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
+              style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:${bg};border:1px solid ${brd};color:#6ee7b7;text-decoration:none;white-space:nowrap;">
+              ${esc(b.book)}${oddTxt}${isBest ? " ⭐" : ""} ↗
+            </a>`;
+          }).join("")}
+        </div>
+      </details>`;
   }
 
   function renderPropCard(p) {
@@ -560,12 +578,25 @@
               <span style="font-size:12px;font-weight:900;letter-spacing:.4px;color:#fca5a5;">
                 🚨 ÖNE ÇIKAN OYUNCU FIRSATLARI
               </span>
-              <span style="font-size:11px;color:#fcd34d;font-weight:700;">En yüksek seri ve değer yakalayan hatlar</span>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="np-v1312-pill ${ui.formWindow === 5 ? "active" : ""}" data-np-formwin="5" style="padding:3px 9px;font-size:11px;">Son 5 Maç</button>
+                <button type="button" class="np-v1312-pill ${ui.formWindow === 10 ? "active" : ""}" data-np-formwin="10" style="padding:3px 9px;font-size:11px;">Son 10 Maç</button>
+              </div>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;">
               ${visibleAlerts.map(a => {
                 const pickTxt = `${a.player}${a.team ? ` (${a.team})` : ""} · ${a.marketShort} ${a.line} ${a.recSide}`;
                 const alertBook = cleanBookLabel(a.bestBook) || "Büro";
+                const isUnder = a.recSide === "Alt";
+                const s10 = Array.isArray(a.last10) && a.last10.length ? a.last10 : (Array.isArray(a.last5) ? a.last5 : []);
+                const s5 = Array.isArray(a.last5) && a.last5.length ? a.last5 : s10.slice(0, 5);
+                const actSeries = ui.formWindow === 10 ? s10 : s5;
+                const h5 = isUnder ? (a.hit5Under ?? 0) : (a.hit5Over ?? 0);
+                const p5 = isUnder ? (a.pct5Under ?? 0) : (a.pct5Over ?? 0);
+                const h10 = isUnder ? (a.hit10Under ?? 0) : (a.hit10Over ?? 0);
+                const p10 = isUnder ? (a.pct10Under ?? 0) : (a.pct10Over ?? 0);
+                const n5 = s5.length;
+                const n10 = s10.length || a.gamesCount || n5;
                 return `
                   <div style="background:rgba(15,23,42,.82);border:1px solid rgba(251,191,36,.32);border-radius:11px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
@@ -578,7 +609,21 @@
                       <span style="color:#fbbf24;">— ${esc(a.marketShort)} ${a.line} ${esc(a.recSide)}</span>
                     </div>
                     <div style="font-size:11px;color:#94a3b8;">${esc(a.match)}</div>
-                    ${a.booksSummary ? `<div style="font-size:11px;color:#6ee7b7;font-weight:700;">🏢 Açık Bürolar: ${esc(a.booksSummary)}</div>` : ""}
+                    ${actSeries.length ? `
+                      <div style="padding:5px 7px;border-radius:7px;background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.14);display:flex;flex-direction:column;gap:4px;">
+                        <div class="np-v1312-last5-boxes" style="gap:4px;">
+                          <span class="np-v1312-l5-lbl" style="font-size:10.5px;">Son ${actSeries.length}:</span>
+                          ${actSeries.map(val => {
+                            const ok = isUnder ? (val < a.line) : (val > a.line);
+                            return `<span class="np-v1312-l5 ${ok ? "hit" : "miss"}" style="min-width:22px;height:20px;font-size:10.5px;">${val}</span>`;
+                          }).join("")}
+                        </div>
+                        <div style="font-size:10.5px;color:#94a3b8;display:flex;gap:8px;flex-wrap:wrap;">
+                          <span><b>Son 5:</b> ${h5}/${n5} (%${p5})${a.avg5 != null ? ` · Ort ${a.avg5}` : ""}</span>
+                          <span><b>Son 10:</b> ${h10}/${n10} (%${p10})${a.avg10 != null ? ` · Ort ${a.avg10}` : ""}</span>
+                        </div>
+                      </div>` : ""}
+                    ${renderBookBadges(a, a.bestBookOdd)}
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;">
                       <button type="button" class="np-v1312-odd-btn rec" style="padding:4px 10px;font-size:11px;"
                         data-open-sport-modal="1" data-sp-engine="${a.sport === "football" ? "football" : "basketball"}"
