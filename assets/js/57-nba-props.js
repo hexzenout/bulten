@@ -5,8 +5,9 @@
 (function () {
   "use strict";
 
-  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1346";
+  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1347";
   const LIVE_API_URL = "/api/nba-props";
+  const LIVE_FB_API_URL = "/api/football-props";
 
   const BOOK_TABS = [
     ["all", "🏢 Tüm Bürolar"],
@@ -266,9 +267,16 @@
     return verifiedLiveBooks(item).map(b => b.book);
   }
 
-  function mergePropsData(baseSnap, liveNba) {
-    const baseProps = Array.isArray(baseSnap?.props) ? baseSnap.props.map(normalizePropItem) : [];
-    const baseMatches = Array.isArray(baseSnap?.matches) ? baseSnap.matches.map(normalizeMatchItem) : [];
+  function mergePropsData(baseSnap, liveNba, liveFb = null) {
+    const nowMs = Date.now();
+    const isFreshMatch = (item) => {
+      if (!item?.kickoff) return true;
+      const t = new Date(item.kickoff).getTime();
+      if (!Number.isFinite(t)) return true;
+      return t >= (nowMs - 4 * 3600 * 1000);
+    };
+    const baseProps = Array.isArray(baseSnap?.props) ? baseSnap.props.map(normalizePropItem).filter(isFreshMatch) : [];
+    const baseMatches = Array.isArray(baseSnap?.matches) ? baseSnap.matches.map(normalizeMatchItem).filter(isFreshMatch) : [];
     const baseAlerts = Array.isArray(baseSnap?.alerts) ? baseSnap.alerts : [];
 
     const liveProps = Array.isArray(liveNba?.props)
@@ -318,14 +326,62 @@
       };
     });
 
-    const mergedProps = enrichedLiveProps.length
+    let mergedProps = enrichedLiveProps.length
       ? [...baseProps.filter(p => p.leagueShort !== "NBA"), ...enrichedLiveProps]
-      : baseProps;
-    mergedProps.sort((a, b) => (Number(Boolean(b.recSide)) - Number(Boolean(a.recSide))) || (Number(b.recPct || 0) - Number(a.recPct || 0)) || (Number(b.edgeScore || 0) - Number(a.edgeScore || 0)));
+      : [...baseProps];
 
-    const mergedMatches = liveMatches.length
+    let mergedMatches = liveMatches.length
       ? [...baseMatches.filter(m => m.leagueShort !== "NBA"), ...liveMatches]
-      : baseMatches;
+      : [...baseMatches];
+
+    // Canlı Futbol oyuncu bahislerini (İddaa canlı tarama) mevcut kartlarla birebir baremde birleştir, yeni günün maçlarını otomatik ekle
+    const liveFbProps = Array.isArray(liveFb?.props) ? liveFb.props.map(normalizePropItem) : [];
+    const liveFbMatches = Array.isArray(liveFb?.matches) ? liveFb.matches.map(normalizeMatchItem) : [];
+    if (liveFbProps.length) {
+      const fbExactMap = new Map();
+      for (let i = 0; i < mergedProps.length; i += 1) {
+        const mp = mergedProps[i];
+        if (mp.sport === "football") {
+          fbExactMap.set(`${norm(mp.player)}|${mp.marketKey}|${Number(mp.line || 0).toFixed(1)}`, mp);
+        }
+      }
+      const existingMatchKeys = new Set(mergedMatches.map(m => `${norm(m.home)}|${norm(m.away)}`));
+      for (let i = 0; i < liveFbMatches.length; i += 1) {
+        const lm = liveFbMatches[i];
+        const mk = `${norm(lm.home)}|${norm(lm.away)}`;
+        if (!existingMatchKeys.has(mk)) {
+          existingMatchKeys.add(mk);
+          mergedMatches.push(lm);
+        }
+      }
+      for (let i = 0; i < liveFbProps.length; i += 1) {
+        const fp = liveFbProps[i];
+        const fk = `${norm(fp.player)}|${fp.marketKey}|${Number(fp.line || 0).toFixed(1)}`;
+        const existing = fbExactMap.get(fk);
+        if (existing) {
+          const liveIddaa = (fp.books || []).find(b => b.book === "İddaa" && b.status === "live_prop");
+          if (liveIddaa) {
+            const others = (existing.books || []).filter(b => b.book !== "İddaa");
+            const nextBooks = [...others, liveIddaa].sort((a, b) => (Number(b.status === "live_prop") - Number(a.status === "live_prop")) || (Number(b.targetOdd || 0) - Number(a.targetOdd || 0)));
+            existing.books = nextBooks;
+            existing.openBookNames = nextBooks.map(b => b.book);
+            const topL = nextBooks.find(b => b.status === "live_prop" && Number(b.overOdd || 0) > 1);
+            if (topL) {
+              existing.bestBook = topL.book;
+              existing.bestBookOdd = topL.targetOdd || topL.overOdd;
+              existing.bestBookUrl = topL.url || existing.bestBookUrl;
+              existing.overOdd = topL.overOdd;
+              existing.underOdd = topL.underOdd ?? null;
+            }
+          }
+        } else {
+          fbExactMap.set(fk, fp);
+          mergedProps.push(fp);
+        }
+      }
+    }
+
+    mergedProps.sort((a, b) => (Number(Boolean(b.recSide)) - Number(Boolean(a.recSide))) || (Number(b.recPct || 0) - Number(a.recPct || 0)) || (Number(b.edgeScore || 0) - Number(a.edgeScore || 0)));
 
     // Alert kayıtlarına takım, bürolar ve son 5/10 verilerini eşleştir
     const propById = new Map();
@@ -413,9 +469,14 @@
 
       const isLiveHost = location.protocol.startsWith("http") && !location.hostname.endsWith("github.io");
       if (isLiveHost && (forceLive || !ui.liveUpgraded)) {
-        const p = fetchJsonSafe(LIVE_API_URL, 9500).then(live => {
-          if (live && Array.isArray(live.props) && live.props.length > 0) {
-            propsData = mergePropsData(snapshotBase, live);
+        const p = Promise.all([
+          fetchJsonSafe(LIVE_API_URL, 9500),
+          fetchJsonSafe(LIVE_FB_API_URL, 9500)
+        ]).then(([liveNba, liveFb]) => {
+          const hasNba = Boolean(liveNba && Array.isArray(liveNba.props) && liveNba.props.length > 0);
+          const hasFb = Boolean(liveFb && Array.isArray(liveFb.props) && liveFb.props.length > 0);
+          if (hasNba || hasFb) {
+            propsData = mergePropsData(snapshotBase, hasNba ? liveNba : null, hasFb ? liveFb : null);
             ui.liveUpgraded = true;
             if (typeof activeRerender === "function") activeRerender();
           }
