@@ -815,24 +815,8 @@
 
     return `
       <section class="np-v1312-shell" data-np-hub="1" style="min-height:72vh;" aria-label="Global Oyuncu Bahisleri ve Fırsat Radarı">
-        <div class="np-v1312-hero">
-          <div>
-            <span class="np-v1312-kicker"><i class="fa-solid fa-radar"></i> OYUNCU BAHİSLERİ & CANLI SERİ FIRSAT RADARI</span>
-            <h2>Tüm Liglerde Oyuncu Bahisleri & En Yüksek Oran Analizi</h2>
-            <p>Son 5-10 maç form verileriyle seri yakalayan oyuncu bahisleri, açık büro bağlantıları ve alternatif barem merdivenleri.</p>
-          </div>
-          <button type="button" class="si-v1309-refresh-btn" data-np-refresh="1">
-            <i class="fa-solid ${ui.loading ? "fa-spinner fa-spin" : "fa-rotate"}"></i> Canlı Tara
-          </button>
-        </div>
-
-        <div class="np-v1312-kpis">
-          <div class="np-v1312-kpi orange"><span>Toplam Oyuncu Bahsi</span><b>${allProps.length}</b><small>${matches.length} Maç · ${scopePlayersCount} Oyuncu</small></div>
-          <div class="np-v1312-kpi hot"><span>🔥 Seri Yakalayan Fırsat</span><b>${scopeHotCount}</b><small>Son 5'te %75+ & Son 10'da %65+ tutanlar</small></div>
-        </div>
-
         <div class="np-v1312-filters">
-          <div class="np-v1312-row" style="overflow:visible;">
+          <div class="np-v1312-row" style="overflow:visible;align-items:center;">
             ${BOOK_TABS.map(([bKey, bLbl]) => {
               const cnt = bKey === "all" ? allProps.length : (bookCounts.get(bKey) || 0);
               if (bKey === "all") {
@@ -844,6 +828,9 @@
                   ${renderBookPillPopover(bKey)}
                 </span>`;
             }).join("")}
+            <button type="button" class="si-v1309-refresh-btn" data-np-refresh="1" style="margin-left:auto;padding:6px 12px;font-size:11.5px;">
+              <i class="fa-solid ${ui.loading ? "fa-spinner fa-spin" : "fa-rotate"}"></i> Canlı Tara
+            </button>
           </div>
 
           <div class="np-v1312-row">
