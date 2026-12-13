@@ -6570,6 +6570,7 @@
           ${renderCategoryRow()}
           ${state.sport !== "polymarket" ? `<div class="odds-v528-tabs v544-tabs">
             ${tabButton("opportunities", "🔥 Fırsat Radarı")}
+            ${tabButton("all-sites", "🔴 Canlı Maçlar")}
             ${(state.sport === "all" || state.sport === "football" || state.sport === "basketball") ? tabButton("nba-props", "🎯 Oyuncu Bahisleri") : ""}
             ${(state.sport === "all" || state.sport === "football" || state.sport === "basketball") ? tabButton("markets", "Market Kataloğu") : ""}
           </div>` : ""}
@@ -6881,7 +6882,10 @@
   }
 
   function content() {
-    if ((state.sport === "volleyball" || state.sport === "tennis" || state.sport === "polymarket") && (state.tab === "nba-props" || state.tab === "markets" || state.tab === "all-sites")) {
+    if ((state.sport === "volleyball" || state.sport === "tennis" || state.sport === "polymarket") && (state.tab === "nba-props" || state.tab === "markets")) {
+      state.tab = "opportunities";
+    }
+    if (state.sport === "polymarket" && state.tab === "all-sites") {
       state.tab = "opportunities";
     }
     if (state.tab === "nba-props") return renderNbaPropsHub();
@@ -7301,7 +7305,108 @@
     </section>`;
   }
 
+  let liveInPlayState = { loading: false, fetchedAt: 0, sport: "", liveMatchesCount: 0, opportunities: [] };
+
+  function loadLiveInPlayOpportunities(force = false) {
+    const sp = state.sport || "all";
+    const fresh = (Date.now() - liveInPlayState.fetchedAt) < 25000 && liveInPlayState.sport === sp;
+    if (!force && (liveInPlayState.loading || fresh)) return;
+    liveInPlayState.loading = true;
+    liveInPlayState.sport = sp;
+    fetch(`/api/live-opportunities?sport=${encodeURIComponent(sp)}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        liveInPlayState.loading = false;
+        liveInPlayState.fetchedAt = Date.now();
+        if (d && Array.isArray(d.opportunities)) {
+          liveInPlayState.liveMatchesCount = Number(d.liveMatchesCount || 0);
+          liveInPlayState.opportunities = d.opportunities;
+        }
+        if (state.tab === "all-sites" && state.marketId === "all" && state.marketCategory === "all") {
+          renderContentOnly({ preserveScroll: true });
+        }
+      })
+      .catch(() => {
+        liveInPlayState.loading = false;
+        liveInPlayState.fetchedAt = Date.now();
+        if (state.tab === "all-sites" && state.marketId === "all" && state.marketCategory === "all") {
+          renderContentOnly({ preserveScroll: true });
+        }
+      });
+  }
+
+  function renderLiveInPlayOpportunitiesDeck() {
+    if (!liveInPlayState.fetchedAt || liveInPlayState.sport !== (state.sport || "all")) {
+      loadLiveInPlayOpportunities(false);
+    }
+    const opps = (liveInPlayState.opportunities || []).filter(o => state.sport === "all" || o.sport === state.sport);
+    const liveCnt = liveInPlayState.liveMatchesCount || 0;
+    const isLoading = liveInPlayState.loading && !opps.length;
+
+    return `<section class="v546-live-hot-deck" aria-label="Canlı Maçlar Tarihi Fırsat Radarı">
+      <div class="v546-hot-head">
+        <div>
+          <span>🔴 CANLI MAÇLAR · TARİHİ FIRSAT RADARI (${liveCnt} CANLI MAÇ TARANIYOR)</span>
+          <h3>Kırmızı Kart Baskısı · Geç Dakika Korner & Gol Temposu · Maç Öncesi Barem Kıyaslaması</h3>
+        </div>
+        <button type="button" class="v541-poly-refresh-btn" data-live-opp-refresh="1">
+          <i class="fa-solid ${liveInPlayState.loading ? "fa-spinner fa-spin" : "fa-rotate"}"></i> Canlı Tara
+        </button>
+      </div>
+      ${isLoading ? `
+        <div style="padding:26px 18px;text-align:center;border-radius:12px;background:rgba(15,23,42,.72);border:1px solid rgba(56,189,248,.22);color:#cbd5e1;">
+          <i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i> Şu an oynanan canlı maçlar (kırmızı kart, korner, şut baskısı, maç öncesi barem) taranıyor...
+        </div>
+      ` : (!opps.length ? `
+        <div style="padding:28px 18px;text-align:center;border-radius:12px;background:rgba(15,23,42,.72);border:1px dashed rgba(148,163,184,.24);color:#cbd5e1;">
+          <b style="display:block;font-size:15px;color:#f8fafc;margin-bottom:6px;">Şu an canlı maçlarda tarihi büyüklükte fırsat yakalanmadı</b>
+          <span style="font-size:12.5px;color:#94a3b8;display:block;max-width:620px;margin:0 auto 14px;">
+            Burası düz canlı bülten değildir; yalnızca 11'e 9/10 kırmızı kart baskısı, geç dakika korner fırtınası, yoğun şut kuşatması veya maç öncesi baremle çakışan gerçek canlı fırsatlar oluştuğunda otomatik listelenir.
+          </span>
+          <button type="button" class="v541-poly-refresh-btn" data-live-opp-refresh="1"><i class="fa-solid fa-rotate"></i> Şimdi Tekrar Tara</button>
+        </div>
+      ` : `
+        <div class="v546-hot-grid">
+          ${opps.map(o => {
+            const calc = computeSmartStake(o.edgePct || 8, o.fairOdd || 1.65);
+            const st = o.liveStats || {};
+            const statsStrip = o.sport === "basketball"
+              ? `Canlı Tempo: ${st.livePace48 || "-"} sayı · Maç Öncesi Barem: ${o.preLine || "-"}`
+              : `🟥 Kart: ${st.hRed || 0}-${st.aRed || 0} · 🚩 Korner: ${st.hCorners || 0}-${st.aCorners || 0} · 🎯 İsabetli Şut: ${st.hSot || 0}-${st.aSot || 0}${o.preLine ? ` · Maç Öncesi: ${o.preLine}` : ""}`;
+            return `<article class="v546-hot-card sport" style="border-color:rgba(248,113,113,.42);">
+              <div class="v546-hot-top">
+                <span class="tag" style="background:rgba(239,68,68,.2);color:#fca5a5;">${escapeHtml(o.badge)} · ${escapeHtml(o.league)}</span>
+                <span class="edge">+%${Number(o.edgePct || 0).toFixed(1)}</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <b>${escapeHtml(o.match)} <span style="color:#fbbf24;margin-left:4px;">(${escapeHtml(o.score)} · Dk ${escapeHtml(String(o.minute))})</span></b>
+                <button type="button" class="si-match-intel-btn" data-team-form-toggle="1" data-tf-sport="${escapeAttr(o.sport)}" data-tf-home="${escapeAttr(o.home)}" data-tf-away="${escapeAttr(o.away)}"><i class="fa-solid fa-chart-simple"></i> Son 5 / 10</button>
+              </div>
+              <div data-team-form-slot="1" style="display:none;margin:6px 0;"></div>
+              <div class="v546-hot-meta">
+                <span>Fırsat Hamlesi: <span style="display:inline-block;padding:1px 7px;border-radius:5px;background:rgba(16,185,129,.2);border:1px solid rgba(16,185,129,.55);color:#6ee7b7;font-weight:800;">${escapeHtml(o.pick)}</span></span>
+                <span>Hedef Oran: <b>${Number(o.fairOdd || 1.5).toFixed(2)}+</b></span>
+              </div>
+              <div style="font-size:11px;color:#7dd3fc;padding:4px 8px;border-radius:6px;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.24);">${escapeHtml(statsStrip)}</div>
+              <div class="v546-tr-explain"><span>${escapeHtml(o.reason)}</span></div>
+              <div class="v546-site-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;">
+                ${renderRecordOpenBooks({ openBooks: ["Betandyou", "Stake", "Gamdom", "İddaa", "Tempobet"] }, "")}
+              </div>
+              <div class="v546-hot-foot">
+                <span class="stake">Önerilen: <b>$${calc.stake}</b> → +$${calc.potentialProfit}</span>
+              </div>
+            </article>`;
+          }).join("")}
+        </div>
+      `)}
+    </section>`;
+  }
+
   function renderAllSitesCompare() {
+    const hasMarketFilter = state.marketId !== "all" || state.marketCategory !== "all";
+    if (!hasMarketFilter) {
+      return renderLiveInPlayOpportunitiesDeck();
+    }
     const liveDeck = renderLiveSportsMatchesDeck();
     const groups = compareGroups();
     if (liveDeck && !groups.length) return liveDeck;
@@ -8255,6 +8360,13 @@
   }
 
   function handleOddsClick(e) {
+    if (e.target.closest("[data-live-opp-refresh]")) {
+      e.preventDefault();
+      loadLiveInPlayOpportunities(true);
+      renderContentOnly({ preserveScroll: true });
+      return;
+    }
+
     const tfWinBtn = e.target.closest("[data-tf-window]");
     if (tfWinBtn) {
       e.preventDefault();
