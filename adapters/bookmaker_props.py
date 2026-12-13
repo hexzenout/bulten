@@ -234,12 +234,27 @@ def _scan_iddaa_matches() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str], D
 def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, str], Dict[str, Any]]]:
     open_matches: List[Dict[str, Any]] = []
     prop_odds: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    by_live = "https://refpa05287.com/L?tag=d_1320643m_15789c_&site=1320643&ad=15789&r=tr/"
     try:
         xb = XBetAdapter()
         base, gr, ref, fc = xb._discover_mirror()
         games: List[Dict[str, Any]] = []
-        for sp, sid in (("basketball", 3), ("football", 1)):
-            games.extend(xb._fetch_ssr_games(base, sp, sid) or [])
+        seen_gids = set()
+        for sp, sid in (("football", 1), ("basketball", 3)):
+            v3_games = xb._fetch_topgames_v3(base, gr, ref, fc, sport_id=sid, count=80) or []
+            for g in v3_games:
+                gid = str(g.get("id") or "")
+                if gid and gid not in seen_gids:
+                    seen_gids.add(gid)
+                    g["sport"] = sp
+                    games.append(g)
+            ssr_games = xb._fetch_ssr_games(base, sp, sid) or []
+            for g in ssr_games:
+                gid = str(g.get("id") or "")
+                if gid and gid not in seen_gids:
+                    seen_gids.add(gid)
+                    g["sport"] = sp
+                    games.append(g)
 
         for g in games:
             gid = str(g.get("id") or "")
@@ -248,80 +263,58 @@ def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, st
             if not gid or not home or not away:
                 continue
             sp_path = "basketball" if g.get("sport") == "basketball" else "football"
-            gurl = f"{by_live}/tr/line/{sp_path}"
             open_matches.append({
                 "id": gid,
                 "home": home,
                 "away": away,
-                "url": gurl,
+                "url": by_live,
                 "sport": sp_path,
             })
 
-        def _inspect_zip(g: Dict[str, Any]) -> List[Tuple[str, str, float, Optional[float], Optional[float], str]]:
+        def _inspect_v3_props(g: Dict[str, Any]) -> List[Tuple[str, str, float, Optional[float], Optional[float], str]]:
             gid = str(g.get("id") or "")
-            if not gid:
+            if not gid or g.get("sport") != "football":
                 return []
-            sp_path = "basketball" if g.get("sport") == "basketball" else "football"
-            url = f"{base}/service-api/LineFeed/GetGameZip?id={gid}&lng=tr&cfview=0&isSubGames=true&GroupEvents=true&allEventsGroupSubGames=true&countevents=250&gr={gr}&partner={ref}&marketType=1&isNewBuilder=true"
-            resp = http_get_json(url, headers={"Referer": f"{base}/tr/line/{sp_path}/{gid}", "X-Requested-With": "XMLHttpRequest"}, timeout=7.0) or {}
-            val = resp.get("Value") if isinstance(resp, dict) else None
-            if not isinstance(val, dict):
-                return []
-            sp_path = "basketball" if g.get("sport") == "basketball" else "football"
-            gurl = f"{by_live}/tr/line/{sp_path}"
+            info_url = f"{base}/service-api/main-line-feed/v3/gameInfo?country={fc}&fcountry={fc}&gameId={gid}&gr={gr}&lng=tr&ref={ref}"
+            ev_url = f"{base}/service-api/main-line-feed/v3/gameEvents?cfView=3&countEvents=1200&country={fc}&fcountry={fc}&gameId={gid}&gr={gr}&grMode=4&lng=tr&marketType=1&ref={ref}"
+            info_data = http_get_json(info_url, headers=xb._api_headers, timeout=7.5) or {}
+            ev_data = http_get_json(ev_url, headers=xb._api_headers, timeout=8.0) or {}
+            sg_meta = {int(sg["id"]): sg for sg in (info_data.get("subGamesForMainGame") or []) if isinstance(sg, dict) and sg.get("id")}
             found: List[Tuple[str, str, float, Optional[float], Optional[float], str]] = []
-            for sg in (val.get("SG") or []):
-                tg = str(sg.get("TG") or sg.get("T") or "")
-                mkey = _classify_market_text(tg)
-                if not mkey:
+            for sg in (ev_data.get("subGamesForMainGame") or []):
+                m = sg_meta.get(int(sg.get("id") or 0), {})
+                if m.get("gameTypeId") != 52 or m.get("period"):
                     continue
-                for ge in (sg.get("GE") or []):
-                    for ev_pair in (ge.get("E") or []):
-                        if not isinstance(ev_pair, list):
+                for eg in (sg.get("eventGroups") or []):
+                    eg_gid = eg.get("groupId")
+                    if eg_gid not in (119, 737):
+                        continue
+                    mkey = "anytime_goal" if eg_gid == 119 else "goals_2plus"
+                    lval = 0.5 if eg_gid == 119 else 1.5
+                    for ev in xb._flatten_group_events(eg):
+                        pname = str(ev.get("playerName") or (ev.get("player") or {}).get("name") or "").strip()
+                        cf = ev.get("cf")
+                        if not pname or cf is None:
                             continue
-                        over_o = None
-                        under_o = None
-                        line_v = None
-                        player_raw = ""
-                        for bet in ev_pair:
-                            if not isinstance(bet, dict):
-                                continue
-                            c_odd = bet.get("C")
-                            p_val = bet.get("P")
-                            t_id = int(bet.get("T") or 0)
-                            pl = str(bet.get("PL") or bet.get("N") or "").strip()
-                            if pl and "(" in pl:
-                                pl = pl.split("(", 1)[0].strip()
-                            if pl:
-                                player_raw = pl
-                            if p_val is not None and line_v is None:
-                                try:
-                                    line_v = float(p_val)
-                                except Exception:
-                                    pass
-                            if c_odd is not None:
-                                try:
-                                    fv = float(c_odd)
-                                    if fv > 1.02:
-                                        if t_id in (9, 11, 13, 15, 761, 763) or over_o is None:
-                                            over_o = round(fv, 2)
-                                        else:
-                                            under_o = round(fv, 2)
-                                except Exception:
-                                    pass
-                        if player_raw and over_o:
-                            found.append((normalize_text(player_raw), mkey, line_v or 0.5, over_o, under_o, gurl))
+                        try:
+                            fv = round(float(cf), 2)
+                        except Exception:
+                            continue
+                        if 1.10 <= fv <= 25.0:
+                            found.append((normalize_text(pname), mkey, lval, fv, None, by_live))
             return found
 
+        fb_games = [g for g in games if g.get("sport") == "football"][:24]
         with ThreadPoolExecutor(max_workers=6) as pool:
-            for rows in pool.map(_inspect_zip, games[:60]):
-                for pnorm, mkey, lval, o_odd, u_odd, gurl in rows:
-                    prop_odds[(pnorm, mkey)] = {
-                        "line": lval,
-                        "overOdd": o_odd,
-                        "underOdd": u_odd,
-                        "url": gurl,
-                    }
+            for rows in pool.map(_inspect_v3_props, fb_games):
+                for pnorm, mkey, lval, o_odd, u_odd, murl in rows:
+                    if pnorm and o_odd:
+                        prop_odds[(pnorm, mkey)] = {
+                            "line": lval,
+                            "overOdd": o_odd,
+                            "underOdd": u_odd,
+                            "url": murl,
+                        }
     except Exception:
         pass
     return open_matches, prop_odds

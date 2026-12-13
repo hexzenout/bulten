@@ -6810,7 +6810,7 @@
         renderContentOnly({ preserveScroll: true });
       }
     }).catch(() => {});
-    return window.omega_NbaProps.renderHtml();
+    return window.omega_NbaProps.renderHtml(state.sport);
   }
 
   function content() {

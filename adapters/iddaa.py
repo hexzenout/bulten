@@ -194,6 +194,8 @@ class IddaaAdapter(BaseOddsAdapter):
                                     self._emit(rows, base_meta, "basket.total_points_ou", "Toplam Sayı Alt / Üst", lv, "Üst", outcomes[1].get("odd"), outcomes[1].get("w"))
                             except Exception:
                                 pass
+                if sport == "football" and str(ev.get("i") or "") in iddaa_deep_map:
+                    _emit_iddaa_detail_markets(iddaa_deep_map[str(ev.get("i") or "")], base_meta)
 
 
         fb_events = ((fb_data or {}).get("data") or {}).get("events") or []
@@ -274,9 +276,6 @@ class IddaaAdapter(BaseOddsAdapter):
                     seen_m += 1
                 if seen_m >= 7:
                     break
-
-        if sport == "football" and eid in iddaa_deep_map:
-            _emit_iddaa_detail_markets(iddaa_deep_map[eid], base_meta)
 
         process_events(((fb_data or {}).get("data") or {}).get("events"), "football")
         process_events(((bk_data or {}).get("data") or {}).get("events"), "basketball")

@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1336";
+  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1340";
   const LIVE_API_URL = "/api/nba-props";
 
   const BOOK_TABS = [
@@ -477,15 +477,31 @@
       </article>`;
   }
 
-  function renderHtml() {
+  function renderHtml(activeSport = "all") {
     if (!propsData) {
       return `<div class="si-empty-box"><i class="fa-solid fa-spinner fa-spin"></i> Tüm ligler ve bürolardaki oyuncu bahisleri yükleniyor...</div>`;
     }
 
-    const matches = propsData.matches || [];
-    const allProps = propsData.props || [];
-    const alerts = propsData.alerts || [];
+    const sportScope = (activeSport === "football" || activeSport === "basketball") ? activeSport : "all";
+    const allowedLeagueTabs = sportScope === "football"
+      ? LEAGUE_TABS.filter(([k]) => k === "all" || !BASKET_LEAGUES.has(k))
+      : (sportScope === "basketball"
+        ? LEAGUE_TABS.filter(([k]) => k === "all" || BASKET_LEAGUES.has(k))
+        : LEAGUE_TABS);
+
+    if (ui.league !== "all" && !allowedLeagueTabs.some(([k]) => k === ui.league)) {
+      ui.league = "all";
+      ui.matchId = "all";
+      ui.market = "all";
+    }
+
+    const matches = (propsData.matches || []).filter(m => sportScope === "all" || (m.sport || (BASKET_LEAGUES.has(m.leagueShort) ? "basketball" : "football")) === sportScope);
+    const allProps = (propsData.props || []).filter(p => sportScope === "all" || (p.sport || (BASKET_LEAGUES.has(p.leagueShort) ? "basketball" : "football")) === sportScope);
+    const alerts = (propsData.alerts || []).filter(a => sportScope === "all" || (a.sport || (BASKET_LEAGUES.has(a.leagueShort) ? "basketball" : "football")) === sportScope);
     const q = norm(ui.search);
+
+    const scopePlayersCount = new Set(allProps.map(p => p.athleteId || p.player).filter(Boolean)).size;
+    const scopeHotCount = allProps.filter(p => p.recSide).length;
 
     // Tek geçişte büro ve lig sayımları
     const bookCounts = new Map();
@@ -502,8 +518,8 @@
 
     const leagueMatches = matches.filter(m => ui.league === "all" || (m.leagueShort || "NBA") === ui.league);
 
-    const isBasketLeague = BASKET_LEAGUES.has(ui.league);
-    const isFootballLeague = ui.league !== "all" && !isBasketLeague;
+    const isBasketLeague = sportScope === "basketball" || BASKET_LEAGUES.has(ui.league);
+    const isFootballLeague = sportScope === "football" || (ui.league !== "all" && !isBasketLeague);
     const marketTabs = isFootballLeague
       ? FOOTBALL_MARKETS
       : (isBasketLeague ? BASKET_MARKETS : [
@@ -606,8 +622,8 @@
         </div>
 
         <div class="np-v1312-kpis">
-          <div class="np-v1312-kpi orange"><span>Toplam Oyuncu Bahsi</span><b>${propsData.totalProps || 0}</b><small>${propsData.matchesCount || 0} Maç · ${propsData.playersCount || 0} Oyuncu</small></div>
-          <div class="np-v1312-kpi hot"><span>🔥 Seri Yakalayan Fırsat</span><b>${propsData.hotStreaksCount || 0}</b><small>Son 5'te %75+ & Son 10'da %65+ tutanlar</small></div>
+          <div class="np-v1312-kpi orange"><span>Toplam Oyuncu Bahsi</span><b>${allProps.length}</b><small>${matches.length} Maç · ${scopePlayersCount} Oyuncu</small></div>
+          <div class="np-v1312-kpi hot"><span>🔥 Seri Yakalayan Fırsat</span><b>${scopeHotCount}</b><small>Son 5'te %75+ & Son 10'da %65+ tutanlar</small></div>
         </div>
 
         ${visibleAlerts.length ? `
@@ -663,14 +679,14 @@
           </div>
 
           <div class="np-v1312-row">
-            ${LEAGUE_TABS.map(([lKey, lLbl]) => {
+            ${allowedLeagueTabs.map(([lKey, lLbl]) => {
               const cnt = lKey === "all" ? allProps.length : (leagueCounts.get(lKey) || 0);
               return `<button type="button" class="np-v1312-pill ${ui.league === lKey ? "active" : ""}" data-np-league="${esc(lKey)}">${lLbl} (${cnt})</button>`;
             }).join("")}
           </div>
 
           <div class="np-v1312-row" style="align-items:center;">
-            <button type="button" class="np-v1312-pill ${ui.mode === "hot" ? "active" : ""}" data-np-mode="hot">🔥 Seri Yakalayanlar (${propsData.hotStreaksCount || 0})</button>
+            <button type="button" class="np-v1312-pill ${ui.mode === "hot" ? "active" : ""}" data-np-mode="hot">🔥 Seri Yakalayanlar (${scopeHotCount})</button>
             <button type="button" class="np-v1312-pill ${ui.mode === "all" ? "active" : ""}" data-np-mode="all">Tümü (${allProps.length})</button>
 
             <select data-np-match-select="1" style="background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,.28);border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;max-width:300px;cursor:pointer;">
