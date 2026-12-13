@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1348";
+  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1349";
   const LIVE_API_URL = "/api/nba-props";
   const LIVE_FB_API_URL = "/api/football-props";
 
@@ -857,7 +857,12 @@
 
         <div class="np-v1312-filters">
           <div class="np-v1312-row">
-            ${BOOK_TABS.map(([bKey, bLbl]) => {
+            ${BOOK_TABS.filter(([bKey]) => {
+              if (bKey === "all" || bKey === ui.book) return true;
+              const cnt = bookCounts.get(bKey) || 0;
+              if (cnt > 0) return true;
+              return bKey === "İddaa" || bKey === "1xBet / Betandyou" || bKey === "Stake";
+            }).map(([bKey, bLbl]) => {
               const cnt = bKey === "all" ? allProps.length : (bookCounts.get(bKey) || 0);
               return `<button type="button" class="np-v1312-pill ${ui.book === bKey ? "active" : ""}" data-np-book="${esc(bKey)}">${bLbl} (${cnt})</button>`;
             }).join("")}

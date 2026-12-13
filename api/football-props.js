@@ -282,8 +282,8 @@ export default async function handler(req, res) {
     let rawGames = [];
 
     for (const mir of XBET_MIRRORS) {
-      const topUrl = `${mir.base}/service-api/main-line-feed/v3/topgames1x2?cfView=3&count=90&country=${mir.fc}&fcountry=${mir.fc}&gr=${mir.gr}&grMode=4&lng=tr&ref=${mir.ref}&sportIds=1`;
-      const data = await fetchJson(topUrl, 3200, XBET_HEADERS);
+      const topUrl = `${mir.base}/service-api/main-line-feed/v3/topgames1x2?cfView=3&count=50&country=${mir.fc}&fcountry=${mir.fc}&gr=${mir.gr}&grMode=4&lng=tr&ref=${mir.ref}&sportIds=1`;
+      const data = await fetchJson(topUrl, 3800, XBET_HEADERS);
       const items = Array.isArray(data) ? data : (data?.items || data?.data || []);
       if (Array.isArray(items) && items.length > 0) {
         activeMirror = mir;

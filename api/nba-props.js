@@ -71,8 +71,22 @@ export default async function handler(req, res) {
     async function fetchIddaaNbaProps() {
       const map = new Map();
       try {
-        const bk = await fetchJson("https://sportsbookv2.iddaa.com/sportsbook/events?st=2&type=0&version=0", 3800);
-        const evs = (bk?.data?.events || []).filter(e => e && (e.m?.length || 0) >= 40).slice(0, 14);
+        const [compData, bkPre, bkLive] = await Promise.all([
+          fetchJson("https://sportsbookv2.iddaa.com/sportsbook/competitions", 3500),
+          fetchJson("https://sportsbookv2.iddaa.com/sportsbook/events?st=2&type=0&version=0", 3800),
+          fetchJson("https://sportsbookv2.iddaa.com/sportsbook/events?st=2&type=1&version=0", 3200)
+        ]);
+        const compMap = new Map((compData?.data || []).filter(c => c && c.i != null).map(c => [String(c.i), String(c.n || "").toLowerCase()]));
+        const allEvs = [...(bkPre?.data?.events || []), ...(bkLive?.data?.events || [])];
+        const seenEv = new Set();
+        const evs = allEvs.filter(e => {
+          if (!e || !e.i || seenEv.has(e.i)) return false;
+          const cname = compMap.get(String(e.ci || "")) || "";
+          const isNbaOrTop = cname.includes("nba") || cname.includes("euroleague") || cname.includes("eurolig") || Number(e.mc || e.mbc || 0) >= 35;
+          if (!isNbaOrTop) return false;
+          seenEv.add(e.i);
+          return true;
+        }).slice(0, 16);
         const dets = await Promise.all(evs.map(e => fetchJson(`https://sportsbookv2.iddaa.com/sportsbook/event/${e.i}`, 3500)));
         for (const det of dets) {
           for (const m of (det?.data?.m || [])) {
@@ -86,7 +100,7 @@ export default async function handler(req, res) {
               if (!pm) continue;
               const pnorm = norm(pm[1]);
               const lineVal = Number((Number(pm[2]) - 0.5).toFixed(1));
-              map.set(`${pnorm}|${mkey}|${lineVal}`, Number(oddVal.toFixed(2)));
+              map.set(`${pnorm}|${mkey}|${lineVal.toFixed(1)}`, Number(oddVal.toFixed(2)));
               if (!map.has(`${pnorm}|${mkey}|any`) || Math.abs(oddVal - 1.85) < Math.abs(map.get(`${pnorm}|${mkey}|any`).odd - 1.85)) {
                 map.set(`${pnorm}|${mkey}|any`, { line: lineVal, odd: Number(oddVal.toFixed(2)) });
               }
@@ -130,24 +144,35 @@ export default async function handler(req, res) {
       const map = new Map();
       try {
         let activeMir = null;
-        let items = [];
+        let nbaGameIds = [];
+        const ssrRe = /\\"id\\":(\d+),\\"mainGameId\\":\d+,\\"permanentId\\":\d+,\\"sportId\\":3,.*?\\"champName\\":\\"([^\\"]+)\\"/gs;
         for (const mir of XBET_MIRRORS) {
           const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), 3000);
+          const t = setTimeout(() => ctrl.abort(), 3800);
           try {
-            const r = await fetch(`${mir.base}/service-api/main-line-feed/v3/topgames1x2?cfView=3&count=60&country=${mir.fc}&fcountry=${mir.fc}&gr=${mir.gr}&grMode=4&lng=tr&ref=${mir.ref}&sportIds=3`, { headers: XBET_HEADERS, signal: ctrl.signal });
+            const r = await fetch(`${mir.base}/en/line/basketball`, { headers: { "User-Agent": UA, "Accept": "text/html" }, signal: ctrl.signal });
             if (r.ok) {
-              const d = await r.json();
-              const arr = Array.isArray(d) ? d : (d?.items || d?.data || []);
-              if (arr.length) { activeMir = mir; items = arr; break; }
+              const html = await r.text();
+              const seen = new Set();
+              const found = [];
+              for (const m of html.matchAll(ssrRe)) {
+                const gid = m[1];
+                const champ = m[2] || "";
+                if (!seen.has(gid) && /nba/i.test(champ)) {
+                  seen.add(gid);
+                  found.push(gid);
+                }
+              }
+              if (found.length) {
+                activeMir = mir;
+                nbaGameIds = found.slice(0, 14);
+                break;
+              }
             }
           } catch (_) {} finally { clearTimeout(t); }
         }
-        if (!activeMir) return map;
-        const nbaGames = items.filter(it => /nba/i.test(String(it?.liga?.name || it?.L || ""))).slice(0, 12);
-        await Promise.all(nbaGames.map(async g => {
-          const gid = g?.id || g?.I;
-          if (!gid) return;
+        if (!activeMir || !nbaGameIds.length) return map;
+        await Promise.all(nbaGameIds.map(async gid => {
           const fetchXb = async (url, ms) => {
             const ctrl = new AbortController();
             const t = setTimeout(() => ctrl.abort(), ms);
@@ -157,8 +182,8 @@ export default async function handler(req, res) {
             } catch (_) { return null; } finally { clearTimeout(t); }
           };
           const [info, evd] = await Promise.all([
-            fetchXb(`${activeMir.base}/service-api/main-line-feed/v3/gameInfo?country=${activeMir.fc}&fcountry=${activeMir.fc}&gameId=${gid}&gr=${activeMir.gr}&lng=tr&ref=${activeMir.ref}`, 3000),
-            fetchXb(`${activeMir.base}/service-api/main-line-feed/v3/gameEvents?cfView=3&countEvents=1200&country=${activeMir.fc}&fcountry=${activeMir.fc}&gameId=${gid}&gr=${activeMir.gr}&grMode=4&lng=tr&marketType=1&ref=${activeMir.ref}`, 3200)
+            fetchXb(`${activeMir.base}/service-api/main-line-feed/v3/gameInfo?country=${activeMir.fc}&fcountry=${activeMir.fc}&gameId=${gid}&gr=${activeMir.gr}&lng=tr&ref=${activeMir.ref}`, 3200),
+            fetchXb(`${activeMir.base}/service-api/main-line-feed/v3/gameEvents?cfView=3&countEvents=1200&country=${activeMir.fc}&fcountry=${activeMir.fc}&gameId=${gid}&gr=${activeMir.gr}&grMode=4&lng=tr&marketType=1&ref=${activeMir.ref}`, 3500)
           ]);
           if (!info || !evd) return;
           const sgMeta = new Map((info.subGamesForMainGame || []).filter(s => s?.id).map(s => [Number(s.id), s]));
@@ -188,11 +213,17 @@ export default async function handler(req, res) {
                   if (!Number.isFinite(rawP)) continue;
                   lval = Number((lineMode === "int_plus" ? rawP - 0.5 : rawP).toFixed(1));
                 }
-                const k = `${norm(pname)}|${mkey}|${lval.toFixed(1)}`;
-                const prev = map.get(k) || { overOdd: null, underOdd: null };
-                if (evT === overT) prev.overOdd = Number(cf.toFixed(2));
-                else if (evT === underT) prev.underOdd = Number(cf.toFixed(2));
-                map.set(k, prev);
+                const pnorm = norm(pname);
+                const toks = pnorm.split(" ").filter(Boolean);
+                const pkeys = [pnorm];
+                if (toks.length >= 3) pkeys.push(`${toks[0]} ${toks[toks.length - 1]}`);
+                for (const pk of pkeys) {
+                  const k = `${pk}|${mkey}|${lval.toFixed(1)}`;
+                  const prev = map.get(k) || { overOdd: null, underOdd: null };
+                  if (evT === overT) prev.overOdd = Number(cf.toFixed(2));
+                  else if (evT === underT) prev.underOdd = Number(cf.toFixed(2));
+                  map.set(k, prev);
+                }
               }
             }
           }
@@ -375,9 +406,9 @@ export default async function handler(req, res) {
       if (starsOut.length && recSide === "Üst" && !playerOut) edgeScore = Math.min(99, edgeScore + 6);
 
       const pnorm = norm(ainfo.name);
-      const lineStr = Number(p.line.toFixed(1));
+      const lineStr = Number(p.line.toFixed(1)).toFixed(1);
       const exactIddaaOdd = iddaaNbaMap.get(`${pnorm}|${p.marketKey}|${lineStr}`);
-      const exactXbet = xbetNbaMap.get(`${pnorm}|${p.marketKey}|${lineStr.toFixed(1)}`);
+      const exactXbet = xbetNbaMap.get(`${pnorm}|${p.marketKey}|${lineStr}`);
       const books = [];
       if (Number.isFinite(p.overOdd) && p.overOdd > 1.01) {
         const stakeTarget = (recSide === "Alt" && p.underOdd) ? p.underOdd : p.overOdd;
