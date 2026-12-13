@@ -280,9 +280,9 @@
     const baseAlerts = Array.isArray(baseSnap?.alerts) ? baseSnap.alerts : [];
 
     const liveProps = Array.isArray(liveNba?.props)
-      ? liveNba.props.map(p => normalizePropItem({ ...p, sport: "basketball", leagueShort: "NBA", leagueGroup: "nba" }))
+      ? liveNba.props.map(p => normalizePropItem({ ...p, sport: "basketball", leagueShort: p.leagueShort || "NBA", leagueGroup: p.leagueGroup || "nba" }))
       : [];
-    const liveMatches = Array.isArray(liveNba?.matches) ? liveNba.matches.map(m => normalizeMatchItem({ ...m, sport: "basketball", leagueShort: "NBA", leagueGroup: "nba" })) : [];
+    const liveMatches = Array.isArray(liveNba?.matches) ? liveNba.matches.map(m => normalizeMatchItem({ ...m, sport: "basketball", leagueShort: m.leagueShort || "NBA", leagueGroup: m.leagueGroup || "nba" })) : [];
 
     // Canlı NBA verisi geldiyse snapshot'taki doğrulanmış büroları (Stake derin linkleri, 1xBet/Betandyou vb.) birebir aynı baremde koruyarak birleştir
     const baseNbaExactMap = new Map();

@@ -142,37 +142,59 @@ export default async function handler(req, res) {
 
     async function fetchXbetNbaProps() {
       const map = new Map();
+      const extraMatches = [];
+      const extraProps = [];
       try {
         let activeMir = null;
-        let nbaGameIds = [];
-        const ssrRe = /\\"id\\":(\d+),\\"mainGameId\\":\d+,\\"permanentId\\":\d+,\\"sportId\\":3,.*?\\"champName\\":\\"([^\\"]+)\\"/gs;
+        let targetGames = [];
         for (const mir of XBET_MIRRORS) {
           const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), 6500);
+          const t = setTimeout(() => ctrl.abort(), 3800);
           try {
-            const r = await fetch(`${mir.base}/en/line/basketball`, { headers: { "User-Agent": UA, "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9" }, signal: ctrl.signal });
+            const r = await fetch(`${mir.base}/service-api/LineFeed/Get1x2_VZip?sports=3&count=60&lng=tr&mode=4&country=${mir.fc}&gr=${mir.gr}`, { headers: XBET_HEADERS, signal: ctrl.signal });
             if (r.ok) {
-              const html = await r.text();
-              const seen = new Set();
-              const found = [];
-              for (const m of html.matchAll(ssrRe)) {
-                const gid = m[1];
-                const champ = m[2] || "";
-                if (!seen.has(gid) && /nba/i.test(champ)) {
-                  seen.add(gid);
-                  found.push(gid);
-                }
-              }
-              if (found.length) {
+              const d = await r.json();
+              const vals = Array.isArray(d?.Value) ? d.Value : [];
+              const filtered = vals.filter(v => {
+                const lg = String(v?.L || v?.LE || "");
+                if (/g-?lig|g league|women|kadın|kadin|u19|u20|u21|cyber|esports/i.test(lg)) return false;
+                return /\bnba\b|euroleague|eurolig/i.test(lg);
+              });
+              if (filtered.length) {
                 activeMir = mir;
-                nbaGameIds = found.slice(0, 14);
+                targetGames = filtered.slice(0, 14).map(v => ({
+                  gid: String(v.I),
+                  league: String(v.L || v.LE || "NBA"),
+                  isEuroLeague: /euroleague|eurolig/i.test(String(v.L || v.LE || "")),
+                  home: String(v.O1 || v.O1E || "").trim(),
+                  away: String(v.O2 || v.O2E || "").trim(),
+                  startTs: Number(v.S || 0)
+                }));
                 break;
               }
             }
           } catch (_) {} finally { clearTimeout(t); }
         }
-        if (!activeMir || !nbaGameIds.length) return map;
-        await Promise.all(nbaGameIds.map(async gid => {
+        if (!activeMir || !targetGames.length) return { map, extraMatches, extraProps };
+
+        const MKEY_META = {
+          points: { label: "Sayı (Puan)", short: "Sayı" },
+          rebounds: { label: "Ribaund", short: "Ribaund" },
+          assists: { label: "Asist", short: "Asist" },
+          threes: { label: "Üçlük (3PT)", short: "3PT" },
+          steals: { label: "Top Çalma", short: "Top Çalma" },
+          blocks: { label: "Blok", short: "Blok" },
+          pts_reb: { label: "Puan + Ribaund", short: "P+R" },
+          pts_ast: { label: "Puan + Asist", short: "P+A" },
+          ast_reb: { label: "Asist + Ribaund", short: "A+R" },
+          pra: { label: "Puan + Ribaund + Asist", short: "PRA" },
+          stl_blk: { label: "Top Çalma + Blok", short: "Ç+B" },
+          dd: { label: "Double-Double", short: "DD" },
+          td: { label: "Triple-Double", short: "TD" }
+        };
+
+        await Promise.all(targetGames.map(async g => {
+          const gid = g.gid;
           const fetchXb = async (url, ms) => {
             const ctrl = new AbortController();
             const t = setTimeout(() => ctrl.abort(), ms);
@@ -187,6 +209,7 @@ export default async function handler(req, res) {
           ]);
           if (!info || !evd) return;
           const sgMeta = new Map((info.subGamesForMainGame || []).filter(s => s?.id).map(s => [Number(s.id), s]));
+          const elPairMap = new Map();
           for (const sg of (evd.subGamesForMainGame || [])) {
             const meta = sgMeta.get(Number(sg?.id || 0));
             if (!meta || meta.gameTypeId !== 52 || meta.period) continue;
@@ -224,21 +247,59 @@ export default async function handler(req, res) {
                   else if (evT === underT) prev.underOdd = Number(cf.toFixed(2));
                   map.set(k, prev);
                 }
+                if (g.isEuroLeague) {
+                  const ek = `${pname}|${mkey}|${lval.toFixed(1)}`;
+                  const slot = elPairMap.get(ek) || { player: pname, mkey, line: lval, overOdd: null, underOdd: null };
+                  if (evT === overT) slot.overOdd = Number(cf.toFixed(2));
+                  else if (evT === underT) slot.underOdd = Number(cf.toFixed(2));
+                  elPairMap.set(ek, slot);
+                }
               }
+            }
+          }
+          if (g.isEuroLeague && elPairMap.size > 0) {
+            const kickoff = g.startTs ? new Date(g.startTs * 1000).toISOString() : "";
+            const eventId = `el-live-xb-${gid}`;
+            let elCnt = 0;
+            for (const slot of elPairMap.values()) {
+              if (!slot.overOdd) continue;
+              elCnt += 1;
+              const mm = MKEY_META[slot.mkey] || { label: slot.mkey, short: slot.mkey };
+              const bk = { book: "1xBet / Betandyou", status: "live_prop", overOdd: slot.overOdd, underOdd: slot.underOdd, targetOdd: slot.overOdd, url: "/api/book-redirect?book=1xbet" };
+              extraProps.push({
+                id: `el-prop-${gid}-${norm(slot.player).replace(/\s+/g, "_")}-${slot.mkey}-${String(slot.line).replace(".", "_")}`,
+                sport: "basketball", leagueShort: "EuroLeague", leagueGroup: "euroleague",
+                eventId, match: `${g.home} - ${g.away}`, home: g.home, away: g.away, kickoff, isLive: false,
+                athleteId: norm(slot.player), player: slot.player, playerOut: "", team: "", pos: "",
+                marketKey: slot.mkey, marketLabel: mm.label, marketShort: mm.short,
+                line: slot.line, openLine: slot.line, lineMove: 0,
+                overOdd: slot.overOdd, underOdd: slot.underOdd,
+                books: [bk], openBookNames: ["1xBet / Betandyou"],
+                bestBook: "1xBet / Betandyou", bestBookOdd: slot.overOdd, bestBookUrl: "/api/book-redirect?book=1xbet",
+                last5: [], last10: [], gamesCount: 0, recSide: "", recPct: 0, recHitStr: "", starsOut: [], edgeScore: 50, ladder: []
+              });
+            }
+            if (elCnt > 0) {
+              extraMatches.push({
+                eventId, sport: "basketball", leagueShort: "EuroLeague", leagueGroup: "euroleague",
+                match: `${g.home} - ${g.away}`, home: g.home, away: g.away, homeShort: g.home, awayShort: g.away,
+                kickoff, isLive: false, propsCount: elCnt
+              });
             }
           }
         }));
       } catch (_) {}
-      return map;
+      return { map, extraMatches, extraProps };
     }
 
-    const [sb, dirData, injData, iddaaNbaMap, xbetNbaMap] = await Promise.all([
+    const [sb, dirData, injData, iddaaNbaMap, xbetBkRes] = await Promise.all([
       fetchJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard", 5000),
       fetchJson("https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=false&page=1&limit=350&sort=general.avgMinutes:desc", 5000),
       fetchJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries", 5000),
       fetchIddaaNbaProps(),
       fetchXbetNbaProps()
     ]);
+    const xbetNbaMap = xbetBkRes?.map || new Map();
 
     const events = (sb?.events || []).filter(e => e?.competitions?.[0]?.status?.type?.state !== "post");
     if (!events.length) {
@@ -465,6 +526,8 @@ export default async function handler(req, res) {
       });
     }
 
+    if (xbetBkRes?.extraMatches?.length) matches.push(...xbetBkRes.extraMatches);
+    if (xbetBkRes?.extraProps?.length) props.push(...xbetBkRes.extraProps);
     props.sort((a, b) => (Boolean(b.recSide) - Boolean(a.recSide)) || (b.edgeScore - a.edgeScore) || (b.starsOut.length - a.starsOut.length));
 
     return res.status(200).json({
