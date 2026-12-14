@@ -600,15 +600,34 @@
       const isLiveHost = location.protocol.startsWith("http") && !location.hostname.endsWith("github.io");
       if (isLiveHost && (forceLive || !ui.liveUpgraded)) {
         ui.livePending = true;
+        const snapBucket = Math.floor(Date.now() / 300000);
         const p = Promise.all([
           fetchJsonSafe(LIVE_API_URL, 9500),
-          fetchJsonSafe(LIVE_FB_API_URL, 9500)
-        ]).then(([liveNba, liveFb]) => {
+          fetchJsonSafe(LIVE_FB_API_URL, 9500),
+          fetchJsonSafe(`assets/data/odds-snapshot.json?t=${snapBucket}`, 7500)
+        ]).then(([liveNba, liveFb, oddsSnap]) => {
           ui.livePending = false;
+          const stakePack = oddsSnap && oddsSnap.stakeProps && Array.isArray(oddsSnap.stakeProps.props) && oddsSnap.stakeProps.props.length > 0
+            ? oddsSnap.stakeProps
+            : null;
+          let combinedFb = (liveFb && Array.isArray(liveFb.props) && liveFb.props.length > 0) ? liveFb : null;
+          if (stakePack) {
+            const stakeFbProps = stakePack.props.filter(x => x && x.sport !== "basketball");
+            const stakeFbMatches = (stakePack.matches || []).filter(m => m && m.sport !== "basketball");
+            if (stakeFbProps.length) {
+              combinedFb = combinedFb
+                ? {
+                    ...combinedFb,
+                    matches: [...(combinedFb.matches || []), ...stakeFbMatches],
+                    props: [...(combinedFb.props || []), ...stakeFbProps]
+                  }
+                : { generatedAt: stakePack.generatedAt, matches: stakeFbMatches, props: stakeFbProps };
+            }
+          }
           const hasNba = Boolean(liveNba && Array.isArray(liveNba.props) && liveNba.props.length > 0);
-          const hasFb = Boolean(liveFb && Array.isArray(liveFb.props) && liveFb.props.length > 0);
+          const hasFb = Boolean(combinedFb && Array.isArray(combinedFb.props) && combinedFb.props.length > 0);
           if (hasNba || hasFb) {
-            propsData = mergePropsData(snapshotBase, hasNba ? liveNba : null, hasFb ? liveFb : null);
+            propsData = mergePropsData(snapshotBase, hasNba ? liveNba : null, hasFb ? combinedFb : null);
             ui.liveUpgraded = true;
             saveLiveCache(propsData);
             safeRerenderWhenSelectIdle();

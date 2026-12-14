@@ -411,13 +411,67 @@ class MultiSourceDataEngine:
         except Exception:
             pass
 
-        # Live global & Turkish injury/suspension/squad intelligence enrichment + NBA player props
+        # Live global & Turkish injury/suspension/squad intelligence enrichment + NBA/Football player props
+        stake_props_pack: Dict[str, Any] = {}
         try:
             intel_snap = SportsIntelCollector().write_snapshot()
             enrich_records_with_intel(prioritized_sports, intel_snap)
-            NbaPlayerPropsCollector().write_snapshot()
+            props_snap = NbaPlayerPropsCollector().write_snapshot()
+            if isinstance(props_snap, dict):
+                stake_items = []
+                stake_match_ids = set()
+                for p in (props_snap.get("props") or []):
+                    sb = next((b for b in (p.get("books") or []) if b.get("book") == "Stake" and b.get("status") == "live_prop"), None)
+                    if not sb:
+                        continue
+                    stake_match_ids.add(p.get("eventId"))
+                    stake_items.append({
+                        "id": p.get("id"),
+                        "sport": p.get("sport"),
+                        "league": p.get("league"),
+                        "leagueShort": p.get("leagueShort"),
+                        "leagueGroup": p.get("leagueGroup"),
+                        "eventId": p.get("eventId"),
+                        "match": p.get("match"),
+                        "home": p.get("home"),
+                        "away": p.get("away"),
+                        "kickoff": p.get("kickoff"),
+                        "isLive": bool(p.get("isLive")),
+                        "athleteId": p.get("athleteId"),
+                        "player": p.get("player"),
+                        "team": p.get("team") or "",
+                        "pos": p.get("pos") or "",
+                        "marketKey": p.get("marketKey"),
+                        "marketLabel": p.get("marketLabel"),
+                        "marketShort": p.get("marketShort"),
+                        "line": p.get("line"),
+                        "openLine": p.get("openLine", p.get("line")),
+                        "lineMove": p.get("lineMove", 0),
+                        "overOdd": sb.get("overOdd"),
+                        "underOdd": sb.get("underOdd"),
+                        "books": [sb],
+                        "openBookNames": ["Stake"],
+                        "bestBook": "Stake",
+                        "bestBookOdd": sb.get("targetOdd") or sb.get("overOdd"),
+                        "bestBookUrl": sb.get("url") or "/api/book-redirect?book=stake",
+                        "last5": p.get("last5") or [],
+                        "last10": p.get("last10") or [],
+                        "gamesCount": p.get("gamesCount") or 0,
+                        "recSide": p.get("recSide") or "",
+                        "recPct": p.get("recPct") or 0,
+                        "recHitStr": p.get("recHitStr") or "",
+                        "edgeScore": p.get("edgeScore") or 50,
+                        "ladder": []
+                    })
+                stake_matches = [m for m in (props_snap.get("matches") or []) if m.get("eventId") in stake_match_ids]
+                stake_props_pack = {
+                    "generatedAt": props_snap.get("generatedAt"),
+                    "matches": stake_matches,
+                    "props": stake_items
+                }
         except Exception:
             pass
+        self._last_stake_props = stake_props_pack
 
         # Filter out any expired records across all sources and deduplicate
         clean_records: List[Dict[str, Any]] = []
@@ -459,6 +513,7 @@ class MultiSourceDataEngine:
             "matchesCount": len(sport_matches),
             "recordsCount": len(records),
             "records": records,
+            "stakeProps": getattr(self, "_last_stake_props", {}) or {},
         }
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
