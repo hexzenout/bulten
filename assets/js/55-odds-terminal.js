@@ -8002,7 +8002,8 @@
         const markets = cat._visibleMarkets || [];
         const open = isCategoryOpen(cat.id);
         const hasLive = cat._liveCount > 0;
-        return `<section class="v530-market-cat v546-market-cat v1384-mkt-card ${escapeAttr(categorySport(cat))} ${open ? "open" : "closed"} ${hasLive ? "has-live" : "is-passive"}">
+        const isWide = open && markets.length > 20;
+        return `<section class="v530-market-cat v546-market-cat v1384-mkt-card ${escapeAttr(categorySport(cat))} ${open ? "open" : "closed"} ${hasLive ? "has-live" : "is-passive"} ${isWide ? "is-wide" : ""}">
           <button type="button" class="v546-market-cat-toggle v1384-mkt-card-head" data-cat-toggle="${escapeAttr(cat.id)}" aria-expanded="${open ? "true" : "false"}">
             <span class="v1384-mkt-card-info">
               <b>${escapeHtml(cat.name)}</b>
