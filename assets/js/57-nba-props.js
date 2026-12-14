@@ -83,6 +83,7 @@
     formWindow: 5,     // 5 | 10
     search: "",
     bookMenuOpen: "",
+    matchMenuOpen: false,
     loading: false,
     livePending: false,
     liveUpgraded: false
@@ -910,20 +911,40 @@
             }).join("")}
           </div>
 
-          <div class="np-v1312-row" style="align-items:center;">
+          <div class="np-v1312-row" style="align-items:center;overflow:visible;">
             <button type="button" class="np-v1312-pill ${ui.mode === "hot" ? "active" : ""}" data-np-mode="hot">🔥 Seri Yakalayanlar (${scopeHotCount})</button>
             <button type="button" class="np-v1312-pill ${ui.mode === "all" ? "active" : ""}" data-np-mode="all">Tümü (${allProps.length})</button>
 
-            <select data-np-match-select="1" style="background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,.28);border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;max-width:300px;cursor:pointer;">
-              <option value="all">📅 Maç Seç: Tümü (${leagueMatches.length} Maç)</option>
-              ${Array.from(matchesByLeague.entries()).map(([lgName, lgMatches]) => `
-                <optgroup label="${esc(lgName)} (${lgMatches.length})">
-                  ${lgMatches.map(m => `
-                    <option value="${esc(m.eventId)}" ${ui.matchId === m.eventId ? "selected" : ""}>
-                      ${esc(m.homeShort || m.home)} - ${esc(m.awayShort || m.away)} (${m.propsCount || 0})
-                    </option>`).join("")}
-                </optgroup>`).join("")}
-            </select>
+            ${(() => {
+              const selMatch = ui.matchId !== "all" ? leagueMatches.find(m => m.eventId === ui.matchId) : null;
+              const btnLabel = selMatch
+                ? `📅 ${selMatch.homeShort || selMatch.home} - ${selMatch.awayShort || selMatch.away}`
+                : `📅 Maç Seç: Tümü (${leagueMatches.length} Maç)`;
+              return `
+                <span class="np-v1312-match-wrap">
+                  <button type="button" class="np-v1312-match-btn ${ui.matchMenuOpen ? "open" : ""}" data-np-match-toggle="1">
+                    <span class="np-v1312-match-btn-lbl">${esc(btnLabel)}</span>
+                    <i class="fa-solid fa-chevron-${ui.matchMenuOpen ? "up" : "down"}" style="font-size:10px;color:#fbbf24;flex-shrink:0;"></i>
+                  </button>
+                  ${ui.matchMenuOpen ? `
+                    <div class="np-v1312-match-menu" data-np-match-popover="1">
+                      <button type="button" class="np-v1312-match-opt ${ui.matchId === "all" ? "active" : ""}" data-np-match="all">
+                        <span>🌍 Tüm Maçlar</span>
+                        <span class="np-v1312-match-cnt">${leagueMatches.length} Maç</span>
+                      </button>
+                      ${Array.from(matchesByLeague.entries()).map(([lgName, lgMatches]) => `
+                        <div class="np-v1312-match-grp">${esc(lgName)} (${lgMatches.length})</div>
+                        ${lgMatches.map(m => `
+                          <button type="button" class="np-v1312-match-opt ${ui.matchId === m.eventId ? "active" : ""}" data-np-match="${esc(m.eventId)}">
+                            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(m.homeShort || m.home)} - ${esc(m.awayShort || m.away)}</span>
+                            <span class="np-v1312-match-cnt">${m.propsCount || 0}</span>
+                          </button>
+                        `).join("")}
+                      `).join("")}
+                    </div>
+                  ` : ""}
+                </span>`;
+            })()}
 
             ${ui.matchId !== "all" ? `<button type="button" class="np-v1312-pill active" data-np-match="all">✕ Seçili Maçı Kaldır</button>` : ""}
 
@@ -1060,8 +1081,24 @@
     const mBtn = e.target.closest("[data-np-mode]");
     if (mBtn) { e.preventDefault(); ui.mode = mBtn.dataset.npMode || "hot"; rerender(); return true; }
 
+    const mtBtn = e.target.closest("[data-np-match-toggle]");
+    if (mtBtn) {
+      e.preventDefault();
+      ui.bookMenuOpen = "";
+      ui.matchMenuOpen = !ui.matchMenuOpen;
+      rerender();
+      return true;
+    }
+
     const fxBtn = e.target.closest("[data-np-match]");
-    if (fxBtn) { e.preventDefault(); ui.matchId = fxBtn.dataset.npMatch || "all"; rerender(); return true; }
+    if (fxBtn) {
+      e.preventDefault();
+      ui.matchId = fxBtn.dataset.npMatch || "all";
+      ui.matchMenuOpen = false;
+      if (ui.matchId !== "all") ui.mode = "all";
+      rerender();
+      return true;
+    }
 
     const mkBtn = e.target.closest("[data-np-market]");
     if (mkBtn) { e.preventDefault(); ui.market = mkBtn.dataset.npMarket || "all"; rerender(); return true; }
@@ -1112,16 +1149,32 @@
       if (pops[i]?.parentNode) pops[i].parentNode.removeChild(pops[i]);
     }
   }
-  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-    window.addEventListener("scroll", closeBookPopover, { passive: true, capture: true });
-    window.addEventListener("wheel", closeBookPopover, { passive: true, capture: true });
-    window.addEventListener("touchmove", closeBookPopover, { passive: true, capture: true });
+  function closeMatchPopover() {
+    ui.matchMenuOpen = false;
+    const pops = document.querySelectorAll ? document.querySelectorAll("[data-np-match-popover]") : [];
+    for (let i = 0; i < pops.length; i += 1) {
+      if (pops[i]?.parentNode) pops[i].parentNode.removeChild(pops[i]);
+    }
   }
-  document.addEventListener("scroll", closeBookPopover, { passive: true, capture: true });
-  document.addEventListener("pointerdown", function (e) {
-    if (!ui.bookMenuOpen) return;
-    if (e.target?.closest?.("[data-np-book]") || e.target?.closest?.("[data-np-book-popover]")) return;
+  function handleOuterScroll(e) {
     closeBookPopover();
+    if (ui.matchMenuOpen && !e?.target?.closest?.("[data-np-match-popover]")) {
+      closeMatchPopover();
+    }
+  }
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    window.addEventListener("scroll", handleOuterScroll, { passive: true, capture: true });
+    window.addEventListener("wheel", handleOuterScroll, { passive: true, capture: true });
+    window.addEventListener("touchmove", handleOuterScroll, { passive: true, capture: true });
+  }
+  document.addEventListener("scroll", handleOuterScroll, { passive: true, capture: true });
+  document.addEventListener("pointerdown", function (e) {
+    if (ui.bookMenuOpen && !e.target?.closest?.("[data-np-book]") && !e.target?.closest?.("[data-np-book-popover]")) {
+      closeBookPopover();
+    }
+    if (ui.matchMenuOpen && !e.target?.closest?.("[data-np-match-toggle]") && !e.target?.closest?.("[data-np-match-popover]")) {
+      closeMatchPopover();
+    }
   }, true);
 
   document.addEventListener("change", function (e) {
