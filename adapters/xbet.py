@@ -502,6 +502,18 @@ class XBetAdapter(BaseOddsAdapter):
                     mid = f"football.goal_time.{sc_slug}_{raw_min}_dakikaya_kadar_{l_slug}_gol_alt_ust"
                     lbl = f"{sc_lbl} {raw_min}. Dakikaya Kadar {l_disp} Gol Alt / Üst"
                     self._emit_record(rows, base_meta, mid, lbl, lval, out_lbl, ev.get("cf"), info=f"1xBet {raw_min}. dakikaya kadar toplam gol.")
+            elif gid == 50:  # Penalty Awarded (Penaltı Olur / Olmaz)
+                for ev in evs:
+                    t = ev.get("type")
+                    if t in (518, 519):
+                        out_lbl = "Olur" if t == 518 else "Olmaz"
+                        self._emit_record(
+                            rows, base_meta,
+                            "football.penalties.penalti_olur_olmaz",
+                            "Penaltı Olur / Olmaz",
+                            None, out_lbl, ev.get("cf"),
+                            info="1xBet penaltı kazanılacak marketi."
+                        )
 
         # 2. Deep Sub-Markets (Corners, Cards, First 5 Minutes, 1st Half, Fouls)
         for sg in ev_data.get("subGamesForMainGame") or []:
@@ -528,6 +540,17 @@ class XBetAdapter(BaseOddsAdapter):
                             if ev.get("type") in (4, 5, 6):
                                 out_lbl = {4: "1X", 5: "12", 6: "X2"}[ev["type"]]
                                 self._emit_record(rows, base_meta, f"football.halves.{h_slug}_cifte_sans", f"{h_lbl} Çifte Şans", None, out_lbl, ev.get("cf"))
+                    elif eg_gid == 2:  # 1st/2nd Half Handicap
+                        for ev in evs:
+                            t = ev.get("type")
+                            p = ev.get("parameter")
+                            if t in (7, 8) and p in (-1.5, -0.5, 0.5, 1.5):
+                                out_lbl = f"1 ({p})" if t == 7 else f"2 ({p})"
+                                self._emit_record(rows, base_meta, f"football.handicap.{h_slug}_handikap", f"{h_lbl} Handikap", p, out_lbl, ev.get("cf"))
+                                abs_p = str(abs(p)).replace(".", "_")
+                                side_slug = "ev_sahibi" if t == 7 else "deplasman"
+                                side_lbl = "Ev Sahibi" if t == 7 else "Deplasman"
+                                self._emit_record(rows, base_meta, f"football.halves.{h_slug}_{side_slug}_handikap_{abs_p}", f"{h_lbl} {side_lbl} Handikap {abs(p)}", p, out_lbl, ev.get("cf"))
                     elif eg_gid == 17:
                         for ev in evs:
                             p = ev.get("parameter")
