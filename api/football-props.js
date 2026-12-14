@@ -391,194 +391,9 @@ export default async function handler(req, res) {
     return { mirror: activeMirror.domain, rows: results.flat() };
   }
 
-  async function fetchText(url, timeoutMs = 3500) {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), timeoutMs);
-    try {
-      const r = await fetch(url, {
-        headers: { "User-Agent": UA, "Accept": "text/html,application/xhtml+xml,*/*" },
-        signal: ctrl.signal
-      });
-      if (!r.ok) return "";
-      return await r.text();
-    } catch (_) {
-      return "";
-    } finally {
-      clearTimeout(t);
-    }
-  }
-
-  async function scanStakeFootball(iddaaMatchesRef = []) {
-    const STAKE_BASES = [
-      "https://stake3117.com",
-      "https://stake3118.com",
-      "https://stake3119.com",
-      "https://stake3120.com",
-      "https://stake.ac",
-      "https://stake.bet",
-      "https://stake.mba",
-      "https://stake.com"
-    ];
-    let activeBase = "";
-    const probes = await Promise.all(STAKE_BASES.map(async b => {
-      const h = await fetchText(`${b}/tr/sports/live/soccer`, 2800);
-      return h && h.includes("fixtureList") ? b : "";
-    }));
-    activeBase = probes.find(Boolean) || "";
-    if (!activeBase) return { base: "", rows: [] };
-
-    const STAKE_LEAGUES = [
-      { path: "/tr/sports/soccer/turkiye/super-lig", short: "Süper Lig", group: "superlig", label: "Süper Lig" },
-      { path: "/tr/sports/soccer/england/premier-league", short: "Premier League", group: "top5", label: "Premier League" },
-      { path: "/tr/sports/soccer/spain/la-liga", short: "La Liga", group: "top5", label: "La Liga" },
-      { path: "/tr/sports/soccer/italy/serie-a", short: "Serie A", group: "top5", label: "Serie A" },
-      { path: "/tr/sports/soccer/germany/bundesliga", short: "Bundesliga", group: "top5", label: "Bundesliga" },
-      { path: "/tr/sports/soccer/france/ligue-1", short: "Ligue 1", group: "top5", label: "Ligue 1" },
-      { path: "/tr/sports/soccer/international-clubs/uefa-champions-league", short: "UCL", group: "uefa", label: "UEFA Champions League" },
-      { path: "/tr/sports/soccer/international-clubs/uefa-europa-league", short: "UEL", group: "uefa", label: "UEFA Europa League" }
-    ];
-
-    function findFixtureLists(node, out) {
-      if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) {
-        for (const it of node) findFixtureLists(it, out);
-        return;
-      }
-      if (Array.isArray(node.fixtureList)) {
-        for (const fx of node.fixtureList) {
-          if (fx && typeof fx === "object") out.push(fx);
-        }
-      }
-      for (const v of Object.values(node)) {
-        if (v && typeof v === "object") findFixtureLists(v, out);
-      }
-    }
-
-    const nowSec = Math.floor(Date.now() / 1000);
-    const maxSec = nowSec + 72 * 3600;
-    const pageBatches = await Promise.all(STAKE_LEAGUES.map(async lg => {
-      const html = await fetchText(`${activeBase}${lg.path}`, 3000);
-      if (!html) return [];
-      const fl = [];
-      const re = /<script type="application\/json" data-sveltekit-fetched[^>]*>([\s\S]*?)<\/script>/g;
-      let m;
-      while ((m = re.exec(html)) !== null) {
-        try {
-          const blob = JSON.parse(m[1]);
-          const body = typeof blob?.body === "string" ? JSON.parse(blob.body) : blob;
-          findFixtureLists(body, fl);
-        } catch (_) {}
-      }
-      return fl.map(fx => ({ lg, fx }));
-    }));
-
-    const targetGames = [];
-    const seenSlugs = new Set();
-    for (const { lg, fx } of pageBatches.flat()) {
-      const slug = String(fx?.slug || "").trim();
-      const comps = fx?.data?.competitors || [];
-      if (!slug || comps.length < 2 || seenSlugs.has(slug)) continue;
-      const home = String(comps[0]?.name || "").trim();
-      const away = String(comps[1]?.name || "").trim();
-      if (!home || !away) continue;
-      const startTs = fx?.data?.startTime ? Math.floor(new Date(fx.data.startTime).getTime() / 1000) : 0;
-      if (startTs && (startTs < nowSec - 3600 || startTs > maxSec)) continue;
-      seenSlugs.add(slug);
-      const matchedIddaa = findMatchingIddaaMatch(home, away, startTs, iddaaMatchesRef);
-      targetGames.push({
-        gid: slug,
-        url: `${activeBase}${lg.path}/${slug}`,
-        league: matchedIddaa?.league || lg.label,
-        lg: { short: matchedIddaa?.leagueShort || lg.short, group: matchedIddaa?.leagueGroup || lg.group },
-        home,
-        away,
-        startTs,
-        priority: matchedIddaa ? 0 : 1
-      });
-    }
-    targetGames.sort((a, b) => (a.priority - b.priority) || (a.startTs - b.startTs));
-
-    const inspectGames = targetGames.slice(0, 12);
-    const plusRe = /\s+(\d+)\+\s*$/;
-    const orMoreRe = /(\d+)\s+or\s+more/i;
-
-    const results = await Promise.all(inspectGames.map(async g => {
-      const html = await fetchText(g.url, 3000);
-      if (!html) return [];
-      const pairMap = new Map();
-      const re = /<script type="application\/json" data-sveltekit-fetched[^>]*>([\s\S]*?)<\/script>/g;
-      let m;
-      while ((m = re.exec(html)) !== null) {
-        try {
-          const blob = JSON.parse(m[1]);
-          const body = typeof blob?.body === "string" ? JSON.parse(blob.body) : blob;
-          const sf = body?.data?.slugFixture;
-          if (!sf || typeof sf !== "object") continue;
-          for (const grp of (sf.groups || [])) {
-            if (grp?.name !== "players" && grp?.name !== "goalscorers") continue;
-            for (const tmpl of (grp.templates || [])) {
-              const eid = String(tmpl?.extId || "");
-              const tname = String(tmpl?.name || "");
-              for (const mk of (tmpl.markets || [])) {
-                if (mk?.status && mk.status !== "active") continue;
-                for (const oc of (mk.outcomes || [])) {
-                  if (!oc || oc.active === false) continue;
-                  const rawName = String(oc.name || "").trim();
-                  const oddF = Number(oc.odds);
-                  if (!rawName || !Number.isFinite(oddF) || oddF < 1.03 || oddF > 28) continue;
-                  const pm = rawName.match(plusRe);
-                  const cntVal = pm ? Number(pm[1]) : null;
-                  const cleanP = cleanPlayerName(pm ? rawName.slice(0, pm.index) : rawName);
-                  if (cleanP.length < 4) continue;
-
-                  let mkey = "";
-                  let lval = 0.5;
-                  if (eid === "40") { mkey = "anytime_goal"; lval = 0.5; }
-                  else if (eid === "775" && (cntVal === 1 || cntVal === 2)) {
-                    mkey = cntVal === 1 ? "anytime_goal" : "goals_2plus";
-                    lval = cntVal === 1 ? 0.5 : 1.5;
-                  }
-                  else if (eid === "7121") { mkey = "goals_2plus"; lval = 1.5; }
-                  else if (eid === "776" && cntVal) { mkey = "total_shots"; lval = Number((cntVal - 0.5).toFixed(1)); }
-                  else if (["16136", "16137", "16138", "16139"].includes(eid)) {
-                    const om = tname.match(orMoreRe);
-                    if (om) { mkey = "total_shots"; lval = Number((Number(om[1]) - 0.5).toFixed(1)); }
-                  }
-                  else if (eid === "777" && cntVal) { mkey = "shots_on_target"; lval = Number((cntVal - 0.5).toFixed(1)); }
-                  else if (["16143", "16144", "16145", "16146"].includes(eid)) {
-                    const om = tname.match(orMoreRe);
-                    if (om) { mkey = "shots_on_target"; lval = Number((Number(om[1]) - 0.5).toFixed(1)); }
-                  }
-                  else if (eid === "770" && cntVal === 1) { mkey = "assists"; lval = 0.5; }
-                  else if (["1191", "1628", "7143"].includes(eid) && (cntVal == null || cntVal === 1)) {
-                    mkey = "player_card"; lval = 0.5;
-                  }
-                  if (!mkey) continue;
-
-                  const pk = `${cleanP}|${mkey}|${lval.toFixed(1)}`;
-                  const oddFixed = Number(oddF.toFixed(2));
-                  const prev = pairMap.get(pk);
-                  if (!prev || oddFixed > prev.overOdd) {
-                    pairMap.set(pk, { player: cleanP, mkey, line: lval, overOdd: oddFixed, underOdd: null, bookUrl: g.url });
-                  }
-                }
-              }
-            }
-          }
-        } catch (_) {}
-      }
-      return [...pairMap.values()].map(s => ({ ...s, game: g }));
-    }));
-
-    return { base: activeBase, rows: results.flat() };
-  }
-
   try {
     const iddaaRes = await scanIddaaFootball();
-    const [xbetRes, stakeRes] = await Promise.all([
-      scanXbetFootball(iddaaRes.matches),
-      scanStakeFootball(iddaaRes.matches)
-    ]);
+    const xbetRes = await scanXbetFootball(iddaaRes.matches);
 
     const matches = [...iddaaRes.matches];
     const props = [...iddaaRes.props];
@@ -594,138 +409,133 @@ export default async function handler(req, res) {
       }
     }
 
-    function mergeBookRows(bookName, defaultBookUrl, rows, idPrefix) {
-      let matchedCount = 0;
-      let addedCount = 0;
-      for (const xr of (rows || [])) {
-        const lk = Number(xr.line || 0).toFixed(1);
-        const pkeys = playerNameKeys(xr.player);
-        let existing = null;
-        for (const pk of pkeys) {
-          const hit = propIndex.get(`${pk}|${xr.mkey}|${lk}`);
-          if (hit) {
-            existing = hit;
-            break;
-          }
-        }
+    let xbetMatchedCount = 0;
+    let xbetAddedCount = 0;
 
-        const bookEntry = {
-          book: bookName,
-          status: "live_prop",
-          overOdd: xr.overOdd,
-          underOdd: xr.underOdd ?? null,
-          targetOdd: xr.overOdd,
-          url: xr.bookUrl || defaultBookUrl
-        };
-
-        if (existing) {
-          const others = (existing.books || []).filter(b => b.book !== bookName);
-          const nextBooks = [...others, bookEntry].sort((a, b) => Number(b.targetOdd || b.overOdd || 0) - Number(a.targetOdd || a.overOdd || 0));
-          existing.books = nextBooks;
-          existing.openBookNames = nextBooks.map(b => b.book);
-          const top = nextBooks[0];
-          if (top) {
-            existing.bestBook = top.book;
-            existing.bestBookOdd = top.targetOdd || top.overOdd;
-            existing.bestBookUrl = top.url || existing.bestBookUrl;
-            existing.overOdd = top.overOdd;
-            existing.underOdd = top.underOdd ?? existing.underOdd ?? null;
-          }
-          matchedCount += 1;
-        } else {
-          const g = xr.game;
-          const meta = MARKET_META[xr.mkey] || { label: xr.mkey, short: xr.mkey };
-          const kickoff = g.startTs ? new Date(g.startTs * 1000).toISOString() : "";
-          const matchedExistingMatch = findMatchingIddaaMatch(g.home, g.away, g.startTs, matches);
-          let eventId = matchedExistingMatch ? matchedExistingMatch.eventId : `fb-live-${idPrefix}-${g.gid}`;
-          const canonicalHome = matchedExistingMatch ? matchedExistingMatch.home : g.home;
-          const canonicalAway = matchedExistingMatch ? matchedExistingMatch.away : g.away;
-          const canonicalMatch = matchedExistingMatch ? matchedExistingMatch.match : `${g.home} - ${g.away}`;
-          const canonicalLeague = matchedExistingMatch ? matchedExistingMatch.league : g.league;
-          const canonicalLgShort = matchedExistingMatch ? matchedExistingMatch.leagueShort : g.lg.short;
-          const canonicalLgGroup = matchedExistingMatch ? matchedExistingMatch.leagueGroup : g.lg.group;
-          if (matchedExistingMatch) {
-            matchedExistingMatch.propsCount = Number(matchedExistingMatch.propsCount || 0) + 1;
-          } else {
-            const mk = `${norm(g.home)}|${norm(g.away)}`;
-            if (!matchKeySet.has(mk)) {
-              matchKeySet.add(mk);
-              matches.push({
-                eventId,
-                sport: "football",
-                league: canonicalLeague,
-                leagueShort: canonicalLgShort,
-                leagueGroup: canonicalLgGroup,
-                match: canonicalMatch,
-                home: canonicalHome,
-                away: canonicalAway,
-                kickoff,
-                isLive: false,
-                propsCount: 1
-              });
-            } else {
-              const foundM = matches.find(m => `${norm(m.home)}|${norm(m.away)}` === mk);
-              if (foundM) {
-                eventId = foundM.eventId;
-                foundM.propsCount = Number(foundM.propsCount || 0) + 1;
-              }
-            }
-          }
-          const newProp = {
-            id: `fb-live-${idPrefix}-${g.gid}-${norm(xr.player).replace(/\s+/g, "_")}-${xr.mkey}-${String(xr.line).replace(".", "_")}`,
-            sport: "football",
-            league: canonicalLeague,
-            leagueShort: canonicalLgShort,
-            leagueGroup: canonicalLgGroup,
-            eventId,
-            match: canonicalMatch,
-            home: canonicalHome,
-            away: canonicalAway,
-            kickoff,
-            isLive: false,
-            athleteId: norm(xr.player),
-            player: xr.player,
-            team: "",
-            pos: "",
-            playerOut: "",
-            marketKey: xr.mkey,
-            marketLabel: formatMarketLabel(xr.mkey, xr.line),
-            marketShort: meta.short,
-            line: xr.line,
-            openLine: xr.line,
-            lineMove: 0,
-            overOdd: xr.overOdd,
-            underOdd: xr.underOdd ?? null,
-            bookmaker: bookName,
-            books: [bookEntry],
-            openBookNames: [bookName],
-            bestBook: bookName,
-            bestBookOdd: xr.overOdd,
-            bestBookUrl: bookEntry.url,
-            last5: [],
-            last10: [],
-            gamesCount: 0,
-            recSide: "",
-            recPct: 0,
-            recHitStr: "",
-            ladder: []
-          };
-          props.push(newProp);
-          for (const pk of pkeys) {
-            const key = `${pk}|${xr.mkey}|${lk}`;
-            if (!propIndex.has(key)) propIndex.set(key, newProp);
-          }
-          addedCount += 1;
+    for (const xr of (xbetRes.rows || [])) {
+      const lk = Number(xr.line || 0).toFixed(1);
+      const pkeys = playerNameKeys(xr.player);
+      let existing = null;
+      for (const pk of pkeys) {
+        const hit = propIndex.get(`${pk}|${xr.mkey}|${lk}`);
+        if (hit) {
+          existing = hit;
+          break;
         }
       }
-      return { matchedCount, addedCount };
+
+      const xbetBook = {
+        book: "1xBet / Betandyou",
+        status: "live_prop",
+        overOdd: xr.overOdd,
+        underOdd: xr.underOdd,
+        targetOdd: xr.overOdd,
+        url: "/api/book-redirect?book=1xbet"
+      };
+
+      if (existing) {
+        const others = (existing.books || []).filter(b => b.book !== "1xBet / Betandyou");
+        const nextBooks = [...others, xbetBook].sort((a, b) => Number(b.targetOdd || b.overOdd || 0) - Number(a.targetOdd || a.overOdd || 0));
+        existing.books = nextBooks;
+        existing.openBookNames = nextBooks.map(b => b.book);
+        const top = nextBooks[0];
+        if (top) {
+          existing.bestBook = top.book;
+          existing.bestBookOdd = top.targetOdd || top.overOdd;
+          existing.bestBookUrl = top.url || existing.bestBookUrl;
+          existing.overOdd = top.overOdd;
+          existing.underOdd = top.underOdd ?? existing.underOdd ?? null;
+        }
+        xbetMatchedCount += 1;
+      } else {
+        const g = xr.game;
+        const meta = MARKET_META[xr.mkey] || { label: xr.mkey, short: xr.mkey };
+        const kickoff = g.startTs ? new Date(g.startTs * 1000).toISOString() : "";
+        const matchedExistingMatch = findMatchingIddaaMatch(g.home, g.away, g.startTs, matches);
+        let eventId = matchedExistingMatch ? matchedExistingMatch.eventId : `fb-live-xbet-${g.gid}`;
+        const canonicalHome = matchedExistingMatch ? matchedExistingMatch.home : g.home;
+        const canonicalAway = matchedExistingMatch ? matchedExistingMatch.away : g.away;
+        const canonicalMatch = matchedExistingMatch ? matchedExistingMatch.match : `${g.home} - ${g.away}`;
+        const canonicalLeague = matchedExistingMatch ? matchedExistingMatch.league : g.league;
+        const canonicalLgShort = matchedExistingMatch ? matchedExistingMatch.leagueShort : g.lg.short;
+        const canonicalLgGroup = matchedExistingMatch ? matchedExistingMatch.leagueGroup : g.lg.group;
+        if (matchedExistingMatch) {
+          matchedExistingMatch.propsCount = Number(matchedExistingMatch.propsCount || 0) + 1;
+        } else {
+          const mk = `${norm(g.home)}|${norm(g.away)}`;
+          if (!matchKeySet.has(mk)) {
+            matchKeySet.add(mk);
+            matches.push({
+              eventId,
+              sport: "football",
+              league: canonicalLeague,
+              leagueShort: canonicalLgShort,
+              leagueGroup: canonicalLgGroup,
+              match: canonicalMatch,
+              home: canonicalHome,
+              away: canonicalAway,
+              kickoff,
+              isLive: false,
+              propsCount: 1
+            });
+          } else {
+            const foundM = matches.find(m => `${norm(m.home)}|${norm(m.away)}` === mk);
+            if (foundM) {
+              eventId = foundM.eventId;
+              foundM.propsCount = Number(foundM.propsCount || 0) + 1;
+            }
+          }
+        }
+        const newProp = {
+          id: `fb-live-xb-${g.gid}-${norm(xr.player).replace(/\s+/g, "_")}-${xr.mkey}-${String(xr.line).replace(".", "_")}`,
+          sport: "football",
+          league: canonicalLeague,
+          leagueShort: canonicalLgShort,
+          leagueGroup: canonicalLgGroup,
+          eventId,
+          match: canonicalMatch,
+          home: canonicalHome,
+          away: canonicalAway,
+          kickoff,
+          isLive: false,
+          athleteId: norm(xr.player),
+          player: xr.player,
+          team: "",
+          pos: "",
+          playerOut: "",
+          marketKey: xr.mkey,
+          marketLabel: formatMarketLabel(xr.mkey, xr.line),
+          marketShort: meta.short,
+          line: xr.line,
+          openLine: xr.line,
+          lineMove: 0,
+          overOdd: xr.overOdd,
+          underOdd: xr.underOdd,
+          bookmaker: "1xBet / Betandyou",
+          books: [xbetBook],
+          openBookNames: ["1xBet / Betandyou"],
+          bestBook: "1xBet / Betandyou",
+          bestBookOdd: xr.overOdd,
+          bestBookUrl: "/api/book-redirect?book=1xbet",
+          last5: [],
+          last10: [],
+          gamesCount: 0,
+          recSide: "",
+          recPct: 0,
+          recHitStr: "",
+          ladder: []
+        };
+        props.push(newProp);
+        for (const pk of pkeys) {
+          const key = `${pk}|${xr.mkey}|${lk}`;
+          if (!propIndex.has(key)) propIndex.set(key, newProp);
+        }
+        xbetAddedCount += 1;
+      }
     }
 
-    const xbStats = mergeBookRows("1xBet / Betandyou", "/api/book-redirect?book=1xbet", xbetRes.rows, "xb");
-    const stStats = mergeBookRows("Stake", "/api/book-redirect?book=stake", stakeRes.rows, "st");
-
     return res.status(200).json({
-      version: "v1382-live-football-props-stake",
+      version: "v1348-live-football-props-multi",
       generatedAt: new Date().toISOString(),
       matchesCount: matches.length,
       totalProps: props.length,
@@ -733,12 +543,8 @@ export default async function handler(req, res) {
         iddaa: iddaaRes.props.length,
         xbetMirror: xbetRes.mirror,
         xbetTotal: (xbetRes.rows || []).length,
-        xbetMatched: xbStats.matchedCount,
-        xbetAdded: xbStats.addedCount,
-        stakeBase: stakeRes.base,
-        stakeTotal: (stakeRes.rows || []).length,
-        stakeMatched: stStats.matchedCount,
-        stakeAdded: stStats.addedCount
+        xbetMatched: xbetMatchedCount,
+        xbetAdded: xbetAddedCount
       },
       matches,
       props

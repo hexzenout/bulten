@@ -1,5 +1,4 @@
 {
-  "regions": ["dub1"],
   "rewrites": [
     {
       "source": "/api/poly-clob/:path*",
