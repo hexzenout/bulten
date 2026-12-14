@@ -6263,12 +6263,29 @@
       const sp = String(r.sport || "football").toLowerCase();
       const fn = String(r.fixtureNorm || r.match || "").toLowerCase();
       const mk = String(r.matchedMarketId || r.marketId || r.market || "").toLowerCase();
+      const ml = String(r.marketLabel || r.sourceMarketName || "").toLowerCase();
+      const mAll = `${mk} ${ml}`;
+      // Dönem (Maç Sonu vs 1. Yarı vs 2. Yarı vs Çeyrekler vs İlk 5/15 Dk) ve Takım (Genel vs Ev vs Dep) KESİNLİKLE ayrılır!
+      const periodKey = /1\.?\s*çeyrek|ilk[_\s]?(çeyrek|ceyrek)|\bq1\b|\b1q\b/.test(mAll) ? "q1"
+        : /2\.?\s*çeyrek|ikinci[_\s]?(çeyrek|ceyrek)|\bq2\b|\b2q\b/.test(mAll) ? "q2"
+        : /3\.?\s*çeyrek|üçüncü[_\s]?(çeyrek|ceyrek)|\bq3\b|\b3q\b/.test(mAll) ? "q3"
+        : /4\.?\s*çeyrek|dördüncü[_\s]?(çeyrek|ceyrek)|\bq4\b|\b4q\b/.test(mAll) ? "q4"
+        : /ilk[_\s]?5|first[_\s]?5|1[_\s-]5\s*dk/.test(mAll) ? "m5"
+        : /ilk[_\s]?15|first[_\s]?15|1[_\s-]15/.test(mAll) ? "m15"
+        : /first[_\s]?half|ilk[_\s]?(yarı|yari)|1\.?\s*(yarı|yari)|\b1h\b|half[_\s]?1/.test(mAll) ? "1h"
+        : /second[_\s]?half|ikinci[_\s]?(yarı|yari)|2\.?\s*(yarı|yari)|\b2h\b|half[_\s]?2/.test(mAll) ? "2h"
+        : "ft";
+      const scopeKey = /ev[_\s]?sahibi|takım\s*1|takim\s*1|team[_\s]?1|\bhome\b/.test(mAll) ? "home"
+        : /deplasman|takım\s*2|takim\s*2|team[_\s]?2|\baway\b/.test(mAll) ? "away"
+        : "both";
       const fam = mk.includes("match_winner") || mk.includes("full_time_1x2") ? "ms"
+        : /korner|corner/.test(mAll) ? "corner"
+        : /kart|card/.test(mAll) ? "card"
         : (mk.includes("total_points") || mk.includes("total_goals") || mk.includes("total_sets") || /^football\.goals\./.test(mk)) ? "total"
-        : (mk.includes("handicap") || mk.includes("handikap")) ? "hcp"
+        : (mk.includes("handicap") || mk.includes("handikap") || /handicap|handikap|spread/.test(ml)) ? "hcp"
         : mk;
       const outKey = String(r.outcome || "").toLowerCase().trim();
-      const bKey = `${sp}|${fn}|${fam}|${r.line ?? ""}|${outKey}`;
+      const bKey = `${sp}|${fn}|${periodKey}|${scopeKey}|${fam}|${r.line ?? ""}|${outKey}`;
       let arr = buckets.get(bKey);
       if (!arr) { arr = []; buckets.set(bKey, arr); }
       arr.push(r);
@@ -6299,6 +6316,8 @@
       // Referans (gerçek piyasa) oranı mutlaka yüksek tutma ihtimalli olmalı (<= 2.95)!
       // Ama referans oran 1.10 - 2.95 iken bir büro yanlışlıkla 4.00, 6.00 hatta 15.00 açtıysa bu GERÇEK HATALI ORAN (PALP) fırsatıdır — asla eleme!
       if (rOdd < 1.10 || rOdd > 2.95 || bOdd < 1.20) continue;
+      // 2 bürolu ekstrem uçurumlar (>%120 fark) genellikle farklı alt-market veya donmuş hat olduğu için elenir
+      if (byBk.size < 3 && bOdd > rOdd * 2.15) continue;
       const isPalpableError = bOdd >= rOdd * 1.45 && bOdd >= 3.20;
       if (!isPalpableError && bOdd > 3.20) continue;
       const edgePct = Number((((bOdd / rOdd) - 1) * 100).toFixed(1));
