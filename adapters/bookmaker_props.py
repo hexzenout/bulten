@@ -479,11 +479,15 @@ def _scan_1xbet_player_props() -> Tuple[List[Dict[str, Any]], Dict[Tuple[str, st
 
 def _scan_stake_matches() -> Tuple[str, List[Dict[str, Any]], Dict[Tuple[str, str, float], Dict[str, Any]]]:
     base = STAKE_BASES[0]
-    for b in STAKE_BASES:
-        probe = _fetch_html(f"{b}/tr/sports/live/soccer", timeout=5.5)
-        if "fixtureList" in probe:
-            base = b
-            break
+    def _probe_base(b: str) -> Optional[str]:
+        probe = _fetch_html(f"{b}/tr/sports/live/soccer", timeout=3.5)
+        return b if "fixtureList" in probe else None
+
+    with ThreadPoolExecutor(max_workers=8) as probe_pool:
+        for hit in probe_pool.map(_probe_base, STAKE_BASES):
+            if hit:
+                base = hit
+                break
 
     target_paths = [
         "/tr/sports/basketball/usa/nba",

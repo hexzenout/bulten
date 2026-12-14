@@ -5,10 +5,10 @@
 (function () {
   "use strict";
 
-  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1362";
+  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1381";
   const LIVE_API_URL = "/api/nba-props";
   const LIVE_FB_API_URL = "/api/football-props";
-  const LIVE_CACHE_KEY = "bulten_props_live_cache_v1";
+  const LIVE_CACHE_KEY = "bulten_props_live_cache_v2";
   const LIVE_CACHE_TTL_MS = 15 * 60 * 1000;
 
   const BOOK_TABS = [

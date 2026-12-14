@@ -9,7 +9,6 @@ const DIRECT_REDIRECTS = {
   betandyou: "https://refpa05287.com/L?tag=d_1320643m_15789c_&site=1320643&ad=15789&r=tr/",
   "1xbet": "https://refpa05287.com/L?tag=d_1320643m_15789c_&site=1320643&ad=15789&r=tr/",
   melbet: "https://refpa05287.com/L?tag=d_1320643m_15789c_&site=1320643&ad=15789&r=tr/",
-  stake: "https://stake3117.com/tr/",
   metawin: "https://metawin.com/sports/",
   rainbet: "https://rainbet.com/sports",
   shuffle: "https://shuffle.com/sports",
@@ -18,6 +17,16 @@ const DIRECT_REDIRECTS = {
 };
 
 const DYNAMIC_SOURCES = {
+  stake: {
+    shortlink: "",
+    tg: ["https://t.me/s/StakeTR", "https://t.me/s/stakecom"],
+    regex: /(?:https?:\/\/)?(?:www\.)?(stake\d{3,5}\.com)/gi,
+    probePrefix: "https://stake",
+    probeSuffix: ".com/tr/",
+    probeStart: 3117,
+    probeEnd: 3145,
+    fallback: "https://stake3117.com/tr/"
+  },
   gamdom: {
     shortlink: "http://shrtio.com/GamdomTR",
     tg: ["https://t.me/s/GamdomTR", "https://t.me/s/gamdom"],
@@ -64,16 +73,16 @@ const DYNAMIC_SOURCES = {
   }
 };
 
-async function probeTempobetLive(startNum, endNum) {
+async function probeNumericMirrorLive(startNum, endNum, prefix = "https://www.", suffix = "tempobet.com") {
   const nums = [];
   for (let n = endNum; n >= startNum; n -= 1) nums.push(n);
   const checks = await Promise.all(nums.map(async n => {
-    const url = `https://www.${n}tempobet.com`;
+    const url = `${prefix}${n}${suffix}`;
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 2200);
     try {
       const r = await fetch(url, { method: "HEAD", headers: { "User-Agent": UA }, redirect: "manual", signal: ctrl.signal });
-      if ((r.status >= 200 && r.status < 400) || r.status === 403) return { n, url };
+      if ((r.status >= 200 && r.status < 400) || r.status === 403 || r.status === 429) return { n, url };
     } catch (_) {
     } finally {
       clearTimeout(t);
@@ -133,9 +142,9 @@ async function resolveLiveMirror(cfg) {
       return latest.startsWith("http") ? latest : `https://www.${latest.replace(/^www\./i, "")}`;
     }
   }
-  // 3) For numeric mirror sites like Tempobet (when Telegram posts an image), probe live numbers directly
+  // 3) For numeric mirror sites like Stake & Tempobet, probe live numbers directly
   if (cfg.probeStart && cfg.probeEnd) {
-    const probed = await probeTempobetLive(cfg.probeStart, cfg.probeEnd);
+    const probed = await probeNumericMirrorLive(cfg.probeStart, cfg.probeEnd, cfg.probePrefix || "https://www.", cfg.probeSuffix || "tempobet.com");
     if (probed) return probed;
   }
   return cfg.fallback;

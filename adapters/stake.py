@@ -22,11 +22,14 @@ from adapters.base import (
 )
 
 STAKE_BASES: List[str] = [
-    "https://stake3117.com",
-    "https://stake3118.com",
-    "https://stake3119.com",
-    "https://stake3120.com",
-    "https://stake3121.com",
+    *[f"https://stake{n}.com" for n in range(3117, 3136)],
+    "https://stake.ac",
+    "https://stake.bet",
+    "https://stake.mba",
+    "https://stake.games",
+    "https://stake.pet",
+    "https://stake.ceo",
+    "https://stake.com",
 ]
 
 STAKE_PATHS: List[Tuple[str, bool, str]] = [
