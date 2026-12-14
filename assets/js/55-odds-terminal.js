@@ -7996,32 +7996,38 @@
       return `${toolbarHtml}${empty(liveOnly ? "Bu filtrede şu an canlı oranı olan market yok. 'Sadece Canlı Olanlar' filtresini kapatarak tüm kataloğu görebilirsin." : "Aradığın market katalogda bulunamadı.")}`;
     }
 
+    const renderCatCard = cat => {
+      const markets = cat._visibleMarkets || [];
+      const open = isCategoryOpen(cat.id);
+      const hasLive = cat._liveCount > 0;
+      return `<section class="v530-market-cat v546-market-cat v1384-mkt-card ${escapeAttr(categorySport(cat))} ${open ? "open" : "closed"} ${hasLive ? "has-live" : "is-passive"}">
+        <button type="button" class="v546-market-cat-toggle v1384-mkt-card-head" data-cat-toggle="${escapeAttr(cat.id)}" aria-expanded="${open ? "true" : "false"}">
+          <span class="v1384-mkt-card-info">
+            <b>${escapeHtml(cat.name)}</b>
+            <small>${escapeHtml(cat.desc || "")}</small>
+          </span>
+          <span class="v1384-mkt-card-badges">
+            ${hasLive ? `<span class="v1384-cat-live-pill">canlı: ${cat._liveCount}</span>` : `<span class="v1384-cat-passive-pill">pasif</span>`}
+            <em class="v1384-cat-total-pill">${cat._allCount} market</em>
+            <i class="fa-solid ${open ? "fa-chevron-up" : "fa-chevron-down"}"></i>
+          </span>
+        </button>
+        ${open ? `<div class="v530-market-tags v546-market-tags v1384-mkt-tags">
+          ${markets.map(m => {
+            const cnt = countMap.get(m.id) || 0;
+            return `<button type="button" class="${cnt > 0 ? "is-live-mkt" : "is-passive-mkt"}" data-market-pick="${escapeAttr(m.id)}" data-category-pick="${escapeAttr(cat.id)}"><b>${escapeHtml(m.name)}</b>${renderMockMarketHint(m.id)}</button>`;
+          }).join("")}
+        </div>` : ""}
+      </section>`;
+    };
+
+    const leftCats = cats.filter((_, i) => i % 2 === 0);
+    const rightCats = cats.filter((_, i) => i % 2 === 1);
+
     return `${toolbarHtml}
     <div class="v530-market-catalog v546-market-catalog v549-sport-market-catalog v1384-mkt-grid">
-      ${cats.map(cat => {
-        const markets = cat._visibleMarkets || [];
-        const open = isCategoryOpen(cat.id);
-        const hasLive = cat._liveCount > 0;
-        return `<section class="v530-market-cat v546-market-cat v1384-mkt-card ${escapeAttr(categorySport(cat))} ${open ? "open" : "closed"} ${hasLive ? "has-live" : "is-passive"}">
-          <button type="button" class="v546-market-cat-toggle v1384-mkt-card-head" data-cat-toggle="${escapeAttr(cat.id)}" aria-expanded="${open ? "true" : "false"}">
-            <span class="v1384-mkt-card-info">
-              <b>${escapeHtml(cat.name)}</b>
-              <small>${escapeHtml(cat.desc || "")}</small>
-            </span>
-            <span class="v1384-mkt-card-badges">
-              ${hasLive ? `<span class="v1384-cat-live-pill">canlı: ${cat._liveCount}</span>` : `<span class="v1384-cat-passive-pill">pasif</span>`}
-              <em class="v1384-cat-total-pill">${cat._allCount} market</em>
-              <i class="fa-solid ${open ? "fa-chevron-up" : "fa-chevron-down"}"></i>
-            </span>
-          </button>
-          ${open ? `<div class="v530-market-tags v546-market-tags v1384-mkt-tags">
-            ${markets.map(m => {
-              const cnt = countMap.get(m.id) || 0;
-              return `<button type="button" class="${cnt > 0 ? "is-live-mkt" : "is-passive-mkt"}" data-market-pick="${escapeAttr(m.id)}" data-category-pick="${escapeAttr(cat.id)}"><b>${escapeHtml(m.name)}</b>${renderMockMarketHint(m.id)}</button>`;
-            }).join("")}
-          </div>` : ""}
-        </section>`;
-      }).join("")}
+      <div class="v1384-mkt-col">${leftCats.map(renderCatCard).join("")}</div>
+      <div class="v1384-mkt-col">${rightCats.map(renderCatCard).join("")}</div>
     </div>`;
   }
 

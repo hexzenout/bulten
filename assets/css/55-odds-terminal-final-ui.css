@@ -822,15 +822,17 @@
   pointer-events: none;
 }
 
-.v1384-mkt-search-wrap input {
+.v1384-mkt-search-wrap input,
+#odds-v546-market-search {
   width: 100% !important;
-  padding: 10px 14px 10px 36px !important;
+  padding: 10px 14px 10px 38px !important;
   border-radius: 11px !important;
   background: rgba(8, 12, 22, 0.85) !important;
   border: 1px solid rgba(148, 163, 184, 0.22) !important;
   color: #f1f5f9 !important;
   font-size: 13px !important;
   margin: 0 !important;
+  box-sizing: border-box !important;
 }
 
 .v1384-mkt-search-wrap input:focus {
@@ -941,7 +943,23 @@
 }
 
 .v1384-mkt-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
   align-items: start !important;
+}
+
+.v1384-mkt-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+@media (max-width: 860px) {
+  .v1384-mkt-grid {
+    grid-template-columns: 1fr !important;
+  }
 }
 
 .v1384-mkt-card {
