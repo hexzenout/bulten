@@ -16,7 +16,6 @@
     ["İddaa", "🇹🇷 İddaa"],
     ["1xBet / Betandyou", "1xBet / Betandyou"],
     ["Stake", "Stake"],
-    ["Unibet", "Unibet"],
     ["Gamdom", "Gamdom"],
     ["MetaWin / Rainbet", "MetaWin / Rainbet"],
     ["Holigan / Betsmove", "Holigan / Betsmove"],
@@ -311,7 +310,6 @@
     else if (low.includes("betsat")) slug = "betsat";
     else if (low.includes("tempobet")) slug = "tempobet";
     else if (low.includes("stake")) slug = "stake";
-    else if (low.includes("unibet")) slug = "unibet";
     else if (low.includes("iddaa") || low.includes("nesine")) slug = "iddaa";
     else if (low.includes("metawin")) slug = "metawin";
     else if (low.includes("rainbet")) slug = "rainbet";
@@ -327,7 +325,6 @@
       betsat: "https://bit.ly/BS-Telegram2026",
       tempobet: "https://www.3019tempobet.com",
       stake: "https://stake3117.com/tr/",
-      unibet: "https://www.unibet.com/betting/sports/home",
       iddaa: "https://www.iddaa.com",
       metawin: "https://metawin.com/sports/",
       rainbet: "https://rainbet.com/sports",
