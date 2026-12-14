@@ -4045,7 +4045,16 @@
     if (_allSportsPoolCache.liveRef === liveRows && _allSportsPoolCache.snapRef === snapRaw && _allSportsPoolCache.result) {
       return _allSportsPoolCache.result;
     }
-    const snapRows = snapRaw.length ? snapRaw.filter(r => !isPolymarketRecord(r)) : [];
+    const nowMs = Date.now();
+    const isSnapStale = r => {
+      if (!r || isPolymarketRecord(r)) return true;
+      if (r.kickoff) {
+        const koMs = Date.parse(r.kickoff);
+        if (Number.isFinite(koMs) && (nowMs - koMs) > 2.5 * 3600 * 1000) return true;
+      }
+      return false;
+    };
+    const snapRows = snapRaw.length ? snapRaw.filter(r => !isSnapStale(r)) : [];
     let result;
     if (liveRows.length && snapRows.length) {
       const seen = new Set();
@@ -7473,7 +7482,7 @@
     const tier = getKasaChallengeRiskTier(state.bankroll || 200);
     const baseStake = Number((Math.max(1, Number(state.bankroll || 200)) * tier.ratio).toFixed(2));
 
-    const bkTagLabel = bk => ({ gamdom: "GAMDOM", stake: "STAKE", "1xbet": "1X", iddaa: "İDDAA" }[String(bk || "").toLowerCase()] || String(bk || "").toUpperCase());
+    const bkTagLabel = bk => ({ gamdom: "GAMDOM", metawin: "METAWIN", stake: "STAKE", "1xbet": "1xBET", iddaa: "İDDAA" }[String(bk || "").toLowerCase()] || String(bk || "").toUpperCase());
     return `<section class="v546-live-sports-deck" aria-label="Canlı Spor Oranları">
       <div class="v546-hot-head">
         <div>

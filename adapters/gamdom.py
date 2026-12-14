@@ -153,6 +153,8 @@ def _map_gamdom_market(mod_name: str, sport: str) -> Tuple[str, str]:
             return "point_handicap", "Sayı Handikabı"
         return "asian_handicap", "Asya Handikabı"
     if any(k in mk for k in ("total", "over/under", "alt/üst")):
+        if any(p in mk for p in ("1st half", "first half", "2nd half", "second half", "1st quarter", "quarter", "period", "home", "away", "team 1", "team 2")):
+            return f"{sport}.other.{re.sub(r'[^a-z0-9]+', '_', mk).strip('_')[:40]}", mod_name or "Diğer Toplam"
         if sport == "basketball":
             return "total_points_over_under", "Toplam Sayı Alt/Üst"
         if sport == "tennis":

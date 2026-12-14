@@ -220,7 +220,7 @@ class XBetAdapter(BaseOddsAdapter):
             odd = round(float(odd_val), 2)
         except Exception:
             return
-        if odd < 1.12 or odd > 11.0:
+        if odd < 1.02 or odd > 25.0:
             return
 
         resolved_id, resolved_label = self.mapper.resolve(
