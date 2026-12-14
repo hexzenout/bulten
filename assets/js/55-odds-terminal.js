@@ -7966,7 +7966,6 @@
         const ca = countMap.get(a.id) || 0;
         const cb = countMap.get(b.id) || 0;
         if ((cb > 0) !== (ca > 0)) return (cb > 0 ? 1 : 0) - (ca > 0 ? 1 : 0);
-        if (cb !== ca) return cb - ca;
         return 0;
       });
       const liveMkts = sortedMkts.filter(m => (countMap.get(m.id) || 0) > 0);
