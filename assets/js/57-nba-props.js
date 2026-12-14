@@ -502,6 +502,18 @@
     }
   }
 
+  function safeRerenderWhenSelectIdle() {
+    if (typeof activeRerender !== "function") return;
+    const ae = typeof document !== "undefined" ? document.activeElement : null;
+    if (ae && ae.tagName === "SELECT" && ae.matches?.("[data-np-match-select]")) {
+      ae.addEventListener("blur", () => {
+        if (typeof activeRerender === "function") activeRerender();
+      }, { once: true });
+      return;
+    }
+    activeRerender();
+  }
+
   async function ensureLoaded({ forceLive = false } = {}) {
     if (!forceLive && propsData && ui.liveUpgraded) return propsData;
     if (loadPromise && !forceLive) return loadPromise;
@@ -532,9 +544,9 @@
             propsData = mergePropsData(snapshotBase, hasNba ? liveNba : null, hasFb ? liveFb : null);
             ui.liveUpgraded = true;
             saveLiveCache(propsData);
-            if (typeof activeRerender === "function") activeRerender();
-          } else if (typeof activeRerender === "function") {
-            activeRerender();
+            safeRerenderWhenSelectIdle();
+          } else {
+            safeRerenderWhenSelectIdle();
           }
         }).catch(() => {
           ui.livePending = false;
@@ -982,6 +994,10 @@
   function handleClick(e, rerender) {
     if (!e.target.closest("[data-np-hub]")) return false;
     activeRerender = rerender;
+    if (e.target.closest("[data-np-match-select]")) {
+      if (ui.bookMenuOpen) closeBookPopover();
+      return false;
+    }
 
     if (e.target.closest("[data-np-book-popover]")) {
       setTimeout(closeBookPopover, 50);
@@ -1064,7 +1080,10 @@
     const sel = e.target?.closest?.("[data-np-match-select]");
     if (sel) {
       activeRerender = rerender;
-      ui.matchId = sel.value || "all";
+      const nextVal = sel.value || "all";
+      if (ui.matchId === nextVal) return true;
+      ui.matchId = nextVal;
+      if (ui.matchId !== "all") ui.mode = "all";
       rerender();
       return true;
     }
@@ -1100,6 +1119,7 @@
   }
   document.addEventListener("scroll", closeBookPopover, { passive: true, capture: true });
   document.addEventListener("pointerdown", function (e) {
+    if (!ui.bookMenuOpen) return;
     if (e.target?.closest?.("[data-np-book]") || e.target?.closest?.("[data-np-book-popover]")) return;
     closeBookPopover();
   }, true);
@@ -1107,7 +1127,9 @@
   document.addEventListener("change", function (e) {
     const sel = e.target?.closest?.("[data-np-match-select]");
     if (sel && typeof activeRerender === "function") {
-      ui.matchId = sel.value || "all";
+      const nextVal = sel.value || "all";
+      if (ui.matchId === nextVal) return;
+      ui.matchId = nextVal;
       if (ui.matchId !== "all") ui.mode = "all";
       activeRerender();
     }

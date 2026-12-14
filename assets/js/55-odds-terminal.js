@@ -9354,7 +9354,8 @@
         loadLiveInPlayOpportunities(false);
       }
       // Ana Oran Terminali (maç sonucu, alt/üst, korner, kart, basketbol, tenis) her 3 dakikada bir otomatik canlı yenilenir
-      if (!state.playModal && document.visibilityState === "visible" && (Date.now() - lastAutoSportsRefreshMs >= 180000)) {
+      const isSelectOpen = document.activeElement && document.activeElement.tagName === "SELECT";
+      if (!state.playModal && !isSelectOpen && document.visibilityState === "visible" && (Date.now() - lastAutoSportsRefreshMs >= 180000)) {
         lastAutoSportsRefreshMs = Date.now();
         loadLiveSportsOdds(true);
       }
