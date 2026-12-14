@@ -50,6 +50,56 @@ function summarize(games, isBasket) {
   };
 }
 
+async function fetchTeamFormTsdb(cleanName, sport) {
+  const isBasket = sport === "basketball";
+  const wantSport = isBasket ? "basketball" : "soccer";
+  const queries = [cleanName];
+  const parts = cleanName.split(/\s+/).filter(Boolean);
+  if (parts.length >= 3) queries.push(`${parts[0]} ${parts[1]}`);
+
+  let team = null;
+  for (const q of queries) {
+    const sr = await fetchJson(`https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=${encodeURIComponent(q)}`, 4000);
+    const list = Array.isArray(sr?.teams) ? sr.teams : [];
+    team = list.find(t => String(t?.strSport || "").toLowerCase() === wantSport) || list[0] || null;
+    if (team?.idTeam) break;
+  }
+  if (!team?.idTeam) return null;
+
+  const evRes = await fetchJson(`https://www.thesportsdb.com/api/v1/json/123/eventslast.php?id=${encodeURIComponent(team.idTeam)}`, 4200);
+  const results = Array.isArray(evRes?.results) ? evRes.results : [];
+  const completed = [];
+  for (const ev of results) {
+    const hs = Number(ev?.intHomeScore);
+    const as = Number(ev?.intAwayScore);
+    if (!Number.isFinite(hs) || !Number.isFinite(as)) continue;
+    const isHome = String(ev?.idHomeTeam || "") === String(team.idTeam) || norm(ev?.strHomeTeam) === norm(team.strTeam);
+    const gf = isHome ? hs : as;
+    const ga = isHome ? as : hs;
+    const opp = isHome ? (ev?.strAwayTeam || "") : (ev?.strHomeTeam || "");
+    completed.push({
+      date: ev?.dateEvent || "",
+      res: gf > ga ? "W" : (gf < ga ? "L" : "D"),
+      gf,
+      ga,
+      isHome,
+      opp
+    });
+  }
+  completed.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const last10 = completed.slice(0, 10);
+  const last5 = last10.slice(0, 5);
+  if (!last10.length) return null;
+  return {
+    name: team.strTeam || cleanName,
+    found: true,
+    last5,
+    last10,
+    stats5: summarize(last5, isBasket),
+    stats10: summarize(last10, isBasket)
+  };
+}
+
 async function fetchTeamForm(teamName, sport) {
   const cleanName = String(teamName || "").trim();
   if (!cleanName) return null;
@@ -66,7 +116,11 @@ async function fetchTeamForm(teamName, sport) {
     || items.find(it => String(it?.sport || "").toLowerCase() === espnSport)
     || null;
 
-  if (!candidate?.id) return { name: cleanName, found: false, last5: [], last10: [], stats5: summarize([], isBasket), stats10: summarize([], isBasket) };
+  if (!candidate?.id) {
+    const tsdbFallback = await fetchTeamFormTsdb(cleanName, sport);
+    if (tsdbFallback) return tsdbFallback;
+    return { name: cleanName, found: false, last5: [], last10: [], stats5: summarize([], isBasket), stats10: summarize([], isBasket) };
+  }
 
   const league = candidate.league || (isBasket ? "nba" : "all");
   const schedUrl = isBasket
@@ -101,6 +155,11 @@ async function fetchTeamForm(teamName, sport) {
   completed.sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const last10 = completed.slice(0, 10);
   const last5 = last10.slice(0, 5);
+
+  if (!last10.length) {
+    const tsdbFallback = await fetchTeamFormTsdb(cleanName, sport);
+    if (tsdbFallback) return tsdbFallback;
+  }
 
   return {
     name: candidate.displayName || cleanName,

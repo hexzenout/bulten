@@ -6404,9 +6404,17 @@
           const calc = computeSmartStake(edge, r.current);
           const engine = r.sport === "basketball" ? "basketball" : "football";
           const engineLabel = ({ basketball: "Basketbol", volleyball: "Voleybol", tennis: "Tenis", football: "Futbol" }[r.sport] || "Futbol");
-          const outcomeText = `${r.outcome}${r.line != null ? " (" + r.line + ")" : ""}`;
-          const fallbackMkt = r.line != null ? (r.sport === "basketball" ? "Toplam Sayı Alt / Üst" : "Alt / Üst") : "Maç Sonucu";
-          const safeMktLabel = (r.marketLabel && r.marketLabel !== "None" ? r.marketLabel : fallbackMkt);
+          const rawOutStr = String(r.outcome || "").trim();
+          const mKeyLow = String(r.matchedMarketId || r.marketId || r.market || "").toLowerCase();
+          const isHandicapMkt = /handicap|handikap|spread/.test(mKeyLow) || /\([+-]?\d+(?:\.\d+)?\)/.test(rawOutStr) && !/alt|üst|ust|over|under/i.test(rawOutStr);
+          const absLineStr = r.line != null ? String(Math.abs(Number(r.line))) : "";
+          const hasLineAlready = r.line != null && (rawOutStr.includes(String(r.line)) || (absLineStr && rawOutStr.includes(absLineStr)));
+          const outcomeText = `${rawOutStr}${r.line != null && !hasLineAlready ? " (" + r.line + ")" : ""}`;
+          const fallbackMkt = isHandicapMkt
+            ? (r.sport === "basketball" ? "Sayı Handikabı" : "Handikap")
+            : (r.line != null ? (r.sport === "basketball" ? "Toplam Sayı Alt / Üst" : "Alt / Üst") : "Maç Sonucu");
+          const rawLbl = (r.marketLabel && r.marketLabel !== "None") ? String(r.marketLabel) : "";
+          const safeMktLabel = (isHandicapMkt && /alt\s*\/\s*üst|toplam/i.test(rawLbl)) ? fallbackMkt : (rawLbl || fallbackMkt);
           const pick = `${safeMktLabel}: ${outcomeText}`;
           const outLow = String(r.outcome || "").toLowerCase();
           const pickBadgeStyle = outLow.includes("alt") || outLow.includes("under")
