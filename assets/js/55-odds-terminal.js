@@ -4058,15 +4058,22 @@
     let result;
     if (liveRows.length && snapRows.length) {
       const seen = new Set();
+      const liveBookMatchMarket = new Set();
       const merged = [];
       for (let i = 0; i < liveRows.length; i += 1) {
         const r = liveRows[i];
-        seen.add(`${r.bookmaker}|${r.matchId}|${r.matchedMarketId || r.marketId || r.market}|${r.line ?? ""}|${r.outcome}`);
+        const mKey = r.matchedMarketId || r.marketId || r.market;
+        seen.add(`${r.bookmaker}|${r.matchId}|${mKey}|${r.line ?? ""}|${r.outcome}`);
+        const fx = r.fixtureNorm || normalizeText(`${r.home || ""}|${r.away || ""}` || r.match || "");
+        if (r.bookmaker && fx && mKey) liveBookMatchMarket.add(`${r.bookmaker}|${fx}|${mKey}`);
         merged.push(r);
       }
       for (let i = 0; i < snapRows.length; i += 1) {
         const sr = snapRows[i];
-        const k = `${sr.bookmaker}|${sr.matchId}|${sr.matchedMarketId || sr.marketId || sr.market}|${sr.line ?? ""}|${sr.outcome}`;
+        const mKey = sr.matchedMarketId || sr.marketId || sr.market;
+        const fx = sr.fixtureNorm || normalizeText(`${sr.home || ""}|${sr.away || ""}` || sr.match || "");
+        if (sr.bookmaker && fx && mKey && liveBookMatchMarket.has(`${sr.bookmaker}|${fx}|${mKey}`)) continue;
+        const k = `${sr.bookmaker}|${sr.matchId}|${mKey}|${sr.line ?? ""}|${sr.outcome}`;
         if (!seen.has(k)) {
           seen.add(k);
           merged.push(sr);
