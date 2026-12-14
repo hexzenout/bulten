@@ -374,17 +374,36 @@
           fbExactMap.set(`${norm(mp.player)}|${mp.marketKey}|${Number(mp.line || 0).toFixed(1)}`, mp);
         }
       }
-      const existingMatchKeys = new Set(mergedMatches.map(m => `${norm(m.home)}|${norm(m.away)}`));
+      const teamToks = (s) => norm(s).split(" ").filter(w => w.length >= 3 && !["fc", "sc", "sk", "fk", "cf", "ac", "as", "cd", "ud", "rc", "real", "club", "sport", "spor", "united", "city", "hotspur", "athletic", "atletico", "deportivo"].includes(w));
+      const sameMatchByTeams = (m1, m2) => {
+        if ((m1.sport || "") !== (m2.sport || "")) return false;
+        const h1 = teamToks(m1.home), a1 = teamToks(m1.away);
+        const h2 = teamToks(m2.home), a2 = teamToks(m2.away);
+        if (!h1.length || !a1.length || !h2.length || !a2.length) return false;
+        return (h1.some(t => h2.includes(t)) && a1.some(t => a2.includes(t)))
+          || (h1.some(t => a2.includes(t)) && a1.some(t => h2.includes(t)));
+      };
+      const remappedEventIds = new Map();
       for (let i = 0; i < liveFbMatches.length; i += 1) {
         const lm = liveFbMatches[i];
-        const mk = `${norm(lm.home)}|${norm(lm.away)}`;
-        if (!existingMatchKeys.has(mk)) {
-          existingMatchKeys.add(mk);
+        const dup = mergedMatches.find(m => `${norm(m.home)}|${norm(m.away)}` === `${norm(lm.home)}|${norm(lm.away)}` || sameMatchByTeams(m, lm));
+        if (dup) {
+          if (lm.eventId && dup.eventId && lm.eventId !== dup.eventId) {
+            remappedEventIds.set(lm.eventId, dup);
+          }
+        } else {
           mergedMatches.push(lm);
         }
       }
       for (let i = 0; i < liveFbProps.length; i += 1) {
         const fp = liveFbProps[i];
+        const targetMatch = remappedEventIds.get(fp.eventId);
+        if (targetMatch) {
+          fp.eventId = targetMatch.eventId;
+          fp.match = targetMatch.match;
+          fp.home = targetMatch.home;
+          fp.away = targetMatch.away;
+        }
         const fk = `${norm(fp.player)}|${fp.marketKey}|${Number(fp.line || 0).toFixed(1)}`;
         const existing = fbExactMap.get(fk);
         if (existing) {

@@ -451,34 +451,51 @@ export default async function handler(req, res) {
         const g = xr.game;
         const meta = MARKET_META[xr.mkey] || { label: xr.mkey, short: xr.mkey };
         const kickoff = g.startTs ? new Date(g.startTs * 1000).toISOString() : "";
-        const eventId = `fb-live-xbet-${g.gid}`;
-        const mk = `${norm(g.home)}|${norm(g.away)}`;
-        if (!matchKeySet.has(mk)) {
-          matchKeySet.add(mk);
-          matches.push({
-            eventId,
-            sport: "football",
-            league: g.league,
-            leagueShort: g.lg.short,
-            leagueGroup: g.lg.group,
-            match: `${g.home} - ${g.away}`,
-            home: g.home,
-            away: g.away,
-            kickoff,
-            isLive: false,
-            propsCount: 1
-          });
+        const matchedExistingMatch = findMatchingIddaaMatch(g.home, g.away, g.startTs, matches);
+        let eventId = matchedExistingMatch ? matchedExistingMatch.eventId : `fb-live-xbet-${g.gid}`;
+        const canonicalHome = matchedExistingMatch ? matchedExistingMatch.home : g.home;
+        const canonicalAway = matchedExistingMatch ? matchedExistingMatch.away : g.away;
+        const canonicalMatch = matchedExistingMatch ? matchedExistingMatch.match : `${g.home} - ${g.away}`;
+        const canonicalLeague = matchedExistingMatch ? matchedExistingMatch.league : g.league;
+        const canonicalLgShort = matchedExistingMatch ? matchedExistingMatch.leagueShort : g.lg.short;
+        const canonicalLgGroup = matchedExistingMatch ? matchedExistingMatch.leagueGroup : g.lg.group;
+        if (matchedExistingMatch) {
+          matchedExistingMatch.propsCount = Number(matchedExistingMatch.propsCount || 0) + 1;
+        } else {
+          const mk = `${norm(g.home)}|${norm(g.away)}`;
+          if (!matchKeySet.has(mk)) {
+            matchKeySet.add(mk);
+            matches.push({
+              eventId,
+              sport: "football",
+              league: canonicalLeague,
+              leagueShort: canonicalLgShort,
+              leagueGroup: canonicalLgGroup,
+              match: canonicalMatch,
+              home: canonicalHome,
+              away: canonicalAway,
+              kickoff,
+              isLive: false,
+              propsCount: 1
+            });
+          } else {
+            const foundM = matches.find(m => `${norm(m.home)}|${norm(m.away)}` === mk);
+            if (foundM) {
+              eventId = foundM.eventId;
+              foundM.propsCount = Number(foundM.propsCount || 0) + 1;
+            }
+          }
         }
         const newProp = {
           id: `fb-live-xb-${g.gid}-${norm(xr.player).replace(/\s+/g, "_")}-${xr.mkey}-${String(xr.line).replace(".", "_")}`,
           sport: "football",
-          league: g.league,
-          leagueShort: g.lg.short,
-          leagueGroup: g.lg.group,
+          league: canonicalLeague,
+          leagueShort: canonicalLgShort,
+          leagueGroup: canonicalLgGroup,
           eventId,
-          match: `${g.home} - ${g.away}`,
-          home: g.home,
-          away: g.away,
+          match: canonicalMatch,
+          home: canonicalHome,
+          away: canonicalAway,
           kickoff,
           isLive: false,
           athleteId: norm(xr.player),
