@@ -183,10 +183,12 @@ class IddaaAdapter(BaseOddsAdapter):
                             self._emit(rows, base_meta, "football.team_goals.karsilikli_gol_yok", "Karşılıklı Gol Yok", None, "Yok", outcomes[1].get("odd"), outcomes[1].get("w"))
                     else:
                         win_id = "basket.match_winner" if sport == "basketball" else f"{sport}.match_winner"
-                        if mt in (1, 2) and len(outcomes) == 2:
+                        n0 = str(outcomes[0].get("n") or "").strip() if len(outcomes) >= 2 else ""
+                        n1 = str(outcomes[1].get("n") or "").strip() if len(outcomes) >= 2 else ""
+                        if mt == 1 and not sov and len(outcomes) == 2 and n0 == "1" and n1 == "2":
                             self._emit(rows, base_meta, win_id, "Maç Kazananı" if sport != "basketball" else "Maç Sonucu", None, "1", outcomes[0].get("odd"), outcomes[0].get("w"))
                             self._emit(rows, base_meta, win_id, "Maç Kazananı" if sport != "basketball" else "Maç Sonucu", None, "2", outcomes[1].get("odd"), outcomes[1].get("w"))
-                        elif sov and len(outcomes) == 2:
+                        elif sport == "basketball" and sov and len(outcomes) == 2 and n0 == "Alt" and n1 == "Üst":
                             try:
                                 lv = float(sov)
                                 if 130 <= lv <= 265:

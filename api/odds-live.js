@@ -677,10 +677,12 @@ export default async function handler(req, res) {
               pushOdd(base, "football.team_goals.karsilikli_gol_yok", "Karşılıklı Gol Yok", null, "Yok", outcomes[1]?.odd, outcomes[1]?.w);
             }
           } else if (sport === "basketball") {
-            if ((mt === 1 || mt === 2) && outcomes.length === 2) {
+            const n0 = String(outcomes[0]?.n || "").trim();
+            const n1 = String(outcomes[1]?.n || "").trim();
+            if (mt === 1 && !sov && outcomes.length === 2 && n0 === "1" && n1 === "2") {
               pushOdd(base, "basket.match_winner", "Maç Sonucu", null, "1", outcomes[0]?.odd, outcomes[0]?.w);
               pushOdd(base, "basket.match_winner", "Maç Sonucu", null, "2", outcomes[1]?.odd, outcomes[1]?.w);
-            } else if (sov && Number(sov) >= 130 && Number(sov) <= 265 && outcomes.length === 2) {
+            } else if (sov && Number(sov) >= 130 && Number(sov) <= 265 && outcomes.length === 2 && n0 === "Alt" && n1 === "Üst") {
               const lineVal = Number(sov);
               pushOdd(base, "basket.total_points_ou", "Toplam Sayı Alt / Üst", lineVal, "Alt", outcomes[0]?.odd, outcomes[0]?.w);
               pushOdd(base, "basket.total_points_ou", "Toplam Sayı Alt / Üst", lineVal, "Üst", outcomes[1]?.odd, outcomes[1]?.w);
