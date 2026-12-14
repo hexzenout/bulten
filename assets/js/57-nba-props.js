@@ -5,9 +5,11 @@
 (function () {
   "use strict";
 
-  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1349";
+  const SNAPSHOT_URL = "assets/data/nba-player-props.json?v=v1362";
   const LIVE_API_URL = "/api/nba-props";
   const LIVE_FB_API_URL = "/api/football-props";
+  const LIVE_CACHE_KEY = "bulten_props_live_cache_v1";
+  const LIVE_CACHE_TTL_MS = 15 * 60 * 1000;
 
   const BOOK_TABS = [
     ["all", "🏢 Tüm Bürolar"],
@@ -82,6 +84,7 @@
     search: "",
     bookMenuOpen: "",
     loading: false,
+    livePending: false,
     liveUpgraded: false
   };
 
@@ -89,6 +92,27 @@
   let propsData = null;
   let loadPromise = null;
   let activeRerender = null;
+
+  // Hydrate immediately from fresh session cache so page refreshes never flash (0)
+  try {
+    if (typeof sessionStorage !== "undefined") {
+      const rawCache = sessionStorage.getItem(LIVE_CACHE_KEY);
+      if (rawCache) {
+        const parsed = JSON.parse(rawCache);
+        if (parsed && parsed.data && Array.isArray(parsed.data.props) && (Date.now() - Number(parsed.savedAt || 0)) < LIVE_CACHE_TTL_MS) {
+          propsData = parsed.data;
+        }
+      }
+    }
+  } catch (_) {}
+
+  function saveLiveCache(data) {
+    try {
+      if (typeof sessionStorage !== "undefined" && data && Array.isArray(data.props) && data.props.length) {
+        sessionStorage.setItem(LIVE_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data }));
+      }
+    } catch (_) {}
+  }
 
   function esc(s) {
     return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -460,7 +484,7 @@
   }
 
   async function ensureLoaded({ forceLive = false } = {}) {
-    if (!forceLive && propsData) return propsData;
+    if (!forceLive && propsData && ui.liveUpgraded) return propsData;
     if (loadPromise && !forceLive) return loadPromise;
 
     ui.loading = true;
@@ -469,24 +493,33 @@
         const snap = await fetchJsonSafe(SNAPSHOT_URL, 7000);
         if (snap && Array.isArray(snap.props)) {
           snapshotBase = snap;
-          propsData = mergePropsData(snapshotBase, null);
+          if (!propsData) {
+            propsData = mergePropsData(snapshotBase, null);
+          }
         }
       }
 
       const isLiveHost = location.protocol.startsWith("http") && !location.hostname.endsWith("github.io");
       if (isLiveHost && (forceLive || !ui.liveUpgraded)) {
+        ui.livePending = true;
         const p = Promise.all([
           fetchJsonSafe(LIVE_API_URL, 9500),
           fetchJsonSafe(LIVE_FB_API_URL, 9500)
         ]).then(([liveNba, liveFb]) => {
+          ui.livePending = false;
           const hasNba = Boolean(liveNba && Array.isArray(liveNba.props) && liveNba.props.length > 0);
           const hasFb = Boolean(liveFb && Array.isArray(liveFb.props) && liveFb.props.length > 0);
           if (hasNba || hasFb) {
             propsData = mergePropsData(snapshotBase, hasNba ? liveNba : null, hasFb ? liveFb : null);
             ui.liveUpgraded = true;
+            saveLiveCache(propsData);
             if (typeof activeRerender === "function") activeRerender();
+          } else if (typeof activeRerender === "function") {
+            activeRerender();
           }
-        }).catch(() => {});
+        }).catch(() => {
+          ui.livePending = false;
+        });
         if (forceLive) await p;
       }
 
@@ -819,12 +852,14 @@
           <div class="np-v1312-row" style="overflow:visible;align-items:center;">
             ${BOOK_TABS.map(([bKey, bLbl]) => {
               const cnt = bKey === "all" ? allProps.length : (bookCounts.get(bKey) || 0);
+              const isLiveBook = bKey === "İddaa" || bKey === "1xBet / Betandyou" || bKey === "Stake";
+              const cntTxt = (cnt === 0 && ui.livePending && isLiveBook) ? "…" : String(cnt);
               if (bKey === "all") {
-                return `<button type="button" class="np-v1312-pill ${ui.book === bKey ? "active" : ""}" data-np-book="${esc(bKey)}">${bLbl} (${cnt})</button>`;
+                return `<button type="button" class="np-v1312-pill ${ui.book === bKey ? "active" : ""}" data-np-book="${esc(bKey)}">${bLbl} (${cntTxt})</button>`;
               }
               return `
                 <span style="position:relative;display:inline-flex;">
-                  <button type="button" class="np-v1312-pill ${ui.book === bKey ? "active" : ""}" data-np-book="${esc(bKey)}">${bLbl} (${cnt})</button>
+                  <button type="button" class="np-v1312-pill ${ui.book === bKey ? "active" : ""}" data-np-book="${esc(bKey)}">${bLbl} (${cntTxt})</button>
                   ${renderBookPillPopover(bKey)}
                 </span>`;
             }).join("")}
