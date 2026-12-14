@@ -17,16 +17,23 @@
 14. V1296 ile eksik `crypto.js` 404 yüklemesi, `live_scores.json` şema uyuşmazlığı, `#live`/`#rolling` route sızıntıları ve artık yedek dizinler temizlendi.
 
 ## Sıradaki İşler
-1. Kaynak adapter sözleşmesini ve örnek JSON üretim formatını netleştir.
-2. Gerçek oran veri modelini ve Polymarket API motorunu tasarla.
-3. POLYMARKET kısa özet/dock alanını gerçek API verisi geldiğinde canlı sinyallerle besle.
-4. Kısa vadeli Polymarket marketleri için filtreleme ve sıralamayı canlı veriye bağla.
-5. Futbol/basket bahis türlerini canlı veriyle genişlet.
-6. Polymarket avantaj skoru için referans olasılık kaynağını netleştir.
-7. Modül sızıntılarını her güncellemede test et.
-8. Değişecek dosyaları net listele.
-9. Gerekirse tam ZIP/paket üret.
-10. İş sonunda bağlam güncellemesi çıkar.
+1. **Oyuncu Bahisleri — Kalan Büroları Tek Tek Bağla (Sıradaki İlk Adım)**:
+   - Gamdom (0) -> canlı oyuncu bahsi çekmeyi dene ve bağla.
+   - MetaWin / Rainbet (0) -> canlı oyuncu bahsi çekmeyi dene ve bağla.
+   - Holigan / Betsmove (0) -> canlı oyuncu bahsi çekmeyi dene ve bağla.
+   - Turkbet / Betsat (0) -> canlı oyuncu bahsi çekmeyi dene ve bağla.
+   - Tempobet (0) -> canlı oyuncu bahsi çekmeyi dene ve bağla.
+2. **Market Kataloğu Tek Tek Kontrolü**:
+   - Futbol ve Basketbol Market Kataloğu'ndaki tüm bahis türlerinin tek tek gerçek ve hatasız veri çektiğini doğrula, boş kalan veya hatalı eşleşen marketleri temizle.
+3. **Sürekli Kalite & İzolasyon**:
+   - Modül sızıntılarını (`#rolling`, `#crypto`, `#stream`, `#odds`, POLYMARKET) her güncellemede kontrol et.
+   - `sw.js` dosyasına gereksiz dokunma.
+
+## Son Tamamlananlar (14 Aralık 2026)
+- Futbol (`/api/football-props`, 5 dk) ve Basketbol (`/api/nba-props`, 3 dk) Oyuncu Bahisleri tam otomatik canlı yenilemeye alındı (İddaa + 1xBet/Betandyou + Stake birebir barem kıyaslamalı, takım+saat eşleştirmeli, sanal/e-spor korumalı, sayfa yenilemede 0 sıçramasız).
+- Polymarket kartlarında "Siteden Oyna" yerine doğrudan ilgili tercihe giden "Polymarket" linki eklendi, EVET/HAYIR cent fiyatları, 24s hacim/likidite eklendi ve canlı piyasa sayısı 80'e çıkarıldı.
+- Oran Terminali derin denetimden geçirildi: İddaa voleybol/basketbol/futbol yanlış market karışıklıkları, İlk Yarı vs Maç Sonucu karışıklıkları, bitmiş maç kalıntıları, İddaa'nın düşük marjlı referans alınması ve AVCI BOT buton ışığı düzeltildi.
+- Canlı fırsat taraması 10 sn, canlı oran akışı 15 sn hızına çekildi; özel koyu tema Maç Seç menüsü, ikili büro açılır butonları, 3-10+ büro için `+X Büro` desteği ve dışarı tıkla/kaydır otomatik kapanma eklendi.
 
 ## Dikkat Edilecekler
 - sw.js dokunulmayacak; gerekirse ayrıca açıklanacak.
