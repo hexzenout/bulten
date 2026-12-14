@@ -213,20 +213,12 @@
   function renderFooterGoLink(bookName, fallbackUrl = "", compact = false) {
     const pair = PAIRED_BOOKS[bookName];
     if (pair) {
-      return `<details style="display:inline-block;position:relative;">
-        <summary style="list-style:none;cursor:pointer;font-size:11px;font-weight:800;color:#38bdf8;user-select:none;">
-          Siteye Git (${esc(bookName)}) ▾
-        </summary>
-        <div style="display:flex;gap:5px;margin-top:4px;padding:5px 7px;border-radius:7px;background:rgba(15,23,42,.98);border:1px solid rgba(56,189,248,.38);">
-          ${pair.map(ch => `<a href="${esc(liveBookUrl(ch.slug))}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:5px;background:rgba(16,185,129,.16);border:1px solid rgba(16,185,129,.42);color:#6ee7b7;text-decoration:none;white-space:nowrap;">${esc(ch.label)} ↗</a>`).join("")}
-        </div>
-      </details>`;
+      return `<span class="np-v1312-foot-links">${pair.map(ch =>
+        `<a href="${esc(liveBookUrl(ch.slug))}" target="_blank" rel="noopener noreferrer" class="np-v1312-foot-btn">${esc(ch.label)} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9.5px;color:#34d399;"></i></a>`
+      ).join("")}</span>`;
     }
     const href = liveBookUrl(bookName || "stake", fallbackUrl);
-    if (compact) {
-      return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:800;color:#38bdf8;text-decoration:none;">Siteye Git (${esc(bookName)}) ↗</a>`;
-    }
-    return `<a class="np-v1312-stake-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(bookName || "Siteden")} Aç ↗</a>`;
+    return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" class="np-v1312-foot-btn">${esc(bookName || "Stake")} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9.5px;color:#34d399;"></i></a>`;
   }
 
   function liveBookUrl(bookName, fallbackUrl = "") {
@@ -679,7 +671,9 @@
             ? `<span class="np-v1312-badge out">⛔ ${esc(p.playerOut)}</span>`
             : (p.recSide
               ? `<span class="np-v1312-badge ${isOverRec ? "over" : "under"}">🔥 ${esc(p.recSide.toUpperCase())} · %${p.recPct}</span>`
-              : `<span class="np-v1312-badge neutral">Son ${p.gamesCount || 5}: %${Math.max(p.pct10Over || 0, p.pct10Under || 0)}</span>`)}
+              : (Number(p.gamesCount || 0) > 0
+                ? `<span class="np-v1312-badge neutral">Son ${p.gamesCount}: %${Math.max(p.pct10Over || 0, p.pct10Under || 0)}</span>`
+                : `<span class="np-v1312-badge neutral">Canlı Oran</span>`))}
         </div>
 
         <div class="np-v1312-market-bar">
@@ -719,8 +713,14 @@
             </div>
           </div>` : ""}
 
-        <div class="np-v1312-foot">
-          <span>${p.recHitStr ? esc(p.recHitStr) : `Son ${p.gamesCount || 10} Üst: ${p.hit10Over}/${p.gamesCount || 10} · Alt: ${p.hit10Under}/${p.gamesCount || 10}`}</span>
+        <div class="np-v1312-foot" style="align-items:center;gap:8px;flex-wrap:wrap;">
+          <span>${p.recHitStr
+            ? esc(p.recHitStr)
+            : (Number(p.gamesCount || 0) > 0 && p.hit10Over != null
+              ? `Son ${p.gamesCount} Üst: ${p.hit10Over}/${p.gamesCount} · Alt: ${p.hit10Under}/${p.gamesCount}`
+              : (verifiedLiveBooks(p).length > 1
+                ? `${verifiedLiveBooks(p).length} büroda canlı açık`
+                : `Canlı oran`))}</span>
           ${renderFooterGoLink(displayBook || "Stake", activeUrl, false)}
         </div>
       </article>`;
