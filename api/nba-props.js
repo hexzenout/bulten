@@ -381,17 +381,164 @@ export default async function handler(req, res) {
       return { map, extraMatches, extraProps };
     }
 
-    const [dirData, injData, iddaaBkRes, xbetBkRes] = await Promise.all([
+    async function fetchUnibetNbaProps() {
+      const map = new Map();
+      const extraMatches = [];
+      const extraProps = [];
+      const UB_MKEY_META = {
+        points: { label: "Sayı (Puan)", short: "Sayı" },
+        rebounds: { label: "Ribaund", short: "Ribaund" },
+        assists: { label: "Asist", short: "Asist" },
+        threes: { label: "Üçlük (3PT)", short: "3PT" },
+        pts_reb: { label: "Puan + Ribaund", short: "P+R" },
+        pts_ast: { label: "Puan + Asist", short: "P+A" },
+        ast_reb: { label: "Asist + Ribaund", short: "A+R" },
+        pra: { label: "Puan + Ribaund + Asist", short: "PRA" },
+        steals: { label: "Top Çalma", short: "Top Çalma" },
+        blocks: { label: "Blok", short: "Blok" },
+        stl_blk: { label: "Top Çalma + Blok", short: "Ç+B" },
+        dd: { label: "Double-Double", short: "DD" },
+        td: { label: "Triple-Double", short: "TD" }
+      };
+      try {
+        const nowSec = Math.floor(Date.now() / 1000);
+        const maxSec = nowSec + 72 * 3600;
+        const [nbaList, elList] = await Promise.all([
+          fetchJson("https://eu-offering-api.kambicdn.com/offering/v2018/ub/listView/basketball/nba/all/all/matches.json?lang=en_GB&market=ZZ", 3200),
+          fetchJson("https://eu-offering-api.kambicdn.com/offering/v2018/ub/listView/basketball/euroleague/all/all/matches.json?lang=en_GB&market=ZZ", 3200)
+        ]);
+        const targetEvs = [];
+        const seenEv = new Set();
+        for (const [isEl, arr] of [[false, nbaList?.events || []], [true, elList?.events || []]]) {
+          for (const item of arr) {
+            const ev = item?.event;
+            if (!ev || !ev.id || seenEv.has(ev.id)) continue;
+            const startTs = ev.start ? Math.floor(new Date(ev.start).getTime() / 1000) : 0;
+            if (startTs && (startTs < nowSec - 3600 || startTs > maxSec)) continue;
+            const home = String(ev.homeName || "").trim();
+            const away = String(ev.awayName || "").trim();
+            if (!home || !away) continue;
+            seenEv.add(ev.id);
+            targetEvs.push({ id: ev.id, home, away, startTs, isEl });
+          }
+        }
+        targetEvs.sort((a, b) => a.startTs - b.startTs);
+        await Promise.all(targetEvs.slice(0, 14).map(async g => {
+          const det = await fetchJson(`https://eu-offering-api.kambicdn.com/offering/v2018/ub/betoffer/event/${g.id}.json?lang=en_GB&market=ZZ&includeParticipants=true`, 3200);
+          const bos = det?.betOffers || [];
+          if (!bos.length) return;
+          const pairMap = new Map();
+          for (const bo of bos) {
+            if (bo?.betOfferType?.name !== "Player Occurrence Line") continue;
+            const low = String(bo?.criterion?.label || "").toLowerCase();
+            if (/quarter|1st half|2nd half|first basket|first to|\d+\+/i.test(low)) continue;
+            let mkey = "";
+            let fixedLine = null;
+            if (low.startsWith("points scored by the player")) mkey = "points";
+            else if (low.startsWith("rebounds by the player")) mkey = "rebounds";
+            else if (low.startsWith("assists by the player")) mkey = "assists";
+            else if (low.startsWith("3-point field goals made by the player")) mkey = "threes";
+            else if (low.startsWith("points & rebounds by the player")) mkey = "pts_reb";
+            else if (low.startsWith("points & assists by the player")) mkey = "pts_ast";
+            else if (low.startsWith("rebounds & assists by the player")) mkey = "ast_reb";
+            else if (low.startsWith("points, rebounds & assists by the player")) mkey = "pra";
+            else if (low.startsWith("steals by the player")) mkey = "steals";
+            else if (low.startsWith("blocks by the player")) mkey = "blocks";
+            else if (low.startsWith("steals & blocks by the player")) mkey = "stl_blk";
+            else if (low.includes("double-double")) { mkey = "dd"; fixedLine = 0.5; }
+            else if (low.includes("triple-double")) { mkey = "td"; fixedLine = 0.5; }
+            if (!mkey) continue;
+
+            for (const oc of (bo.outcomes || [])) {
+              if (oc?.status !== "OPEN") continue;
+              let pname = String(oc?.participant || "").replace(/\(.*?\)/g, "").trim();
+              if (!pname || pname.length < 4) continue;
+              if (pname.includes(",")) {
+                const ps = pname.split(",").map(x => x.trim()).filter(Boolean);
+                if (ps.length === 2) pname = `${ps[1]} ${ps[0]}`;
+              }
+              const rawOdd = Number(oc?.odds);
+              if (!Number.isFinite(rawOdd) || rawOdd <= 1020) continue;
+              const oddVal = Number((rawOdd / 1000).toFixed(2));
+              if (oddVal < 1.03 || oddVal > 25) continue;
+              const side = String(oc?.label || "").toLowerCase();
+              if (side !== "over" && side !== "under" && side !== "yes") continue;
+
+              let lval = fixedLine;
+              if (lval == null) {
+                const rawLine = Number(oc?.line);
+                if (!Number.isFinite(rawLine) || rawLine <= 0) continue;
+                lval = Number((rawLine / 1000).toFixed(1));
+              }
+
+              const pnorm = norm(pname);
+              const toks = pnorm.split(" ").filter(Boolean);
+              const pkeys = [pnorm];
+              if (toks.length >= 3) pkeys.push(`${toks[0]} ${toks[toks.length - 1]}`);
+              for (const pk of pkeys) {
+                const k = `${pk}|${mkey}|${lval.toFixed(1)}`;
+                const prev = map.get(k) || { overOdd: null, underOdd: null };
+                if (side === "under") prev.underOdd = oddVal;
+                else prev.overOdd = oddVal;
+                map.set(k, prev);
+              }
+              const ek = `${pname}|${mkey}|${lval.toFixed(1)}`;
+              const slot = pairMap.get(ek) || { player: pname, mkey, line: lval, overOdd: null, underOdd: null };
+              if (side === "under") slot.underOdd = oddVal;
+              else slot.overOdd = oddVal;
+              pairMap.set(ek, slot);
+            }
+          }
+          if (pairMap.size > 0) {
+            const kickoff = g.startTs ? new Date(g.startTs * 1000).toISOString() : "";
+            const lgShort = g.isEl ? "EuroLeague" : "NBA";
+            const lgGroup = g.isEl ? "euroleague" : "nba";
+            const eventId = `ub-bk-${g.id}`;
+            let cnt = 0;
+            for (const slot of pairMap.values()) {
+              if (!slot.overOdd) continue;
+              cnt += 1;
+              const mm = UB_MKEY_META[slot.mkey] || { label: slot.mkey, short: slot.mkey };
+              const bk = { book: "Unibet", status: "live_prop", overOdd: slot.overOdd, underOdd: slot.underOdd, targetOdd: slot.overOdd, url: "/api/book-redirect?book=unibet" };
+              extraProps.push({
+                id: `ub-bk-prop-${g.id}-${norm(slot.player).replace(/\s+/g, "_")}-${slot.mkey}-${String(slot.line).replace(".", "_")}`,
+                sport: "basketball", leagueShort: lgShort, leagueGroup: lgGroup,
+                eventId, match: `${g.home} - ${g.away}`, home: g.home, away: g.away, kickoff, isLive: false,
+                athleteId: norm(slot.player), player: slot.player, playerOut: "", team: "", pos: "",
+                marketKey: slot.mkey, marketLabel: mm.label, marketShort: mm.short,
+                line: slot.line, openLine: slot.line, lineMove: 0,
+                overOdd: slot.overOdd, underOdd: slot.underOdd,
+                books: [bk], openBookNames: ["Unibet"],
+                bestBook: "Unibet", bestBookOdd: slot.overOdd, bestBookUrl: "/api/book-redirect?book=unibet",
+                last5: [], last10: [], gamesCount: 0, recSide: "", recPct: 0, recHitStr: "", starsOut: [], edgeScore: 50, ladder: []
+              });
+            }
+            if (cnt > 0) {
+              extraMatches.push({
+                eventId, sport: "basketball", leagueShort: lgShort, leagueGroup: lgGroup,
+                match: `${g.home} - ${g.away}`, home: g.home, away: g.away, homeShort: g.home, awayShort: g.away,
+                kickoff, isLive: false, propsCount: cnt
+              });
+            }
+          }
+        }));
+      } catch (_) {}
+      return { map, extraMatches, extraProps };
+    }
+
+    const [dirData, injData, iddaaBkRes, xbetBkRes, unibetBkRes] = await Promise.all([
       fetchJson("https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=false&page=1&limit=350&sort=general.avgMinutes:desc", 5000),
       fetchJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries", 5000),
       fetchIddaaNbaProps(),
-      fetchXbetNbaProps()
+      fetchXbetNbaProps(),
+      fetchUnibetNbaProps()
     ]);
     const iddaaNbaMap = iddaaBkRes?.map || new Map();
     const xbetNbaMap = xbetBkRes?.map || new Map();
+    const unibetNbaMap = unibetBkRes?.map || new Map();
 
-    if (!events.length && !iddaaBkRes?.extraProps?.length && !xbetBkRes?.extraProps?.length) {
-      return res.status(200).json({ version: "v1312-nba-player-props", generatedAt: new Date().toISOString(), matchesCount: 0, playersCount: 0, totalProps: 0, hotStreaksCount: 0, starBoostCount: 0, lineMovesCount: 0, matches: [], props: [] });
+    if (!events.length && !iddaaBkRes?.extraProps?.length && !xbetBkRes?.extraProps?.length && !unibetBkRes?.extraProps?.length) {
+      return res.status(200).json({ version: "v1363-nba-player-props", generatedAt: new Date().toISOString(), matchesCount: 0, playersCount: 0, totalProps: 0, hotStreaksCount: 0, starBoostCount: 0, lineMovesCount: 0, matches: [], props: [] });
     }
 
     // Athlete directory + PPG/MPG for star injury filtering
@@ -558,6 +705,7 @@ export default async function handler(req, res) {
       const lineStr = Number(p.line.toFixed(1)).toFixed(1);
       const exactIddaaOdd = iddaaNbaMap.get(`${pnorm}|${p.marketKey}|${lineStr}`);
       const exactXbet = xbetNbaMap.get(`${pnorm}|${p.marketKey}|${lineStr}`);
+      const exactUnibet = unibetNbaMap.get(`${pnorm}|${p.marketKey}|${lineStr}`);
       const books = [];
       if (Number.isFinite(p.overOdd) && p.overOdd > 1.01) {
         const stakeTarget = (recSide === "Alt" && p.underOdd) ? p.underOdd : p.overOdd;
@@ -591,6 +739,17 @@ export default async function handler(req, res) {
           url: "/api/book-redirect?book=1xbet"
         });
       }
+      if (exactUnibet && (exactUnibet.overOdd || exactUnibet.underOdd)) {
+        const ubTarget = (recSide === "Alt" && exactUnibet.underOdd) ? exactUnibet.underOdd : (exactUnibet.overOdd || exactUnibet.underOdd);
+        books.push({
+          book: "Unibet",
+          status: "live_prop",
+          overOdd: exactUnibet.overOdd || exactUnibet.underOdd,
+          underOdd: exactUnibet.underOdd ?? null,
+          targetOdd: ubTarget,
+          url: "/api/book-redirect?book=unibet"
+        });
+      }
       books.sort((a, b) => (Number(b.targetOdd || 0) - Number(a.targetOdd || 0)));
       const openBookNames = books.map(b => b.book);
       const topBook = books[0] || null;
@@ -614,29 +773,39 @@ export default async function handler(req, res) {
       });
     }
 
-    if (iddaaBkRes?.extraProps?.length) {
-      const existingExact = new Set(props.map(p => `${norm(p.player)}|${p.marketKey}|${Number(p.line || 0).toFixed(1)}`));
-      const existingMatchNorms = new Set(matches.map(m => `${norm(m.home)}|${norm(m.away)}`));
-      for (const ep of iddaaBkRes.extraProps) {
+    const existingExact = new Set(props.map(p => `${norm(p.player)}|${p.marketKey}|${Number(p.line || 0).toFixed(1)}`));
+    const existingMatchNorms = new Set(matches.map(m => `${norm(m.home)}|${norm(m.away)}`));
+
+    function attachExtraBooks(ep, ek) {
+      const hasBook = name => (ep.books || []).some(b => b.book === name);
+      const xbHit = xbetNbaMap.get(ek);
+      if (xbHit && (xbHit.overOdd || xbHit.underOdd) && !hasBook("1xBet / Betandyou")) {
+        ep.books.push({ book: "1xBet / Betandyou", status: "live_prop", overOdd: xbHit.overOdd || xbHit.underOdd, underOdd: xbHit.underOdd ?? null, targetOdd: xbHit.overOdd || xbHit.underOdd, url: "/api/book-redirect?book=1xbet" });
+      }
+      const ubHit = unibetNbaMap.get(ek);
+      if (ubHit && (ubHit.overOdd || ubHit.underOdd) && !hasBook("Unibet")) {
+        ep.books.push({ book: "Unibet", status: "live_prop", overOdd: ubHit.overOdd || ubHit.underOdd, underOdd: ubHit.underOdd ?? null, targetOdd: ubHit.overOdd || ubHit.underOdd, url: "/api/book-redirect?book=unibet" });
+      }
+      ep.books.sort((a, b) => Number(b.targetOdd || 0) - Number(a.targetOdd || 0));
+      ep.openBookNames = ep.books.map(b => b.book);
+      if (ep.books[0]) {
+        ep.bestBook = ep.books[0].book;
+        ep.bestBookOdd = ep.books[0].targetOdd;
+        ep.bestBookUrl = ep.books[0].url;
+        ep.overOdd = ep.books[0].overOdd;
+        ep.underOdd = ep.books[0].underOdd ?? ep.underOdd ?? null;
+      }
+    }
+
+    for (const resObj of [iddaaBkRes, xbetBkRes, unibetBkRes]) {
+      for (const ep of (resObj?.extraProps || [])) {
         const ek = `${norm(ep.player)}|${ep.marketKey}|${Number(ep.line || 0).toFixed(1)}`;
         if (existingExact.has(ek)) continue;
         existingExact.add(ek);
-        // Also attach 1xBet / Betandyou if it has the exact same player+market+line!
-        const xbHit = xbetNbaMap.get(ek);
-        if (xbHit && (xbHit.overOdd || xbHit.underOdd)) {
-          const xbBook = { book: "1xBet / Betandyou", status: "live_prop", overOdd: xbHit.overOdd || xbHit.underOdd, underOdd: xbHit.underOdd ?? null, targetOdd: xbHit.overOdd || xbHit.underOdd, url: "/api/book-redirect?book=1xbet" };
-          ep.books.push(xbBook);
-          ep.books.sort((a, b) => Number(b.targetOdd || 0) - Number(a.targetOdd || 0));
-          ep.openBookNames = ep.books.map(b => b.book);
-          ep.bestBook = ep.books[0].book;
-          ep.bestBookOdd = ep.books[0].targetOdd;
-          ep.bestBookUrl = ep.books[0].url;
-          ep.overOdd = ep.books[0].overOdd;
-          ep.underOdd = ep.books[0].underOdd ?? null;
-        }
+        attachExtraBooks(ep, ek);
         props.push(ep);
       }
-      for (const em of (iddaaBkRes.extraMatches || [])) {
+      for (const em of (resObj?.extraMatches || [])) {
         const mk = `${norm(em.home)}|${norm(em.away)}`;
         if (!existingMatchNorms.has(mk)) {
           existingMatchNorms.add(mk);
@@ -644,12 +813,10 @@ export default async function handler(req, res) {
         }
       }
     }
-    if (xbetBkRes?.extraMatches?.length) matches.push(...xbetBkRes.extraMatches);
-    if (xbetBkRes?.extraProps?.length) props.push(...xbetBkRes.extraProps);
     props.sort((a, b) => (Boolean(b.recSide) - Boolean(a.recSide)) || (b.edgeScore - a.edgeScore) || (b.starsOut.length - a.starsOut.length));
 
     return res.status(200).json({
-      version: "v1312-nba-player-props",
+      version: "v1363-nba-player-props-4books",
       generatedAt: new Date().toISOString(),
       matchesCount: matches.length,
       playersCount: new Set(props.map(x => x.athleteId)).size,

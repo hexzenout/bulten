@@ -10,6 +10,7 @@ const DIRECT_REDIRECTS = {
   "1xbet": "https://refpa05287.com/L?tag=d_1320643m_15789c_&site=1320643&ad=15789&r=tr/",
   melbet: "https://refpa05287.com/L?tag=d_1320643m_15789c_&site=1320643&ad=15789&r=tr/",
   stake: "https://stake3117.com/tr/",
+  unibet: "https://www.unibet.com/betting/sports/home",
   metawin: "https://metawin.com/sports/",
   rainbet: "https://rainbet.com/sports",
   shuffle: "https://shuffle.com/sports",
@@ -162,6 +163,7 @@ export default async function handler(req, res) {
   else if (key.includes("betsat")) key = "betsat";
   else if (key.includes("tempobet")) key = "tempobet";
   else if (key.includes("stake")) key = "stake";
+  else if (key.includes("unibet")) key = "unibet";
   else if (key.includes("iddaa") || key.includes("nesine")) key = "iddaa";
   else if (key.includes("metawin")) key = "metawin";
   else if (key.includes("rainbet")) key = "rainbet";
