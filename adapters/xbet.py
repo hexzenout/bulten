@@ -451,6 +451,16 @@ class XBetAdapter(BaseOddsAdapter):
                             rows, base_meta, mid, lbl, line_m, out_lbl, ev.get("cf"),
                             info=f"1xBet derin dakika aralığı marketi ({ps[0]}-{ps[1]} dk)."
                         )
+            elif gid == 130:  # First Goal Minute Interval (1-15 etc.)
+                for ev in evs:
+                    if ev.get("type") == 1781 and ev.get("parameter") == 1.015:
+                        self._emit_record(
+                            rows, base_meta,
+                            "football.goal_time.ilk_gol_dakika_araligi_1_15_olur_olmaz",
+                            "İlk Gol Dakika Aralığı 1-15 Olur / Olmaz",
+                            15, "Olur", ev.get("cf"),
+                            info="1xBet ilk gol 1-15 dakika aralığı."
+                        )
 
         # 2. Deep Sub-Markets (Corners, Cards, First 5 Minutes, 1st Half, Fouls)
         for sg in ev_data.get("subGamesForMainGame") or []:

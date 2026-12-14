@@ -4081,7 +4081,14 @@
   function resolveRecordCatalogIds(r) {
     if (!r) return [];
     const out = [];
-    const add = id => { if (id && !out.includes(id)) out.push(id); };
+    const add = id => {
+      if (!id) return;
+      if (!out.includes(id)) out.push(id);
+      if (id.endsWith("_atar")) {
+        const dual = `${id}_atmaz`;
+        if (!out.includes(dual)) out.push(dual);
+      }
+    };
     const rawKey = String(r.matchedMarketId || r.marketId || r.market || "").trim();
     const rawLow = rawKey.toLowerCase();
     const marketNameLow = normalizeText(r.marketName || r.marketLabel || "");
@@ -4302,9 +4309,106 @@
     return out;
   }
 
+  let _catalogPlayerPropsMap = null;
+  let _catalogPlayerPropsFetching = false;
+
+  function buildPlayerPropsCatalogCounts(propsList) {
+    const map = new Map();
+    const inc = id => { if (id) map.set(id, (map.get(id) || 0) + 1); };
+    for (let i = 0; i < (propsList || []).length; i += 1) {
+      const p = propsList[i];
+      if (!p) continue;
+      const sp = String(p.sport || "").toLowerCase();
+      const mk = String(p.marketKey || "").toLowerCase();
+      const line = Number(p.line);
+      if (sp === "football") {
+        if (mk === "anytime_goal") inc("football.players.oyuncu_gol_atar_atmaz");
+        else if (mk === "goals_2plus") inc("football.players.oyuncu_2_gol_atar_atmaz");
+        else if (mk === "assists") inc("football.players.oyuncu_asist_yapar");
+        else if (mk === "total_shots") {
+          inc("football.players.oyuncu_sut_alt_ust");
+          if (Math.abs(line - 0.5) < 0.05) inc("football.players.oyuncu_sut_1");
+          else if (Math.abs(line - 1.5) < 0.05) inc("football.players.oyuncu_sut_2");
+          else if (Math.abs(line - 2.5) < 0.05) inc("football.players.oyuncu_sut_3");
+        } else if (mk === "shots_on_target") {
+          inc("football.players.oyuncu_isabetli_sut_alt_ust");
+          if (Math.abs(line - 0.5) < 0.05) inc("football.players.oyuncu_isabetli_sut_1");
+          else if (Math.abs(line - 1.5) < 0.05) inc("football.players.oyuncu_isabetli_sut_2");
+          else if (Math.abs(line - 2.5) < 0.05) inc("football.players.oyuncu_isabetli_sut_3");
+        } else if (mk === "player_card") {
+          inc("football.players.oyuncu_kart_gorur");
+          inc("football.cards.oyuncu_kart_gorur");
+        }
+      } else if (sp === "basketball") {
+        if (mk === "points") inc("basket.player_points_ou");
+        else if (mk === "rebounds") inc("basket.player_reb_ast.oyuncu_ribaund_alt_ust");
+        else if (mk === "assists") inc("basket.player_reb_ast.oyuncu_asist_alt_ust");
+        else if (mk === "threes") {
+          inc("basket.player_points.oyuncu_ucluk_alt_ust");
+          inc("basket.player_points.oyuncu_ucluk_isabet_alt_ust");
+          if (Math.abs(line - 0.5) < 0.05) inc("basket.player_alt_lines.oyuncu_1_ucluk");
+          else if (Math.abs(line - 1.5) < 0.05) inc("basket.player_alt_lines.oyuncu_2_ucluk");
+          else if (Math.abs(line - 2.5) < 0.05) inc("basket.player_alt_lines.oyuncu_3_ucluk");
+          else if (Math.abs(line - 3.5) < 0.05) inc("basket.player_alt_lines.oyuncu_4_ucluk");
+        } else if (mk === "steals") {
+          inc("basket.player_defense_foul.oyuncu_top_calma_alt_ust");
+          if (Math.abs(line - 0.5) < 0.05) inc("basket.player_alt_lines.oyuncu_1_top_calma");
+          else if (Math.abs(line - 1.5) < 0.05) inc("basket.player_alt_lines.oyuncu_2_top_calma");
+        } else if (mk === "blocks") {
+          inc("basket.player_defense_foul.oyuncu_blok_alt_ust");
+          if (Math.abs(line - 0.5) < 0.05) inc("basket.player_alt_lines.oyuncu_1_blok");
+          else if (Math.abs(line - 1.5) < 0.05) inc("basket.player_alt_lines.oyuncu_2_blok");
+        } else if (mk === "stl_blk") {
+          inc("basket.player_alt_lines.oyuncu_blok_top_calma");
+        } else if (mk === "dd") {
+          inc("basket.player_reb_ast.oyuncu_double_double_evet_hayir");
+          inc("basket.player_defense_foul.oyuncu_double_double_yapar");
+        } else if (mk === "td") {
+          inc("basket.player_defense_foul.oyuncu_triple_double_yapar");
+        }
+      }
+    }
+    return map;
+  }
+
+  function ensureCatalogPlayerPropCounts() {
+    if (_catalogPlayerPropsMap) return _catalogPlayerPropsMap;
+    try {
+      const cached = sessionStorage.getItem("bulten_props_live_cache_v2");
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        const list = parsed?.data?.props || parsed?.props || [];
+        if (Array.isArray(list) && list.length > 0) {
+          _catalogPlayerPropsMap = buildPlayerPropsCatalogCounts(list);
+          return _catalogPlayerPropsMap;
+        }
+      }
+    } catch (_) {}
+    if (!_catalogPlayerPropsFetching && typeof fetch === "function") {
+      _catalogPlayerPropsFetching = true;
+      const isLiveHost = typeof location === "object" && location.protocol?.startsWith("http") && !location.hostname?.endsWith("github.io");
+      const urls = isLiveHost
+        ? ["/api/football-props", "/api/nba-props"]
+        : ["assets/data/nba-player-props.json?v=v1381"];
+      Promise.all(urls.map(u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null))).then(resList => {
+        const merged = [];
+        for (const d of resList) {
+          if (d && Array.isArray(d.props)) merged.push(...d.props);
+        }
+        if (merged.length) {
+          _catalogPlayerPropsMap = buildPlayerPropsCatalogCounts(merged);
+          _liveMarketCountCache = { poolRef: null, map: null };
+          if (state.tab === "markets") renderContentOnly();
+        }
+      }).catch(() => {});
+    }
+    return null;
+  }
+
   function liveMarketCountMap() {
     const pool = allSportsPool();
-    if (_liveMarketCountCache.poolRef === pool && _liveMarketCountCache.map) {
+    const propCounts = ensureCatalogPlayerPropCounts();
+    if (_liveMarketCountCache.poolRef === pool && _liveMarketCountCache.propRef === propCounts && _liveMarketCountCache.map) {
       return _liveMarketCountCache.map;
     }
     const counts = new Map();
@@ -4314,7 +4418,12 @@
         counts.set(ids[j], (counts.get(ids[j]) || 0) + 1);
       }
     }
-    _liveMarketCountCache = { poolRef: pool, map: counts };
+    if (propCounts) {
+      propCounts.forEach((cnt, id) => {
+        counts.set(id, (counts.get(id) || 0) + cnt);
+      });
+    }
+    _liveMarketCountCache = { poolRef: pool, propRef: propCounts, map: counts };
     return counts;
   }
 
@@ -8777,6 +8886,14 @@
       e.preventDefault();
       const nextCategory = marketPick.dataset.categoryPick || "all";
       const nextMarket = marketPick.dataset.marketPick || "all";
+      const isPlayerCatalogPick = nextMarket.startsWith("football.players.") || nextMarket.startsWith("basket.player") || nextMarket === "football.cards.oyuncu_kart_gorur";
+      if (isPlayerCatalogPick) {
+        state.tab = "nba_props";
+        state.marketPickerOpen = false;
+        saveLocalState();
+        renderContentOnly();
+        return;
+      }
       const alreadySelected = state.marketCategory === nextCategory && state.marketId === nextMarket && state.tab === "all-sites" && !state.marketPickerOpen && !state.marketSearch;
       if (alreadySelected) return;
       state.marketCategory = nextCategory;
