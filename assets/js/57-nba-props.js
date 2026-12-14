@@ -251,11 +251,11 @@
       return `<span class="np-v1312-foot-links">${primaryHtml}</span>`;
     }
     const extraHtml = `
-      <details style="display:inline-block;position:relative;">
+      <details data-np-extra-books="1" style="display:inline-block;position:relative;">
         <summary class="np-v1312-foot-btn" style="list-style:none;cursor:pointer;user-select:none;color:#fbbf24;border-color:rgba(251,191,36,.42);">
           +${extra.length} Büro <i class="fa-solid fa-chevron-down" style="font-size:8.5px;"></i>
         </summary>
-        <div style="position:absolute;right:0;bottom:calc(100% + 6px);z-index:85;min-width:175px;max-height:220px;overflow-y:auto;padding:6px;border-radius:10px;background:#0b1220;border:1px solid rgba(251,191,36,.42);box-shadow:0 12px 28px rgba(0,0,0,.7);display:flex;flex-direction:column;gap:4px;">
+        <div data-np-extra-popover="1" style="position:absolute;right:0;bottom:calc(100% + 6px);z-index:85;min-width:175px;max-height:220px;overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:10px;background:#0b1220;border:1px solid rgba(251,191,36,.42);box-shadow:0 12px 28px rgba(0,0,0,.7);display:flex;flex-direction:column;gap:4px;">
           ${extra.map(ch => `
             <a href="${esc(ch.href)}" target="_blank" rel="noopener noreferrer" class="np-v1312-pop-link">
               <span>${esc(ch.label)}</span>
@@ -1205,8 +1205,19 @@
       if (pops[i]?.parentNode) pops[i].parentNode.removeChild(pops[i]);
     }
   }
+  function closeExtraBookMenus(exceptEl = null) {
+    const openDetails = document.querySelectorAll ? document.querySelectorAll("details[data-np-extra-books][open]") : [];
+    for (let i = 0; i < openDetails.length; i += 1) {
+      if (exceptEl && openDetails[i] === exceptEl) continue;
+      openDetails[i].removeAttribute("open");
+    }
+  }
   function handleOuterScroll(e) {
     closeBookPopover();
+    const hoveredExtra = document.querySelector && document.querySelector("details[data-np-extra-books][open]:hover");
+    if (!hoveredExtra && !e?.target?.closest?.("[data-np-extra-popover]")) {
+      closeExtraBookMenus();
+    }
     if (!ui.matchMenuOpen) return;
     const hoveredMenu = document.querySelector && document.querySelector("[data-np-match-popover]:hover, [data-np-match-toggle]:hover");
     if (hoveredMenu || e?.target?.closest?.("[data-np-match-popover]")) return;
@@ -1225,6 +1236,8 @@
     if (ui.matchMenuOpen && !e.target?.closest?.("[data-np-match-toggle]") && !e.target?.closest?.("[data-np-match-popover]")) {
       closeMatchPopover();
     }
+    const insideExtra = e.target?.closest?.("details[data-np-extra-books]");
+    closeExtraBookMenus(insideExtra || null);
   }, true);
 
   document.addEventListener("change", function (e) {
