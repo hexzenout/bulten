@@ -6255,34 +6255,39 @@
   function computeCrossBookOpportunities(pool) {
     if (_crossBookOppCache.poolRef === pool) return _crossBookOppCache.list;
     const buckets = new Map();
+    const nowMs = Date.now();
     for (let i = 0; i < pool.length; i += 1) {
       const r = pool[i];
       if (!r || isPolymarketRecord(r) || isBlockedLotteryMarket(r)) continue;
+      if (!r.isLive && r.kickoff) {
+        const kMs = Date.parse(r.kickoff);
+        if (Number.isFinite(kMs) && kMs < nowMs - 2 * 3600 * 1000) continue;
+      }
       const cur = Number(r.current || 0);
       if (cur < 1.12 || cur > 50.0) continue;
       const sp = String(r.sport || "football").toLowerCase();
       const fn = String(r.fixtureNorm || r.match || "").toLowerCase();
       const mk = String(r.matchedMarketId || r.marketId || r.market || "").toLowerCase();
-      const ml = String(r.marketLabel || r.sourceMarketName || "").toLowerCase();
-      const mAll = `${mk} ${ml}`;
+      const ml = String(r.marketLabel || r.marketName || r.sourceMarketName || "").toLowerCase();
+      const mAll = `${mk} ${ml}`.replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       // Dönem (Maç Sonu vs 1. Yarı vs 2. Yarı vs Çeyrekler vs İlk 5/15 Dk) ve Takım (Genel vs Ev vs Dep) KESİNLİKLE ayrılır!
-      const periodKey = /1\.?\s*çeyrek|ilk[_\s]?(çeyrek|ceyrek)|\bq1\b|\b1q\b/.test(mAll) ? "q1"
-        : /2\.?\s*çeyrek|ikinci[_\s]?(çeyrek|ceyrek)|\bq2\b|\b2q\b/.test(mAll) ? "q2"
-        : /3\.?\s*çeyrek|üçüncü[_\s]?(çeyrek|ceyrek)|\bq3\b|\b3q\b/.test(mAll) ? "q3"
-        : /4\.?\s*çeyrek|dördüncü[_\s]?(çeyrek|ceyrek)|\bq4\b|\b4q\b/.test(mAll) ? "q4"
+      const periodKey = /1\.?\s*ceyrek|ilk[_\s]?ceyrek|\bq1\b|\b1q\b/.test(mAll) ? "q1"
+        : /2\.?\s*ceyrek|ikinci[_\s]?ceyrek|\bq2\b|\b2q\b/.test(mAll) ? "q2"
+        : /3\.?\s*ceyrek|ucuncu[_\s]?ceyrek|\bq3\b|\b3q\b/.test(mAll) ? "q3"
+        : /4\.?\s*ceyrek|dorduncu[_\s]?ceyrek|\bq4\b|\b4q\b/.test(mAll) ? "q4"
         : /ilk[_\s]?5|first[_\s]?5|1[_\s-]5\s*dk/.test(mAll) ? "m5"
         : /ilk[_\s]?15|first[_\s]?15|1[_\s-]15/.test(mAll) ? "m15"
-        : /first[_\s]?half|ilk[_\s]?(yarı|yari)|1\.?\s*(yarı|yari)|\b1h\b|half[_\s]?1/.test(mAll) ? "1h"
-        : /second[_\s]?half|ikinci[_\s]?(yarı|yari)|2\.?\s*(yarı|yari)|\b2h\b|half[_\s]?2/.test(mAll) ? "2h"
+        : /first[_\s]?half|ilk[_\s]?yari|1\.?\s*yari|\b1h\b|half[_\s]?1/.test(mAll) ? "1h"
+        : /second[_\s]?half|ikinci[_\s]?yari|2\.?\s*yari|\b2h\b|half[_\s]?2/.test(mAll) ? "2h"
         : "ft";
-      const scopeKey = /ev[_\s]?sahibi|takım\s*1|takim\s*1|team[_\s]?1|\bhome\b/.test(mAll) ? "home"
-        : /deplasman|takım\s*2|takim\s*2|team[_\s]?2|\baway\b/.test(mAll) ? "away"
+      const scopeKey = /ev[_\s]?sahibi|takim\s*1|team[_\s]?1|\bhome\b/.test(mAll) ? "home"
+        : /deplasman|takim\s*2|team[_\s]?2|\baway\b/.test(mAll) ? "away"
         : "both";
       const fam = mk.includes("match_winner") || mk.includes("full_time_1x2") ? "ms"
         : /korner|corner/.test(mAll) ? "corner"
         : /kart|card/.test(mAll) ? "card"
         : (mk.includes("total_points") || mk.includes("total_goals") || mk.includes("total_sets") || /^football\.goals\./.test(mk)) ? "total"
-        : (mk.includes("handicap") || mk.includes("handikap") || /handicap|handikap|spread/.test(ml)) ? "hcp"
+        : (mk.includes("handicap") || mk.includes("handikap") || /handicap|handikap|spread/.test(mAll)) ? "hcp"
         : mk;
       const outKey = String(r.outcome || "").toLowerCase().trim();
       if (fam === "ms" && (outKey.includes("/") || /alt|üst|over|under|evet|hayır|var|yok/i.test(outKey))) continue;
@@ -6348,9 +6353,14 @@
 
   function renderLiveHotDeck() {
     const pool = allSportsPool();
+    const nowHotMs = Date.now();
     const preScored = pool.filter(r => {
       if (state.sport !== "all" && r.sport !== state.sport) return false;
       if (isBlockedLotteryMarket(r)) return false;
+      if (!r.isLive && r.kickoff) {
+        const kMs = Date.parse(r.kickoff);
+        if (Number.isFinite(kMs) && kMs < nowHotMs - 2 * 3600 * 1000) return false;
+      }
       const refBkNorm = String(r.referenceBook || "").toLowerCase().replace(/ı/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       if (refBkNorm.includes("iddaa") || refBkNorm.includes("nesine")) return false;
       const cur = Number(r.current || 0);
