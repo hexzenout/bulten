@@ -4280,6 +4280,10 @@
         }
       } else if (rawLow === "football.stats.first_half_team1_fouls_ou") {
         add("football.stats.ilk_yari_ev_sahibi_faul_alt_ust");
+      } else if (rawLow === "football.stats.ilk_yari_ev_sahibi_faul_alt_ust") {
+        add("football.stats.first_half_team1_fouls_ou");
+      } else if (/^football\.stats\.(ev_sahibi|deplasman)_(sut|isabetli_sut|faul|ofsayt|tac)_alt_ust$/.test(rawLow)) {
+        add(`${rawLow}_2`);
       }
     } else if (sport === "basketball") {
       const isHtFt = marketNameLow.includes("halftime fulltime") || marketNameLow.includes("half time full time");
