@@ -949,10 +949,6 @@
   transition: border-color 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease;
 }
 
-.v1384-mkt-card.open.is-wide {
-  grid-column: 1 / -1;
-}
-
 .v1384-mkt-card.has-live {
   border-left: 3px solid rgba(52, 211, 153, 0.85) !important;
 }
