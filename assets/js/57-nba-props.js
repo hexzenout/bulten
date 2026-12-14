@@ -210,15 +210,64 @@
     </a>`;
   }
 
-  function renderFooterGoLink(bookName, fallbackUrl = "", compact = false) {
-    const pair = PAIRED_BOOKS[bookName];
-    if (pair) {
-      return `<span class="np-v1312-foot-links">${pair.map(ch =>
-        `<a href="${esc(liveBookUrl(ch.slug))}" target="_blank" rel="noopener noreferrer" class="np-v1312-foot-btn">${esc(ch.label)} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9.5px;color:#34d399;"></i></a>`
-      ).join("")}</span>`;
+  function expandBookLinks(booksList, fallbackBook, fallbackUrl) {
+    const out = [];
+    const seen = new Set();
+    const list = (Array.isArray(booksList) && booksList.length)
+      ? booksList
+      : [{ book: fallbackBook || "Stake", url: fallbackUrl || "", odd: null }];
+    for (let i = 0; i < list.length; i += 1) {
+      const b = list[i];
+      const bName = cleanBookLabel(b?.book);
+      if (!bName) continue;
+      const oddNum = Number(b?.targetOdd || b?.overOdd || 0);
+      const oddTxt = Number.isFinite(oddNum) && oddNum > 1 ? oddNum.toFixed(2) : "";
+      const pair = PAIRED_BOOKS[bName];
+      if (pair) {
+        for (const ch of pair) {
+          if (seen.has(ch.slug)) continue;
+          seen.add(ch.slug);
+          out.push({ label: ch.label, href: liveBookUrl(ch.slug), oddTxt });
+        }
+      } else {
+        const key = norm(bName);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({ label: bName, href: liveBookUrl(bName, b?.url || ""), oddTxt });
+      }
     }
-    const href = liveBookUrl(bookName || "stake", fallbackUrl);
-    return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" class="np-v1312-foot-btn">${esc(bookName || "Stake")} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9.5px;color:#34d399;"></i></a>`;
+    return out;
+  }
+
+  function renderFooterGoLink(bookName, fallbackUrl = "", compact = false, allVerifiedBooks = null) {
+    const links = expandBookLinks(allVerifiedBooks, bookName, fallbackUrl);
+    if (!links.length) return "";
+    const primary = links.slice(0, 2);
+    const extra = links.slice(2);
+    const primaryHtml = primary.map(ch =>
+      `<a href="${esc(ch.href)}" target="_blank" rel="noopener noreferrer" class="np-v1312-foot-btn">${esc(ch.label)}${ch.oddTxt && extra.length ? ` <small style="color:#fbbf24;">${ch.oddTxt}</small>` : ""} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9.5px;color:#34d399;"></i></a>`
+    ).join("");
+    if (!extra.length) {
+      return `<span class="np-v1312-foot-links">${primaryHtml}</span>`;
+    }
+    const extraHtml = `
+      <details style="display:inline-block;position:relative;">
+        <summary class="np-v1312-foot-btn" style="list-style:none;cursor:pointer;user-select:none;color:#fbbf24;border-color:rgba(251,191,36,.42);">
+          +${extra.length} Büro <i class="fa-solid fa-chevron-down" style="font-size:8.5px;"></i>
+        </summary>
+        <div style="position:absolute;right:0;bottom:calc(100% + 6px);z-index:85;min-width:175px;max-height:220px;overflow-y:auto;padding:6px;border-radius:10px;background:#0b1220;border:1px solid rgba(251,191,36,.42);box-shadow:0 12px 28px rgba(0,0,0,.7);display:flex;flex-direction:column;gap:4px;">
+          ${extra.map(ch => `
+            <a href="${esc(ch.href)}" target="_blank" rel="noopener noreferrer" class="np-v1312-pop-link">
+              <span>${esc(ch.label)}</span>
+              <span style="display:inline-flex;align-items:center;gap:5px;">
+                ${ch.oddTxt ? `<b style="color:#fbbf24;font-size:11px;">${ch.oddTxt}</b>` : ""}
+                <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9.5px;color:#34d399;"></i>
+              </span>
+            </a>
+          `).join("")}
+        </div>
+      </details>`;
+    return `<span class="np-v1312-foot-links">${primaryHtml}${extraHtml}</span>`;
   }
 
   function liveBookUrl(bookName, fallbackUrl = "") {
@@ -721,7 +770,7 @@
               : (verifiedLiveBooks(p).length > 1
                 ? `${verifiedLiveBooks(p).length} büroda canlı açık`
                 : `Canlı oran`))}</span>
-          ${renderFooterGoLink(displayBook || "Stake", activeUrl, false)}
+          ${renderFooterGoLink(displayBook || "Stake", activeUrl, false, verifiedLiveBooks(p))}
         </div>
       </article>`;
   }
