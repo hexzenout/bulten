@@ -662,17 +662,20 @@ export default async function handler(req, res) {
           if (!outcomes.length) continue;
 
           if (sport === "football") {
-            if (mt === 1 && outcomes.length >= 3) {
+            const stCode = Number(m?.st);
+            const n0 = String(outcomes[0]?.n || "").trim();
+            const n1 = String(outcomes[1]?.n || "").trim();
+            if (mt === 1 && !sov && outcomes.length >= 3 && n0 === "1") {
               ["1", "X", "2"].forEach((lbl, idx) => {
                 const o = outcomes[idx];
                 if (o) pushOdd(base, "football.result.full_time_1x2", "Maç Sonucu", null, lbl, o.odd, o.w || o.io);
               });
-            } else if ((mt === 2 || mt === 101) && (sov === "1.5" || sov === "2.5" || sov === "3.5") && outcomes.length >= 2) {
+            } else if (mt === 2 && stCode === 101 && (sov === "1.5" || sov === "2.5" || sov === "3.5") && outcomes.length >= 2 && n0 === "Alt" && n1 === "Üst") {
               const lineNum = Number(sov);
               const mid = `football.goals.total_${sov.replace(".", "_")}_ou`;
               pushOdd(base, mid, `${sov} Gol Alt / Üst`, lineNum, "Alt", outcomes[0]?.odd, outcomes[0]?.w);
               pushOdd(base, mid, `${sov} Gol Alt / Üst`, lineNum, "Üst", outcomes[1]?.odd, outcomes[1]?.w);
-            } else if (mt === 6 && outcomes.length >= 2) {
+            } else if (mt === 6 && !sov && outcomes.length >= 2 && (n0 === "Var" || n0 === "Evet")) {
               pushOdd(base, "football.team_goals.karsilikli_gol_var", "Karşılıklı Gol Var", null, "Var", outcomes[0]?.odd, outcomes[0]?.w);
               pushOdd(base, "football.team_goals.karsilikli_gol_yok", "Karşılıklı Gol Yok", null, "Yok", outcomes[1]?.odd, outcomes[1]?.w);
             }

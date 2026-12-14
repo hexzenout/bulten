@@ -6450,9 +6450,12 @@
             </div>
             ${hotIntelText ? `<div style="padding:4px 8px;border-radius:7px;background:rgba(239,68,68,.14);border:1px solid rgba(248,113,113,.38);color:#fecaca;font-size:11px;font-weight:600;"><i class="fa-solid fa-kit-medical"></i> ${escapeHtml(translateIntelBannerTr(hotIntelText).slice(0, 110))}</div>` : ""}
             <div data-team-form-slot="1" style="display:none;"></div>
-            <div class="v546-hot-meta" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-              <span><span style="color:#94a3b8;">${escapeHtml(safeMktLabel)}:</span> <span style="${pickBadgeStyle}">${escapeHtml(outcomeText)}</span></span>
-              <span style="font-size:14px;font-weight:800;color:#fbbf24;">${money(r.current)}</span>
+            <div class="v546-hot-meta" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap;">
+              <div style="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;">
+                <span style="font-size:11px;color:#94a3b8;font-weight:700;line-height:1.2;">${escapeHtml(safeMktLabel)}</span>
+                <span style="${pickBadgeStyle};max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:fit-content;">${escapeHtml(outcomeText)}</span>
+              </div>
+              <span style="font-size:16px;font-weight:900;color:#fbbf24;flex-shrink:0;padding:4px 9px;border-radius:8px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.32);">${money(r.current)}</span>
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#94a3b8;padding:5px 8px;border-radius:7px;background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.14);">
               <span style="color:#cbd5e1;font-weight:600;">${escapeHtml(compactReason)}</span>
