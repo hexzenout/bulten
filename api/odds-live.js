@@ -183,7 +183,7 @@ export default async function handler(req, res) {
       const league = String(item?.liga?.name || item?.L || "Futbol").trim();
       if (!home || !away || BAD_MATCH_RE.test(`${league} ${home} ${away}`)) continue;
       games.push({ id: gid, sport: "football", home, away, league, startTs });
-      if (games.length >= 16) break;
+      if (games.length >= 12) break;
     }
 
     const bkItems = Array.isArray(bkZip?.Value) ? bkZip.Value : [];
@@ -197,7 +197,7 @@ export default async function handler(req, res) {
         return pa - pb;
       });
       for (const item of sortedBk) {
-        if (seenBk.size >= 10) break;
+        if (seenBk.size >= 6) break;
         const gid = Number(item?.I || 0);
         const startTs = Number(item?.S || 0);
         if (!gid || seenBk.has(gid) || startTs < nowSec - 7200 || startTs > nowSec + 72 * 3600) continue;
@@ -245,8 +245,8 @@ export default async function handler(req, res) {
 
     await Promise.all(games.map(async g => {
       const [infoData, evData] = await Promise.all([
-        fetchJsonSafe(`${active.base}/service-api/main-line-feed/v3/gameInfo?country=${active.fc}&fcountry=${active.fc}&gameId=${g.id}&gr=${active.gr}&lng=tr&ref=${active.ref}`, 5500, xHeaders),
-        fetchJsonSafe(`${active.base}/service-api/main-line-feed/v3/gameEvents?cfView=3&countEvents=2500&country=${active.fc}&fcountry=${active.fc}&gameId=${g.id}&gr=${active.gr}&grMode=4&lng=tr&marketType=1&ref=${active.ref}`, 6500, xHeaders)
+        fetchJsonSafe(`${active.base}/service-api/main-line-feed/v3/gameInfo?country=${active.fc}&fcountry=${active.fc}&gameId=${g.id}&gr=${active.gr}&lng=tr&ref=${active.ref}`, 3800, xHeaders),
+        fetchJsonSafe(`${active.base}/service-api/main-line-feed/v3/gameEvents?cfView=3&countEvents=1400&country=${active.fc}&fcountry=${active.fc}&gameId=${g.id}&gr=${active.gr}&grMode=4&lng=tr&marketType=1&ref=${active.ref}`, 4200, xHeaders)
       ]);
       if (!evData) return;
 
