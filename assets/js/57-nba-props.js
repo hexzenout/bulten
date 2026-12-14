@@ -220,23 +220,41 @@
       const b = list[i];
       const bName = cleanBookLabel(b?.book);
       if (!bName) continue;
+      const key = norm(bName);
+      if (seen.has(key)) continue;
+      seen.add(key);
       const oddNum = Number(b?.targetOdd || b?.overOdd || 0);
       const oddTxt = Number.isFinite(oddNum) && oddNum > 1 ? oddNum.toFixed(2) : "";
-      const pair = PAIRED_BOOKS[bName];
-      if (pair) {
-        for (const ch of pair) {
-          if (seen.has(ch.slug)) continue;
-          seen.add(ch.slug);
-          out.push({ label: ch.label, href: liveBookUrl(ch.slug), oddTxt });
-        }
-      } else {
-        const key = norm(bName);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        out.push({ label: bName, href: liveBookUrl(bName, b?.url || ""), oddTxt });
-      }
+      const pair = PAIRED_BOOKS[bName] || null;
+      out.push({
+        label: bName,
+        pair,
+        href: liveBookUrl(bName, b?.url || ""),
+        oddTxt
+      });
     }
     return out;
+  }
+
+  function renderSingleFooterBook(ch, showOdd = false) {
+    const oddBadge = showOdd && ch.oddTxt ? ` <small style="color:#fbbf24;">${ch.oddTxt}</small>` : "";
+    if (ch.pair) {
+      return `
+        <details data-np-extra-books="1" style="display:inline-block;position:relative;">
+          <summary class="np-v1312-foot-btn" style="list-style:none;cursor:pointer;user-select:none;">
+            ${esc(ch.label)}${oddBadge} <i class="fa-solid fa-chevron-down" style="font-size:8.5px;color:#34d399;"></i>
+          </summary>
+          <div data-np-extra-popover="1" style="position:absolute;right:0;bottom:calc(100% + 6px);z-index:85;min-width:155px;padding:6px;border-radius:10px;background:#0b1220;border:1px solid rgba(251,191,36,.42);box-shadow:0 12px 28px rgba(0,0,0,.7);display:flex;flex-direction:column;gap:4px;">
+            ${ch.pair.map(p => `
+              <a href="${esc(liveBookUrl(p.slug))}" target="_blank" rel="noopener noreferrer" class="np-v1312-pop-link">
+                <span>${esc(p.label)}</span>
+                <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9.5px;color:#34d399;"></i>
+              </a>
+            `).join("")}
+          </div>
+        </details>`;
+    }
+    return `<a href="${esc(ch.href)}" target="_blank" rel="noopener noreferrer" class="np-v1312-foot-btn">${esc(ch.label)}${oddBadge} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9.5px;color:#34d399;"></i></a>`;
   }
 
   function renderFooterGoLink(bookName, fallbackUrl = "", compact = false, allVerifiedBooks = null) {
@@ -244,9 +262,8 @@
     if (!links.length) return "";
     const primary = links.slice(0, 2);
     const extra = links.slice(2);
-    const primaryHtml = primary.map(ch =>
-      `<a href="${esc(ch.href)}" target="_blank" rel="noopener noreferrer" class="np-v1312-foot-btn">${esc(ch.label)}${ch.oddTxt && extra.length ? ` <small style="color:#fbbf24;">${ch.oddTxt}</small>` : ""} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9.5px;color:#34d399;"></i></a>`
-    ).join("");
+    const showOdd = links.length > 1;
+    const primaryHtml = primary.map(ch => renderSingleFooterBook(ch, showOdd)).join("");
     if (!extra.length) {
       return `<span class="np-v1312-foot-links">${primaryHtml}</span>`;
     }
@@ -256,15 +273,23 @@
           +${extra.length} Büro <i class="fa-solid fa-chevron-down" style="font-size:8.5px;"></i>
         </summary>
         <div data-np-extra-popover="1" style="position:absolute;right:0;bottom:calc(100% + 6px);z-index:85;min-width:175px;max-height:220px;overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:10px;background:#0b1220;border:1px solid rgba(251,191,36,.42);box-shadow:0 12px 28px rgba(0,0,0,.7);display:flex;flex-direction:column;gap:4px;">
-          ${extra.map(ch => `
-            <a href="${esc(ch.href)}" target="_blank" rel="noopener noreferrer" class="np-v1312-pop-link">
-              <span>${esc(ch.label)}</span>
-              <span style="display:inline-flex;align-items:center;gap:5px;">
-                ${ch.oddTxt ? `<b style="color:#fbbf24;font-size:11px;">${ch.oddTxt}</b>` : ""}
-                <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9.5px;color:#34d399;"></i>
-              </span>
-            </a>
-          `).join("")}
+          ${extra.map(ch => ch.pair
+            ? ch.pair.map(p => `
+                <a href="${esc(liveBookUrl(p.slug))}" target="_blank" rel="noopener noreferrer" class="np-v1312-pop-link">
+                  <span>${esc(p.label)}</span>
+                  <span style="display:inline-flex;align-items:center;gap:5px;">
+                    ${ch.oddTxt ? `<b style="color:#fbbf24;font-size:11px;">${ch.oddTxt}</b>` : ""}
+                    <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9.5px;color:#34d399;"></i>
+                  </span>
+                </a>`).join("")
+            : `
+              <a href="${esc(ch.href)}" target="_blank" rel="noopener noreferrer" class="np-v1312-pop-link">
+                <span>${esc(ch.label)}</span>
+                <span style="display:inline-flex;align-items:center;gap:5px;">
+                  ${ch.oddTxt ? `<b style="color:#fbbf24;font-size:11px;">${ch.oddTxt}</b>` : ""}
+                  <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9.5px;color:#34d399;"></i>
+                </span>
+              </a>`).join("")}
         </div>
       </details>`;
     return `<span class="np-v1312-foot-links">${primaryHtml}${extraHtml}</span>`;
