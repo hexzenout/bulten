@@ -7818,39 +7818,98 @@
 
   function renderMarkets() {
     if (isPolymarketMode()) return renderPolymarket();
-    const cats = marketSearchItems();
-    const total = cats.reduce((sum, cat) => sum + ((cat._markets || cat.markets || []).length), 0);
+    const rawCats = marketSearchItems();
+    const countMap = liveMarketCountMap();
+    const hasLivePool = allSportsPool().length > 0;
+    const liveOnly = Boolean(state.marketLiveOnly);
     const sportLabel = state.sport === "football" ? "Futbol" : state.sport === "basketball" ? "Basketbol" : "Futbol + Basketbol";
     const placeholder = marketSearchPlaceholder();
-    if (!cats.length) {
-      return `<div class="v546-market-search-panel v549-sport-market-panel">
-        <label for="odds-v546-market-search">Marketler</label>
-        <input id="odds-v546-market-search" type="search" placeholder="${escapeAttr(placeholder)}" value="${escapeAttr(state.marketSearch || "")}">
-        ${renderMarketGroupFilters()}
-        <div class="v546-market-meta"><span>${escapeHtml(sportLabel)}</span><span>0 sonuç</span></div>
-        ${renderMarketCatalogGuard({ compact: true })}
-      </div>${renderMarketCatalogGuard()}${empty("Aradığın market katalogda bulunamadı. Market katalogu yüklenememişse assets/data/55-odds-terminal-catalog.json dosyasını ve index cache-bust sürümünü kontrol et.")}`;
-    }
-    return `<div class="v546-market-search-panel v549-sport-market-panel">
-      <label for="odds-v546-market-search">Marketler</label>
-      <input id="odds-v546-market-search" type="search" placeholder="${escapeAttr(placeholder)}" value="${escapeAttr(state.marketSearch || "")}">
-      ${renderMarketGroupFilters()}
-      <div class="v546-market-meta"><span>${escapeHtml(sportLabel)}</span><span>${total} sonuç · ${cats.length} grup</span></div>
-      ${renderMarketCatalogGuard({ compact: true })}
-      ${renderMockAdapterBadges()}
-    </div>
-    <div class="v530-market-catalog v546-market-catalog v549-sport-market-catalog">
-      ${cats.map(cat => {
-        const markets = cat._markets || cat.markets || [];
-        const open = isCategoryOpen(cat.id);
-        return `<section class="v530-market-cat v546-market-cat ${escapeAttr(categorySport(cat))} ${open ? "open" : "closed"}">
-          <button type="button" class="v546-market-cat-toggle" data-cat-toggle="${escapeAttr(cat.id)}" aria-expanded="${open ? "true" : "false"}">
-            <span><b>${escapeHtml(cat.name)}</b><small>${escapeHtml(cat.desc || "")}</small></span>
-            <em>${markets.length} market</em>
-            <i class="fa-solid ${open ? "fa-chevron-up" : "fa-chevron-down"}"></i>
+
+    const decorated = rawCats.map((cat, idx) => {
+      const allMkts = cat._markets || cat.markets || [];
+      const sortedMkts = [...allMkts].sort((a, b) => {
+        const ca = countMap.get(a.id) || 0;
+        const cb = countMap.get(b.id) || 0;
+        if ((cb > 0) !== (ca > 0)) return (cb > 0 ? 1 : 0) - (ca > 0 ? 1 : 0);
+        if (cb !== ca) return cb - ca;
+        return 0;
+      });
+      const liveMkts = sortedMkts.filter(m => (countMap.get(m.id) || 0) > 0);
+      const visibleMkts = (liveOnly && hasLivePool) ? liveMkts : sortedMkts;
+      return {
+        ...cat,
+        _origIdx: idx,
+        _allCount: allMkts.length,
+        _liveCount: liveMkts.length,
+        _visibleMarkets: visibleMkts
+      };
+    });
+
+    const totalAllMarkets = decorated.reduce((s, c) => s + c._allCount, 0);
+    const totalLiveMarkets = decorated.reduce((s, c) => s + c._liveCount, 0);
+
+    const cats = decorated
+      .filter(c => !(liveOnly && hasLivePool) || c._liveCount > 0)
+      .sort((a, b) => {
+        if (hasLivePool && (b._liveCount > 0) !== (a._liveCount > 0)) {
+          return (b._liveCount > 0 ? 1 : 0) - (a._liveCount > 0 ? 1 : 0);
+        }
+        return a._origIdx - b._origIdx;
+      });
+
+    const openIds = new Set(openCategoryIds());
+    const allOpen = cats.length > 0 && cats.every(c => openIds.has(c.id));
+
+    const toolbarHtml = `<div class="v546-market-search-panel v549-sport-market-panel v1384-mkt-panel">
+      <div class="v1384-mkt-top-row">
+        <div class="v1384-mkt-search-wrap">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input id="odds-v546-market-search" type="search" placeholder="${escapeAttr(placeholder)}" value="${escapeAttr(state.marketSearch || "")}">
+        </div>
+        <div class="v1384-mkt-actions">
+          <button type="button" class="v1384-mkt-live-toggle ${liveOnly ? "active" : ""}" data-market-live-only="1" title="Sadece şu an canlı oranı olan marketleri göster">
+            <span class="v1384-live-dot"></span> Sadece Canlı Olanlar <b>${totalLiveMarkets}</b>
           </button>
-          ${open ? `<div class="v530-market-tags v546-market-tags">
-            ${markets.map(m => `<button type="button" data-market-pick="${escapeAttr(m.id)}" data-category-pick="${escapeAttr(cat.id)}"><b>${escapeHtml(m.name)}</b>${m.desc ? `<small>${escapeHtml(m.desc)}</small>` : ""}${renderMockMarketHint(m.id)}</button>`).join("")}
+          <button type="button" class="v1384-mkt-expand-btn" data-market-toggle-all="${allOpen ? "close" : "open"}">
+            <i class="fa-solid ${allOpen ? "fa-compress" : "fa-expand"}"></i> ${allOpen ? "Tümünü Kapat" : "Tümünü Aç"}
+          </button>
+        </div>
+      </div>
+      ${renderMarketGroupFilters()}
+      <div class="v1384-mkt-summary-bar">
+        <span class="v1384-sum-pill live"><i class="fa-solid fa-circle-dot"></i> <b>${totalLiveMarkets}</b> canlı market</span>
+        <span class="v1384-sum-pill"><b>${sportLabel}</b> · ${totalAllMarkets} market · ${cats.length} grup</span>
+        ${hasLivePool ? `<span class="v1384-sum-pill src">Kaynaklar: <b>1xBet · İddaa · Stake · Keskin Ref</b></span>` : ""}
+      </div>
+    </div>`;
+
+    if (!cats.length) {
+      return `${toolbarHtml}${empty(liveOnly ? "Bu filtrede şu an canlı oranı olan market yok. 'Sadece Canlı Olanlar' filtresini kapatarak tüm kataloğu görebilirsin." : "Aradığın market katalogda bulunamadı.")}`;
+    }
+
+    return `${toolbarHtml}
+    <div class="v530-market-catalog v546-market-catalog v549-sport-market-catalog v1384-mkt-grid">
+      ${cats.map(cat => {
+        const markets = cat._visibleMarkets || [];
+        const open = isCategoryOpen(cat.id);
+        const hasLive = cat._liveCount > 0;
+        return `<section class="v530-market-cat v546-market-cat v1384-mkt-card ${escapeAttr(categorySport(cat))} ${open ? "open" : "closed"} ${hasLive ? "has-live" : "is-passive"}">
+          <button type="button" class="v546-market-cat-toggle v1384-mkt-card-head" data-cat-toggle="${escapeAttr(cat.id)}" aria-expanded="${open ? "true" : "false"}">
+            <span class="v1384-mkt-card-info">
+              <b>${escapeHtml(cat.name)}</b>
+              <small>${escapeHtml(cat.desc || "")}</small>
+            </span>
+            <span class="v1384-mkt-card-badges">
+              ${hasLive ? `<span class="v1384-cat-live-pill">canlı: ${cat._liveCount}</span>` : `<span class="v1384-cat-passive-pill">pasif</span>`}
+              <em class="v1384-cat-total-pill">${cat._allCount} market</em>
+              <i class="fa-solid ${open ? "fa-chevron-up" : "fa-chevron-down"}"></i>
+            </span>
+          </button>
+          ${open ? `<div class="v530-market-tags v546-market-tags v1384-mkt-tags">
+            ${markets.map(m => {
+              const cnt = countMap.get(m.id) || 0;
+              return `<button type="button" class="${cnt > 0 ? "is-live-mkt" : "is-passive-mkt"}" data-market-pick="${escapeAttr(m.id)}" data-category-pick="${escapeAttr(cat.id)}"><b>${escapeHtml(m.name)}</b>${renderMockMarketHint(m.id)}</button>`;
+            }).join("")}
           </div>` : ""}
         </section>`;
       }).join("")}
@@ -8963,6 +9022,26 @@
       if (currentMarketGroupFilter() === nextFilter) return;
       state.marketGroupFilter = nextFilter;
       state.openMarketCats = null;
+      saveLocalState();
+      renderContentOnly();
+      return;
+    }
+
+    if (e.target.closest("[data-market-live-only]")) {
+      e.preventDefault();
+      e.stopPropagation();
+      state.marketLiveOnly = !state.marketLiveOnly;
+      saveLocalState();
+      renderContentOnly();
+      return;
+    }
+
+    const toggleAllBtn = e.target.closest("[data-market-toggle-all]");
+    if (toggleAllBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const mode = toggleAllBtn.dataset.marketToggleAll;
+      state.openMarketCats = mode === "open" ? marketSearchItems().map(c => c.id) : [];
       saveLocalState();
       renderContentOnly();
       return;
