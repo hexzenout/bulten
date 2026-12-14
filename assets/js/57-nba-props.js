@@ -769,18 +769,22 @@
           ["player_card", "🟨 Kart"]
         ]);
 
-    const filtered = allProps.filter(p => {
+    const baseFiltered = allProps.filter(p => {
       if (ui.book !== "all" && !verifiedBookNames(p).includes(ui.book)) return false;
       if (ui.league !== "all" && (p.leagueShort || "NBA") !== ui.league) return false;
       if (ui.matchId !== "all" && p.eventId !== ui.matchId) return false;
       if (ui.market !== "all" && p.marketKey !== ui.market) return false;
-      if (ui.mode === "hot" && !p.recSide) return false;
       if (q) {
         const hay = norm(`${p.player} ${p.team} ${p.match} ${p.leagueShort || ""} ${verifiedBookNames(p).join(" ")} ${p.marketLabel} ${p.marketShort}`);
         if (!hay.includes(q)) return false;
       }
       return true;
     });
+    let filtered = ui.mode === "hot" ? baseFiltered.filter(p => p.recSide) : baseFiltered;
+    if (ui.mode === "hot" && filtered.length === 0 && baseFiltered.length > 0) {
+      ui.mode = "all";
+      filtered = baseFiltered;
+    }
 
     const matchesByLeague = new Map();
     leagueMatches.forEach(m => {
@@ -1085,6 +1089,7 @@
     const sel = e.target?.closest?.("[data-np-match-select]");
     if (sel && typeof activeRerender === "function") {
       ui.matchId = sel.value || "all";
+      if (ui.matchId !== "all") ui.mode = "all";
       activeRerender();
     }
   });

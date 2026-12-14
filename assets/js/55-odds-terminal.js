@@ -7433,8 +7433,7 @@
     return `<section class="v546-live-hot-deck" aria-label="Canlı Maçlar Tarihi Fırsat Radarı">
       <div class="v546-hot-head">
         <div>
-          <span>🔴 CANLI MAÇLAR · TARİHİ FIRSAT RADARI (${liveCnt} CANLI MAÇ TARANIYOR)</span>
-          <h3>Süper Favori Geride/Berabere · 0-0 Barem Patlaması · Kırmızı Kart · Korner & Şut Baskısı · KG Var</h3>
+          <span>🔴 CANLI MAÇLAR (${liveCnt} CANLI MAÇ TARANIYOR)</span>
         </div>
         <button type="button" class="v541-poly-refresh-btn" data-live-opp-refresh="1">
           <i class="fa-solid ${liveInPlayState.loading ? "fa-spinner fa-spin" : "fa-rotate"}"></i> Canlı Tara
