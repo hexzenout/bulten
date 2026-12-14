@@ -6284,9 +6284,16 @@
         if (!byBk.has(bk) || Number(r.current) > Number(byBk.get(bk).current)) byBk.set(bk, r);
       }
       if (byBk.size < 2) continue;
+      const isIddaaBk = (rec) => {
+        const b = String(rec?.bookmaker || rec?.source || "").toLowerCase().replace(/ı/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        return b.includes("iddaa") || b.includes("nesine");
+      };
       const sorted = Array.from(byBk.values()).sort((a, b) => Number(b.current) - Number(a.current));
       const best = sorted[0];
-      const refRec = sorted[1];
+      // İddaa yüksek marjla normalde düşük oran açtığı için ASLA referans (alt) piyasa olarak kullanılmaz!
+      // Yalnızca yurt dışı bürolar birbirleriyle kıyaslanır veya İddaa yurt dışı piyasanın ÜZERİNDE hatalı yüksek oran açtıysa yakalanır.
+      const refRec = sorted.slice(1).find(rec => !isIddaaBk(rec));
+      if (!refRec) continue;
       const bOdd = Number(best.current || 0);
       const rOdd = Number(refRec.current || 0);
       // Referans (gerçek piyasa) oranı mutlaka yüksek tutma ihtimalli olmalı (<= 2.95)!
@@ -6324,6 +6331,8 @@
     const preScored = pool.filter(r => {
       if (state.sport !== "all" && r.sport !== state.sport) return false;
       if (isBlockedLotteryMarket(r)) return false;
+      const refBkNorm = String(r.referenceBook || "").toLowerCase().replace(/ı/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      if (refBkNorm.includes("iddaa") || refBkNorm.includes("nesine")) return false;
       const cur = Number(r.current || 0);
       const ref = Number(r.referenceOdd || 0);
       const ev = Number(r.evPct || 0);
@@ -6414,8 +6423,14 @@
           const bestBkLbl = String(r.bookmaker || r.source || "Büro").toUpperCase();
           const refBkLbl = String(r.referenceBook || "Piyasa").toUpperCase();
           const compactReason = r.statAlert
-            ? String(r.statAlert)
-            : (r.referenceOdd ? `${bestBkLbl} ${money(r.current)} · ${refBkLbl} ${money(r.referenceOdd)}` : String(r.info || "").slice(0, 75));
+            ? `İstatistik Serisi: ${String(r.statAlert)}`
+            : (Number(r.lineGap || 0) >= 1.5
+              ? `Barem Farkı: Piyasaya göre ${Number(r.lineGap).toFixed(1)} barem avantajlı (${bestBkLbl} ${money(r.current)})`
+              : (r.referenceOdd
+                ? `Neden Fırsat: ${refBkLbl} ${money(r.referenceOdd)} açarken ${bestBkLbl} ${money(r.current)} ile +%${edge.toFixed(1)} daha yüksek veriyor.`
+                : (Number(r.dropPct || 0) >= 6 && r.opening
+                  ? `Oran Düşüşü: ${money(r.opening)} → ${money(r.current)} sert düşüş yakalandı.`
+                  : String(r.info || "").slice(0, 95))));
           return `<article class="v546-hot-card sport" style="gap:8px;">
             <div class="v546-hot-top">
               <span class="tag">${escapeHtml(engineLabel)} · ${escapeHtml(r.league || r.signalType || "")}</span>
@@ -6423,7 +6438,7 @@
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
               <b>${escapeHtml(r.match)}</b>
-              ${(r.sport === "football" || r.sport === "basketball") && hotHome && hotAway ? `<button type="button" class="si-match-intel-btn" data-team-form-toggle="1" data-tf-sport="${escapeAttr(r.sport)}" data-tf-home="${escapeAttr(hotHome)}" data-tf-away="${escapeAttr(hotAway)}" title="Takımların son 5 ve son 10 maç sonuçları"><i class="fa-solid fa-chart-simple"></i> Son 5 / 10</button>` : ""}
+              ${(r.sport === "football" || r.sport === "basketball") && hotHome && hotAway ? `<button type="button" class="si-match-intel-btn" data-team-form-toggle="1" data-tf-sport="${escapeAttr(r.sport)}" data-tf-home="${escapeAttr(hotHome)}" data-tf-away="${escapeAttr(hotAway)}" title="Takımların son 5 ve son 10 maç sonuçları"><i class="fa-solid fa-chart-simple"></i> Son 5 / 10 Form</button>` : ""}
             </div>
             ${hotIntelText ? `<div style="padding:4px 8px;border-radius:7px;background:rgba(239,68,68,.14);border:1px solid rgba(248,113,113,.38);color:#fecaca;font-size:11px;font-weight:600;"><i class="fa-solid fa-kit-medical"></i> ${escapeHtml(translateIntelBannerTr(hotIntelText).slice(0, 110))}</div>` : ""}
             <div data-team-form-slot="1" style="display:none;"></div>
