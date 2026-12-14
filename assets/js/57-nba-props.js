@@ -1158,9 +1158,10 @@
   }
   function handleOuterScroll(e) {
     closeBookPopover();
-    if (ui.matchMenuOpen && !e?.target?.closest?.("[data-np-match-popover]")) {
-      closeMatchPopover();
-    }
+    if (!ui.matchMenuOpen) return;
+    const hoveredMenu = document.querySelector && document.querySelector("[data-np-match-popover]:hover, [data-np-match-toggle]:hover");
+    if (hoveredMenu || e?.target?.closest?.("[data-np-match-popover]")) return;
+    closeMatchPopover();
   }
   if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
     window.addEventListener("scroll", handleOuterScroll, { passive: true, capture: true });
