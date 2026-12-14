@@ -3,6 +3,11 @@
 ## Ana Proje
 Site: https://thematrika.vercel.app/ (Yedek: https://hexzenout.github.io/bulten/)
 
+## Güncel Durum ve Sıradaki Adımlar (14 Aralık 2026)
+- **Tamamlananlar**: Polymarket doğrudan tercih linki ve detay verileri (80 piyasa), Futbol (5 dk) ve Basketbol (3 dk) otomatik canlı oyuncu bahisleri (İddaa + 1xBet/Betandyou + Stake), 10 sn canlı fırsat taraması, 15 sn canlı oran akışı, özel Maç Seç menüsü, ikili/çoklu büro açılır butonları ve Oran Terminali derin hata temizliği tamamlandı.
+- **Sıradaki Adım 1**: Oyuncu Bahisleri'nde henüz sıfır görünen büroları tek tek canlı çekmeyi dene ve bağla: 1) Gamdom, 2) MetaWin / Rainbet, 3) Holigan / Betsmove, 4) Turkbet / Betsat, 5) Tempobet.
+- **Sıradaki Adım 2**: Market Kataloğu'ndaki tüm futbol ve basketbol seçeneklerinin tek tek doğru ve eksiksiz veri çektiğini kontrol et.
+
 Amaç:
 Canlı Yayın, Oran Terminali, POLYMARKET, Rolling, Kripto Terminal, Kasa Yönetimi, Alarm Ses Merkezi, Firebase üyelik sistemi ve canlı skor/oran altyapısını temiz, stabil ve modüler şekilde geliştirmek.
 
