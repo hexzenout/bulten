@@ -479,18 +479,27 @@ export default async function handler(req, res) {
 
       const eventSlug = raw?.events?.[0]?.slug || "";
       const slug = raw?.slug || "";
-      const url = eventSlug
-        ? `https://polymarket.com/event/${eventSlug}`
-        : slug
-          ? `https://polymarket.com/market/${slug}`
-          : "https://polymarket.com";
+      const url = (eventSlug && slug && eventSlug !== slug)
+        ? `https://polymarket.com/event/${eventSlug}/${slug}`
+        : eventSlug
+          ? `https://polymarket.com/event/${eventSlug}`
+          : slug
+            ? `https://polymarket.com/market/${slug}`
+            : "https://polymarket.com";
 
       const tickSize = String(raw?.orderPriceMinTickSize ?? raw?.minimum_tick_size ?? "0.01");
       const negRisk = Boolean(raw?.negRisk);
+      const totalVolume = Math.round(Number(raw?.volumeNum ?? raw?.volume ?? volume24h) || 0);
+      const bestBid = Number(raw?.bestBid);
+      const bestAsk = Number(raw?.bestAsk);
+      const spreadPct = (Number.isFinite(bestBid) && Number.isFinite(bestAsk) && bestAsk > bestBid)
+        ? Number(((bestAsk - bestBid) * 100).toFixed(1))
+        : null;
 
       markets.push({
         id,
         slug,
+        eventSlug,
         url,
         question: trCard.trTitle,
         enQuestion: question,
@@ -514,6 +523,8 @@ export default async function handler(req, res) {
         oneDayChangePct,
         liquidity: Math.round(liquidity),
         volume24h: Math.round(volume24h),
+        totalVolume,
+        spreadPct,
         expiresAt: endDate,
         gameStartTime: gameStartIso,
         hoursLeft: Number(hoursLeft.toFixed(2)),
@@ -545,7 +556,7 @@ export default async function handler(req, res) {
       cryptoPrices,
       count: markets.length,
       hotCount: markets.filter(m => m.isHotEdge).length,
-      markets: markets.slice(0, 40)
+      markets: markets.slice(0, 80)
     });
   } catch (err) {
     return res.status(500).json({

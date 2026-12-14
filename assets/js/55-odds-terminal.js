@@ -6930,7 +6930,7 @@
     ];
 
     const isSearching = Boolean((state.marketSearch || "").trim());
-    const visibleList = (state.showAllPoly || isSearching || state.polyFilter !== "all") ? list : list.slice(0, 6);
+    const visibleList = (state.showAllPoly || isSearching || state.polyFilter !== "all") ? list : list.slice(0, 12);
     const hiddenCount = Math.max(0, list.length - visibleList.length);
 
     return `<section class="v541-polymarket-panel v546-poly-clean" aria-label="POLYMARKET ayrı alan">
@@ -6946,8 +6946,16 @@
       </div>
 
       ${visibleList.length ? `<div class="v546-poly-pro-grid">${visibleList.map(renderPolymarketCard).join("")}</div>` : empty(state.marketSearch ? "Aramayla eşleşen kontrat bulunamadı." : "Şu an bu filtrede kriterlere uygun fırsat yok; diğer sekmelere bakabilirsiniz.")}
-      ${hiddenCount > 0 ? `<div class="v546-more-wrap"><button type="button" class="v546-more-btn" data-poly-show-all="1">Diğer ${hiddenCount} Kısa Vade Piyasayı Göster <i class="fa-solid fa-chevron-down"></i></button></div>` : (state.showAllPoly && list.length > 6 ? `<div class="v546-more-wrap"><button type="button" class="v546-more-btn" data-poly-show-all="0">Sadece En İyi 6 Fırsatı Göster <i class="fa-solid fa-chevron-up"></i></button></div>` : "")}
+      ${hiddenCount > 0 ? `<div class="v546-more-wrap"><button type="button" class="v546-more-btn" data-poly-show-all="1">Diğer ${hiddenCount} Kısa Vade Piyasayı Göster <i class="fa-solid fa-chevron-down"></i></button></div>` : (state.showAllPoly && list.length > 12 ? `<div class="v546-more-wrap"><button type="button" class="v546-more-btn" data-poly-show-all="0">Sadece En İyi 12 Fırsatı Göster <i class="fa-solid fa-chevron-up"></i></button></div>` : "")}
     </section>`;
+  }
+
+  function formatCompactUsd(val) {
+    const n = Number(val || 0);
+    if (!Number.isFinite(n) || n <= 0) return "";
+    if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
+    if (n >= 1e3) return `$${(n / 1e3).toFixed(1)}K`;
+    return `$${Math.round(n)}`;
   }
 
   function renderPolymarketCard(r) {
@@ -6956,13 +6964,31 @@
     const tone = edge >= 3 ? "hot" : r.hoursLeft != null && r.hoursLeft <= 1 ? "watch" : "calm";
     const calc = computeSmartStake(edge || 4, r.current || 1.8);
     const pickText = r.outcome || "EVET";
-    const openLinkHtml = r.url
-      ? `<a class="v541-poly-open-link" href="${escapeAttr(r.url)}" target="_blank" rel="noopener noreferrer">Oyna <i class="fa-solid fa-arrow-up-right-from-square"></i></a>`
-      : "";
+    const directPolyUrl = r.url || (r.eventSlug && r.slug && r.eventSlug !== r.slug
+      ? `https://polymarket.com/event/${r.eventSlug}/${r.slug}`
+      : r.eventSlug
+        ? `https://polymarket.com/event/${r.eventSlug}`
+        : r.slug
+          ? `https://polymarket.com/market/${r.slug}`
+          : "https://polymarket.com");
     const autoSchedule = r.trSchedule || (r.expiresAt ? `Sonuçlanma: ${new Date(r.expiresAt).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} TSİ` : "");
     const rightBadge = edge >= 3
       ? `<span class="v546-edge-badge">+%${edge.toFixed(1)} Avantaj</span>`
       : `<span class="v546-cat-pill">${escapeHtml(r.league || r.eventType || "Kısa Vade")}</span>`;
+
+    const yesPct = Number.isFinite(Number(r.yesPrice)) ? Math.round(Number(r.yesPrice) * 100) : null;
+    const noPct = Number.isFinite(Number(r.noPrice)) ? Math.round(Number(r.noPrice) * 100) : null;
+    const volTxt = formatCompactUsd(r.volume24h || r.totalVolume);
+    const liqTxt = formatCompactUsd(r.liquidity);
+    const chgNum = Number(r.oneDayChangePct);
+    const chgTxt = Number.isFinite(chgNum) && Math.abs(chgNum) >= 0.5
+      ? `${chgNum > 0 ? "+" : ""}${chgNum.toFixed(1)}%`
+      : "";
+    const detailBits = [];
+    if (yesPct != null && noPct != null) detailBits.push(`<span><b>${escapeHtml(r.yesLabel || "EVET")}</b> ${yesPct}¢ · <b>${escapeHtml(r.noLabel || "HAYIR")}</b> ${noPct}¢</span>`);
+    if (volTxt) detailBits.push(`<span>24s Hacim: <b>${volTxt}</b></span>`);
+    if (liqTxt) detailBits.push(`<span>Likidite: <b>${liqTxt}</b></span>`);
+    if (chgTxt) detailBits.push(`<span style="color:${chgNum > 0 ? "#4ade80" : "#f87171"};">24s: <b>${chgTxt}</b></span>`);
 
     return `<article class="v541-poly-card v546-pro-card v546-minimal-card ${tone}">
       <div class="v546-min-head">
@@ -6976,6 +7002,8 @@
         <div class="act-time"><span>SÜRE</span><b>${escapeHtml(formatDeadline(r.expiresAt || r.kickoff))}</b></div>
       </div>
 
+      ${detailBits.length ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 8px;border-radius:8px;background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.14);font-size:11px;color:#cbd5e1;">${detailBits.join('<span style="opacity:.35;">|</span>')}</div>` : ""}
+
       <div class="v546-tr-explain">
         ${r.info ? `<span class="hl">${escapeHtml(r.info)}</span>` : ""}
         ${r.trDesc ? `<span>${escapeHtml(r.trDesc)}</span>` : ""}
@@ -6985,7 +7013,7 @@
       <div class="v541-poly-card-foot">
         <span class="v546-card-stake">Tutar: <b>$${calc.stake}</b> → Kâr: <b>+$${calc.potentialProfit}</b></span>
         <div class="v546-hot-btns">
-          <button type="button" class="v546-insite-play-btn" data-open-poly-modal="${escapeAttr(String(r.id || r.slug || r.matchId || ""))}" data-pm-stake="${escapeAttr(String(calc.stake))}"><i class="fa-solid fa-bolt"></i> Siteden Oyna</button>
+          <a href="${escapeAttr(directPolyUrl)}" target="_blank" rel="noopener noreferrer" class="v546-insite-play-btn" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">Polymarket <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i></a>
         </div>
       </div>
     </article>`;
