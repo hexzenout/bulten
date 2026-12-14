@@ -82,6 +82,39 @@ export default async function handler(req, res) {
     return out;
   }
 
+  function classifyStrictMarket(rawName, sport) {
+    const mk = String(rawName || "").trim().toLowerCase();
+    if (!mk) return null;
+    // Sub-period, team-only, HT/FT, score, corner, card, odd/even markets MUST NOT fall into full-time match_winner or total!
+    if (/1st\s*half|2nd\s*half|half\s*time|halftime|ht\s*\/\s*ft|quarter|1st|2nd|3rd|4th|period|team\s*\d|home\s*team|away\s*team|ev\s*sahibi|deplasman|corner|korner|card|kart|booking|foul|shot|correct\s*score|exact|margin|odd\s*\/\s*even|tek\s*\/\s*çift|first\s*to|race\s*to|set\s*\d|ilk\s*yarı|ikinci\s*yarı|çeyrek|skor|devre/i.test(mk)) {
+      return null;
+    }
+    if (/double\s*chance|çifte\s*şans/i.test(mk)) {
+      return { marketId: "double_chance", marketName: "Çifte Şans" };
+    }
+    if (/both\s*teams|btts|karşılıklı\s*gol/i.test(mk)) {
+      return { marketId: "both_teams_to_score", marketName: "Karşılıklı Gol" };
+    }
+    if (/handicap|handikap|spread/i.test(mk)) {
+      return {
+        marketId: sport === "basketball" ? "point_handicap" : "asian_handicap",
+        marketName: sport === "basketball" ? "Sayı Handikabı" : "Asya Handikabı"
+      };
+    }
+    if (/total|over\s*\/\s*under|alt\s*\/\s*üst|toplam/i.test(mk)) {
+      if (sport === "basketball") return { marketId: "total_points_over_under", marketName: "Toplam Sayı Alt / Üst" };
+      if (sport === "tennis") return { marketId: "total_sets_over_under", marketName: "Toplam Set Alt / Üst" };
+      return { marketId: "total_goals_over_under", marketName: "Toplam Gol Alt / Üst" };
+    }
+    if (/1x2|winner|moneyline|match\s*result|maç\s*sonucu|maç\s*kazananı|ganador|resultado|full\s*time|three\s*way|two\s*way/i.test(mk)) {
+      return {
+        marketId: "match_winner",
+        marketName: sport === "football" ? "Maç Sonucu" : "Maç Kazananı"
+      };
+    }
+    return null;
+  }
+
   // =========================================================================
   // ADAPTER 1: 1xBet V3 Main + Deep Sub-Markets (Corners, Cards, First 5m...)
   // =========================================================================
@@ -489,29 +522,9 @@ export default async function handler(req, res) {
         for (const mod of (fx.Modalidades || [])) {
           const modName = String(mod.Modalidad || "").trim();
           const mk = modName.toLowerCase();
-          let marketId = "match_winner";
-          let marketName = batch.sport === "football" ? "Maç Sonucu" : "Maç Kazananı";
-          if (/double chance|çifte şans/i.test(mk)) {
-            marketId = "double_chance";
-            marketName = "Çifte Şans";
-          } else if (/both teams|btts/i.test(mk)) {
-            marketId = "both_teams_to_score";
-            marketName = "Karşılıklı Gol";
-          } else if (/handicap|spread/i.test(mk)) {
-            marketId = batch.sport === "basketball" ? "point_handicap" : "asian_handicap";
-            marketName = batch.sport === "basketball" ? "Sayı Handikabı" : "Asya Handikabı";
-          } else if (/total|over\/under|alt\/üst/i.test(mk)) {
-            if (batch.sport === "basketball") {
-              marketId = "total_points_over_under";
-              marketName = "Toplam Sayı Alt/Üst";
-            } else if (batch.sport === "tennis") {
-              marketId = "total_sets_over_under";
-              marketName = "Toplam Set Alt/Üst";
-            } else {
-              marketId = "total_goals_over_under";
-              marketName = "Toplam Gol Alt/Üst";
-            }
-          }
+          const cls = classifyStrictMarket(modName, batch.sport);
+          if (!cls) continue;
+          const { marketId, marketName } = cls;
 
           for (const oc of (mod.Ofertas || [])) {
             if (oc.Estado && oc.Estado !== "A") continue;
@@ -554,6 +567,7 @@ export default async function handler(req, res) {
               score,
               marketId,
               marketName,
+              marketLabel: marketName,
               line,
               outcome,
               selection: outcome,
@@ -760,29 +774,9 @@ export default async function handler(req, res) {
         for (const mod of (fx.Modalidades || [])) {
           const modName = String(mod.Modalidad || "").trim();
           const mk = modName.toLowerCase();
-          let marketId = "match_winner";
-          let marketName = batch.sport === "football" ? "Maç Sonucu" : "Maç Kazananı";
-          if (/double chance|çifte şans/i.test(mk)) {
-            marketId = "double_chance";
-            marketName = "Çifte Şans";
-          } else if (/both teams|btts/i.test(mk)) {
-            marketId = "both_teams_to_score";
-            marketName = "Karşılıklı Gol";
-          } else if (/handicap|spread/i.test(mk)) {
-            marketId = batch.sport === "basketball" ? "point_handicap" : "asian_handicap";
-            marketName = batch.sport === "basketball" ? "Sayı Handikabı" : "Asya Handikabı";
-          } else if (/total|over\/under|alt\/üst/i.test(mk)) {
-            if (batch.sport === "basketball") {
-              marketId = "total_points_over_under";
-              marketName = "Toplam Sayı Alt/Üst";
-            } else if (batch.sport === "tennis") {
-              marketId = "total_sets_over_under";
-              marketName = "Toplam Set Alt/Üst";
-            } else {
-              marketId = "total_goals_over_under";
-              marketName = "Toplam Gol Alt/Üst";
-            }
-          }
+          const cls = classifyStrictMarket(modName, batch.sport);
+          if (!cls) continue;
+          const { marketId, marketName } = cls;
 
           for (const oc of (mod.Ofertas || [])) {
             if (oc.Estado && oc.Estado !== "A") continue;
@@ -825,6 +819,7 @@ export default async function handler(req, res) {
               score,
               marketId,
               marketName,
+              marketLabel: marketName,
               line,
               outcome,
               selection: outcome,
@@ -1017,29 +1012,9 @@ export default async function handler(req, res) {
         for (const mod of (fx.Modalidades || [])) {
           const modName = String(mod.Modalidad || "").trim();
           const mk = modName.toLowerCase();
-          let marketId = "match_winner";
-          let marketName = batch.sport === "football" ? "Maç Sonucu" : "Maç Kazananı";
-          if (/double chance|çifte şans/i.test(mk)) {
-            marketId = "double_chance";
-            marketName = "Çifte Şans";
-          } else if (/both teams|btts/i.test(mk)) {
-            marketId = "both_teams_to_score";
-            marketName = "Karşılıklı Gol";
-          } else if (/handicap|spread/i.test(mk)) {
-            marketId = batch.sport === "basketball" ? "point_handicap" : "asian_handicap";
-            marketName = batch.sport === "basketball" ? "Sayı Handikabı" : "Asya Handikabı";
-          } else if (/total|over\/under|alt\/üst/i.test(mk)) {
-            if (batch.sport === "basketball") {
-              marketId = "total_points_over_under";
-              marketName = "Toplam Sayı Alt/Üst";
-            } else if (batch.sport === "tennis") {
-              marketId = "total_sets_over_under";
-              marketName = "Toplam Set Alt/Üst";
-            } else {
-              marketId = "total_goals_over_under";
-              marketName = "Toplam Gol Alt/Üst";
-            }
-          }
+          const cls = classifyStrictMarket(modName, batch.sport);
+          if (!cls) continue;
+          const { marketId, marketName } = cls;
 
           for (const oc of (mod.Ofertas || [])) {
             if (oc.Estado && oc.Estado !== "A") continue;
@@ -1082,6 +1057,7 @@ export default async function handler(req, res) {
               score,
               marketId,
               marketName,
+              marketLabel: marketName,
               line,
               outcome,
               selection: outcome,
@@ -1166,19 +1142,10 @@ export default async function handler(req, res) {
           for (const t of (g.templates || [])) {
             for (const mk of (t.markets || [])) {
               const mkName = String(mk.name || t.name || "").toLowerCase();
-              let marketId = "match_winner";
-              let marketName = pg.sport === "basketball" ? "Maç Kazananı" : "Maç Sonucu";
+              const cls = classifyStrictMarket(mkName, pg.sport);
+              if (!cls) continue;
+              const { marketId, marketName } = cls;
               let line = null;
-              if (/toplam|total|alt|üst|over|under/i.test(mkName)) {
-                marketId = pg.sport === "basketball" ? "total_points_over_under" : "total_goals_over_under";
-                marketName = pg.sport === "basketball" ? "Toplam Sayı Alt/Üst" : "Toplam Gol Alt/Üst";
-              } else if (/handikap|handicap|spread/i.test(mkName)) {
-                marketId = pg.sport === "basketball" ? "point_handicap" : "asian_handicap";
-                marketName = pg.sport === "basketball" ? "Sayı Handikabı" : "Asya Handikabı";
-              } else if (/karşılıklı|both teams/i.test(mkName)) {
-                marketId = "both_teams_to_score";
-                marketName = "Karşılıklı Gol";
-              }
 
               for (const oc of (mk.outcomes || [])) {
                 const odd = Number(oc.odds);
@@ -1212,6 +1179,7 @@ export default async function handler(req, res) {
                   score: "",
                   marketId,
                   marketName,
+                  marketLabel: marketName,
                   line,
                   outcome,
                   selection: outcome,
@@ -1299,29 +1267,9 @@ export default async function handler(req, res) {
         for (const mod of (fx.Modalidades || [])) {
           const modName = String(mod.Modalidad || "").trim();
           const mk = modName.toLowerCase();
-          let marketId = "match_winner";
-          let marketName = batch.sport === "football" ? "Maç Sonucu" : "Maç Kazananı";
-          if (/double chance|çifte şans/i.test(mk)) {
-            marketId = "double_chance";
-            marketName = "Çifte Şans";
-          } else if (/both teams|btts/i.test(mk)) {
-            marketId = "both_teams_to_score";
-            marketName = "Karşılıklı Gol";
-          } else if (/handicap|spread/i.test(mk)) {
-            marketId = batch.sport === "basketball" ? "point_handicap" : "asian_handicap";
-            marketName = batch.sport === "basketball" ? "Sayı Handikabı" : "Asya Handikabı";
-          } else if (/total|over\/under|alt\/üst/i.test(mk)) {
-            if (batch.sport === "basketball") {
-              marketId = "total_points_over_under";
-              marketName = "Toplam Sayı Alt/Üst";
-            } else if (batch.sport === "tennis") {
-              marketId = "total_sets_over_under";
-              marketName = "Toplam Set Alt/Üst";
-            } else {
-              marketId = "total_goals_over_under";
-              marketName = "Toplam Gol Alt/Üst";
-            }
-          }
+          const cls = classifyStrictMarket(modName, batch.sport);
+          if (!cls) continue;
+          const { marketId, marketName } = cls;
 
           for (const oc of (mod.Ofertas || [])) {
             if (oc.Estado && oc.Estado !== "A") continue;
@@ -1364,6 +1312,7 @@ export default async function handler(req, res) {
               score,
               marketId,
               marketName,
+              marketLabel: marketName,
               line,
               outcome,
               selection: outcome,
@@ -1459,29 +1408,9 @@ export default async function handler(req, res) {
         for (const mod of (fx.Modalidades || [])) {
           const modName = String(mod.Modalidad || "").trim();
           const mk = modName.toLowerCase();
-          let marketId = "match_winner";
-          let marketName = batch.sport === "football" ? "Maç Sonucu" : "Maç Kazananı";
-          if (/double chance|çifte şans/i.test(mk)) {
-            marketId = "double_chance";
-            marketName = "Çifte Şans";
-          } else if (/both teams|btts/i.test(mk)) {
-            marketId = "both_teams_to_score";
-            marketName = "Karşılıklı Gol";
-          } else if (/handicap|spread/i.test(mk)) {
-            marketId = batch.sport === "basketball" ? "point_handicap" : "asian_handicap";
-            marketName = batch.sport === "basketball" ? "Sayı Handikabı" : "Asya Handikabı";
-          } else if (/total|over\/under|alt\/üst/i.test(mk)) {
-            if (batch.sport === "basketball") {
-              marketId = "total_points_over_under";
-              marketName = "Toplam Sayı Alt/Üst";
-            } else if (batch.sport === "tennis") {
-              marketId = "total_sets_over_under";
-              marketName = "Toplam Set Alt/Üst";
-            } else {
-              marketId = "total_goals_over_under";
-              marketName = "Toplam Gol Alt/Üst";
-            }
-          }
+          const cls = classifyStrictMarket(modName, batch.sport);
+          if (!cls) continue;
+          const { marketId, marketName } = cls;
 
           for (const oc of (mod.Ofertas || [])) {
             if (oc.Estado && oc.Estado !== "A") continue;
@@ -1524,6 +1453,7 @@ export default async function handler(req, res) {
               score,
               marketId,
               marketName,
+              marketLabel: marketName,
               line,
               outcome,
               selection: outcome,

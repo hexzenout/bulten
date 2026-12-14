@@ -6285,6 +6285,7 @@
         : (mk.includes("handicap") || mk.includes("handikap") || /handicap|handikap|spread/.test(ml)) ? "hcp"
         : mk;
       const outKey = String(r.outcome || "").toLowerCase().trim();
+      if (fam === "ms" && (outKey.includes("/") || /alt|üst|over|under|evet|hayır|var|yok/i.test(outKey))) continue;
       const bKey = `${sp}|${fn}|${periodKey}|${scopeKey}|${fam}|${r.line ?? ""}|${outKey}`;
       let arr = buckets.get(bKey);
       if (!arr) { arr = []; buckets.set(bKey, arr); }
@@ -6432,7 +6433,7 @@
           const fallbackMkt = isHandicapMkt
             ? (r.sport === "basketball" ? "Sayı Handikabı" : "Handikap")
             : (r.line != null ? (r.sport === "basketball" ? "Toplam Sayı Alt / Üst" : "Alt / Üst") : "Maç Sonucu");
-          const rawLbl = (r.marketLabel && r.marketLabel !== "None") ? String(r.marketLabel) : "";
+          const rawLbl = (r.marketLabel && r.marketLabel !== "None") ? String(r.marketLabel) : ((r.marketName && r.marketName !== "None") ? String(r.marketName) : "");
           const safeMktLabel = (isHandicapMkt && /alt\s*\/\s*üst|toplam/i.test(rawLbl)) ? fallbackMkt : (rawLbl || fallbackMkt);
           const pick = `${safeMktLabel}: ${outcomeText}`;
           const outLow = String(r.outcome || "").toLowerCase();
