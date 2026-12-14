@@ -4272,6 +4272,12 @@
       } else if (rawLow === "football.cards.en_cok_kart_goren_takim") {
         if (isOutcomeHome()) add("football.cards.ev_sahibi_daha_fazla_kart_gorur");
         else if (isOutcomeAway()) add("football.cards.deplasman_daha_fazla_kart_gorur");
+      } else if (/^football\.goal_time\.macta_(15|30|45|60|75)_dakikaya_kadar_(0_5|1|1_5|2|2_5)_gol_alt_ust$/.test(rawLow)) {
+        const gm = rawLow.match(/^football\.goal_time\.macta_(15|30|45|60|75)_dakikaya_kadar_(0_5|1|1_5|2|2_5)_gol_alt_ust$/);
+        if (gm) {
+          const sufMap = { "0_5": "", "1": "_2", "1_5": "_3", "2": "_4", "2_5": "_5" };
+          add(`football.goals.total_${gm[1]}_ou${sufMap[gm[2]] || ""}`);
+        }
       } else if (rawLow === "football.stats.first_half_team1_fouls_ou") {
         add("football.stats.ilk_yari_ev_sahibi_faul_alt_ust");
       }

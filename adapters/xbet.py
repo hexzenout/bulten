@@ -461,6 +461,47 @@ class XBetAdapter(BaseOddsAdapter):
                             15, "Olur", ev.get("cf"),
                             info="1xBet ilk gol 1-15 dakika aralığı."
                         )
+            elif gid == 887:  # Goal in 1-15 minute interval (Yes/No)
+                for ev in evs:
+                    ps = tuple((ev.get("eventParams") or {}).get("params") or [])
+                    if ps == ("1", "15") and ev.get("type") in (2949, 2950):
+                        out_lbl = "Olur" if ev.get("type") == 2949 else "Olmaz"
+                        self._emit_record(
+                            rows, base_meta,
+                            "football.goal_time.ilk_gol_dakika_araligi_1_15_olur_olmaz",
+                            "İlk Gol Dakika Aralığı 1-15 Olur / Olmaz",
+                            15, out_lbl, ev.get("cf"),
+                            info="1xBet 1-15 dk gol olur/olmaz."
+                        )
+            elif gid in (309, 9151, 9152):  # Goals up to minute (Match / Home / Away)
+                scope_cfg = {
+                    309: ("macta", "Maçta", 1197, 1198),
+                    9151: ("ev_sahibi", "Ev Sahibi", 9436, 9437),
+                    9152: ("deplasman", "Deplasman", 9438, 9439),
+                }[gid]
+                sc_slug, sc_lbl, over_t, under_t = scope_cfg
+                for ev in evs:
+                    t = ev.get("type")
+                    if t not in (over_t, under_t):
+                        continue
+                    ps = (ev.get("eventParams") or {}).get("params") or []
+                    if len(ps) < 2:
+                        continue
+                    raw_line, raw_min = str(ps[0]).strip(), str(ps[1]).strip()
+                    if raw_min not in ("15", "30", "45", "60", "75"):
+                        continue
+                    try:
+                        lval = float(raw_line)
+                    except Exception:
+                        continue
+                    if lval not in (0.5, 1.0, 1.5, 2.0, 2.5):
+                        continue
+                    l_disp = str(int(lval)) if lval == int(lval) else str(lval)
+                    l_slug = l_disp.replace(".", "_")
+                    out_lbl = "Üst" if t == over_t else "Alt"
+                    mid = f"football.goal_time.{sc_slug}_{raw_min}_dakikaya_kadar_{l_slug}_gol_alt_ust"
+                    lbl = f"{sc_lbl} {raw_min}. Dakikaya Kadar {l_disp} Gol Alt / Üst"
+                    self._emit_record(rows, base_meta, mid, lbl, lval, out_lbl, ev.get("cf"), info=f"1xBet {raw_min}. dakikaya kadar toplam gol.")
 
         # 2. Deep Sub-Markets (Corners, Cards, First 5 Minutes, 1st Half, Fouls)
         for sg in ev_data.get("subGamesForMainGame") or []:
