@@ -7162,3 +7162,25 @@
     color: #ffffff !important;
     box-shadow: 0 0 20px rgba(59, 130, 246, 0.36) !important;
 }
+.omega-tab-odds .v544-category-row button.bot-main-btn .odds-cat-icon {
+    color: #c084fc !important;
+}
+.omega-tab-odds .v544-category-row button.bot-main-btn:hover {
+    opacity: 1 !important;
+    border-color: rgba(192, 132, 252, 0.58) !important;
+    background: linear-gradient(180deg, rgba(126, 34, 206, 0.32), rgba(30, 27, 75, 0.86)) !important;
+    color: #f5f3ff !important;
+    box-shadow: 0 0 14px rgba(168, 85, 247, 0.24) !important;
+}
+.omega-tab-odds .v544-category-row button.bot-main-btn.active {
+    opacity: 1 !important;
+    border: 1.5px solid #c084fc !important;
+    background: linear-gradient(180deg, rgba(168, 85, 247, 0.36), rgba(88, 28, 135, 0.72)) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 20px rgba(168, 85, 247, 0.40) !important;
+    transform: translateY(-1px) !important;
+}
+.omega-tab-odds .v544-category-row button.bot-main-btn.is-running {
+    border: 1.5px solid #34d399 !important;
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.36) !important;
+}
