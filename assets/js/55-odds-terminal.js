@@ -7962,11 +7962,55 @@
 
     const decorated = rawCats.map((cat, idx) => {
       const allMkts = cat._markets || cat.markets || [];
+      const marketSortKey = rawName => {
+        const name = String(rawName || "").trim();
+        const low = name.toLocaleLowerCase("tr");
+        let group = 1;
+        if (/^ilk gol/i.test(low)) group = 0;
+        else if (/^(maçta|maç sonucu|toplam)/i.test(low)) group = 1;
+        else if (/^(ev sahibi|takım 1)/i.test(low)) group = 2;
+        else if (/^(deplasman|takım 2)/i.test(low)) group = 3;
+        else if (/^her iki takım/i.test(low)) group = 4;
+
+        const side = /ev sahibi|takım 1/.test(low) ? 1 : (/deplasman|takım 2/.test(low) ? 2 : 0);
+
+        const minMatch = low.match(/(\d+)\.\s*dakika|(\d+)\s*-\s*(\d+)/);
+        const minute = minMatch ? parseInt(minMatch[1] || minMatch[2], 10) : 999;
+
+        const perMatch = low.match(/(1|2)\.\s*yarı|(1|2|3|4)\.\s*çeyrek|ilk yarı|ikinci yarı/);
+        let period = 0;
+        if (perMatch) {
+          if (perMatch[0].includes("ilk yarı")) period = 1;
+          else if (perMatch[0].includes("ikinci yarı")) period = 2;
+          else period = parseInt(perMatch[1] || perMatch[2], 10);
+        }
+
+        const stripped = low
+          .replace(/\d+\.\s*dakika[^\d]*/g, " ")
+          .replace(/\d+\s*-\s*\d+/g, " ")
+          .replace(/\d+\.\s*(yarı|çeyrek)/g, " ")
+          .replace(/takım\s*[12]/g, " ");
+        const lineMatch = stripped.match(/([+-]?\d+(?:[.,]\d+)?)/);
+        const line = lineMatch ? parseFloat(lineMatch[1].replace(",", ".")) : 9999;
+        const family = stripped.replace(/[+-]?\d+(?:[.,]\d+)?/g, "#").replace(/\s+/g, " ").trim();
+
+        return { group, period, minute, side, family, line, name };
+      };
+
       const sortedMkts = [...allMkts].sort((a, b) => {
         const ca = countMap.get(a.id) || 0;
         const cb = countMap.get(b.id) || 0;
         if ((cb > 0) !== (ca > 0)) return (cb > 0 ? 1 : 0) - (ca > 0 ? 1 : 0);
-        return 0;
+        const ka = marketSortKey(a.name);
+        const kb = marketSortKey(b.name);
+        if (ka.group !== kb.group) return ka.group - kb.group;
+        if (ka.period !== kb.period) return ka.period - kb.period;
+        if (ka.minute !== kb.minute) return ka.minute - kb.minute;
+        if (ka.side !== kb.side) return ka.side - kb.side;
+        const famCmp = ka.family.localeCompare(kb.family, "tr");
+        if (famCmp !== 0) return famCmp;
+        if (ka.line !== kb.line) return ka.line - kb.line;
+        return ka.name.localeCompare(kb.name, "tr", { numeric: true });
       });
       const liveMkts = sortedMkts.filter(m => (countMap.get(m.id) || 0) > 0);
       const visibleMkts = (liveOnly && hasLivePool) ? liveMkts : sortedMkts;
