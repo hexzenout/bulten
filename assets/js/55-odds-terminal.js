@@ -6990,7 +6990,8 @@
     v546_football_stats: ["stats", "first_half", "second_half"],
     v546_football_streak_goals: ["goals", "specials"],
     v546_football_win_margin: ["result", "specials"],
-    v546_football_penalties: ["specials"]
+    v546_football_penalties: ["specials"],
+    v546_football_specials: ["specials"]
   };
 
   const BASKETBALL_CATEGORY_FILTERS = {
@@ -7010,6 +7011,13 @@
 
   function marketGroupFiltersForSport() {
     return MARKET_GROUP_FILTERS[state.sport] || [];
+  }
+
+  function isSpecialsRecord(row) {
+    if (!row || typeof row !== "object") return false;
+    if (row.isSpecial || row.marketGroup === "specials") return true;
+    const mid = String(row.marketId || row.matchedMarketId || row.market || "").toLowerCase();
+    return mid.includes(".specials.") || mid.includes("daily_special");
   }
 
   function currentMarketGroupFilter() {

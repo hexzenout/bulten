@@ -924,6 +924,73 @@ export default async function handler(req, res) {
       }
     }));
 
+
+    // Oyun Günün Özel Bahisleri (1413697 - enhanced-daily-specials)
+    try {
+      const champZip = await fetchJsonSafe(
+        `${active.base}/service-api/LineFeed/GetChampZip?champ=1413697&lng=tr&country=${active.fc}&gr=${active.gr}`,
+        4500,
+        xHeaders
+      );
+      const cVal = champZip?.Value || {};
+      const cGames = Array.isArray(cVal.G) ? cVal.G : [];
+      const cLeague = String(cVal.L || "Oyun Günün Özel Bahisleri").trim();
+      const targetGames = cGames.slice(0, 6);
+      const gameZips = await Promise.all(targetGames.map(async g => {
+        const gid = Number(g?.I || 0);
+        if (!gid) return null;
+        const gz = await fetchJsonSafe(
+          `${active.base}/service-api/LineFeed/GetGameZip?id=${gid}&lng=tr&country=${active.fc}&gr=${active.gr}`,
+          4500,
+          xHeaders
+        );
+        return { g, gz: gz?.Value || gz || null };
+      }));
+
+      for (const item of gameZips) {
+        if (!item || !item.gz) continue;
+        const { g, gz } = item;
+        const gid = Number(gz?.I || g?.I || 0);
+        const startTs = Number(gz?.S || g?.S || 0);
+        if (startTs && startTs < nowSec - 7200) continue;
+        const kickoff = startTs ? new Date(startTs * 1000).toISOString() : new Date(nowSec * 1000).toISOString();
+        const hoursLeft = startTs ? Number(((startTs - nowSec) / 3600).toFixed(1)) : 0;
+        const title = String(gz?.O1 || g?.O1 || cLeague).trim();
+        const subType = String(gz?.TG || g?.TG || "Özel Bahis").trim();
+        const evs = Array.isArray(gz?.E) ? gz.E : [];
+        const baseSpec = {
+          matchId: `xbet-spec-${gid}`,
+          fixtureNorm: `special|${gid}`,
+          sport: "football",
+          league: cLeague,
+          kickoff,
+          startsAt: kickoff,
+          hoursLeft,
+          match: title,
+          home: title,
+          away: subType,
+          homeTeam: title,
+          awayTeam: subType,
+          isSpecial: true,
+          marketGroup: "specials"
+        };
+        for (const ev of evs) {
+          const cfVal = Number(ev?.C ?? ev?.CV ?? 0);
+          const optName = String(ev?.PL?.N || ev?.N || "").trim();
+          if (!optName || !(cfVal > 1)) continue;
+          emit(
+            baseSpec,
+            "football.specials.daily_special",
+            `Özel Bahis (${subType})`,
+            null,
+            optName,
+            cfVal,
+            "1xBet Oyun Günün Özel Bahisleri"
+          );
+        }
+      }
+    } catch (_) {}
+
     return rows;
   }
 
