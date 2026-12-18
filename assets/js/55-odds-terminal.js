@@ -2011,6 +2011,8 @@
     const side = marketSideMeta(label).side;
     if (sport === "football" && norm.includes("mac sonucu")) return "football.result.full_time_1x2";
     if (sport === "football" && norm.includes("ilk yari") && norm.includes("ev sahibi") && norm.includes("faul") && norm.includes("alt ust")) return "football.stats.first_half_team1_fouls_ou";
+    if (sport === "football" && norm.includes("ilk yari") && norm.includes("gol") && norm.includes("alt ust") && !norm.includes("dakika") && line != null && !side) return `football.halves.ilk_yari_${String(line).replace(".", "_")}_gol_alt_ust`;
+    if (sport === "football" && norm.includes("ikinci yari") && norm.includes("gol") && norm.includes("alt ust") && !norm.includes("dakika") && line != null && !side) return `football.halves.ikinci_yari_${String(line).replace(".", "_")}_gol_alt_ust`;
     if (sport === "football" && norm.includes("gol") && norm.includes("alt ust") && line != null && !side) return `football.goals.total_${String(line).replace(".", "_")}_ou`;
     if (sport === "football" && norm.includes("korner") && norm.includes("alt ust") && line != null) return `football.corner.total_${String(line).replace(".", "_")}_ou`;
     if (sport === "basket" && norm === "mac sonucu") return "basket.match_winner";
@@ -4170,7 +4172,7 @@
       }
       result = merged;
     } else {
-      result = liveRows.length ? liveRows : snapRows;
+      result = liveRows.length ? liveRows : (state.liveSportsOdds?.status === "loading" ? [] : snapRows);
     }
     _allSportsPoolCache = { liveRef: liveRows, snapRef: snapRaw, result };
     return result;
@@ -10025,7 +10027,7 @@ function renderContentOnly({ preserveScroll = true } = {}) {
       const isSelectOpen = document.activeElement && document.activeElement.tagName === "SELECT";
       if (!state.playModal && !isSelectOpen && document.visibilityState === "visible" && (Date.now() - lastAutoSportsRefreshMs >= 180000)) {
         lastAutoSportsRefreshMs = Date.now();
-        loadLiveSportsOdds(true);
+        loadLiveSportsOdds({ force: true });
       }
     }, 10000);
   }
