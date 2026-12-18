@@ -7820,7 +7820,7 @@
       ? allSportsPool().filter(r => isSpecialsRecord(r) && (!state.marketId || state.marketId === "all" || r.marketId === state.marketId || r.matchedMarketId === state.marketId)).slice(0, 40)
       : [];
     const fallbackHtml = fallbackSpecialRows.length
-      ? `<section class="v546-live-sports-deck" aria-label="Özel Bahis Kayıtları"><div class="v530-compare-list">${fallbackSpecialRows.map(r => `<section class="v530-compare-card"><div class="v530-compare-head"><strong>${esc(r.match || r.league || "Özel Bahis")}</strong><span>${esc(r.outcome || r.marketLabel || "Özel")} · <b>${esc(r.odds ?? r.odd ?? "-")}</b></span></div><div class="v530-compare-meta">${esc(r.league || "")} · ${esc(r.bookmaker || r.source || "1xBet")}</div></section>`).join("")}</div></section>`
+      ? `<section class="v546-live-sports-deck" aria-label="Özel Bahis Kayıtları"><div class="v546-hot-head"><div><span>ÖZEL BAHİSLER · ${fallbackSpecialRows.length} KAYIT</span><h3>Oyun Günün Özel Bahisleri</h3></div><button type="button" class="v541-poly-refresh-btn" data-market-reset="1"><i class="fa-solid fa-xmark"></i> Filtreyi Temizle</button></div><div class="v530-compare-list">${fallbackSpecialRows.map(r => `<section class="v530-compare-card"><div class="v530-compare-head"><strong>${escapeHtml(r.match || r.league || "Özel Bahis")}</strong><span>${escapeHtml(r.outcome || r.marketLabel || "Özel")} · <b>${escapeHtml(String(r.odds ?? r.odd ?? "-"))}</b></span></div><div class="v530-compare-meta">${escapeHtml(r.league || "")} · ${escapeHtml(r.bookmaker || r.source || "1xBet")}</div></section>`).join("")}</div></section>`
       : "";
     if (liveDeck && !groups.length && !fallbackHtml) return liveDeck;
     const compareHtml = !groups.length ? "" : `<div class="v530-compare-list">${groups.slice(0, 60).map(g => {
@@ -7841,7 +7841,8 @@
         </div>
       </section>`;
     }).join("")}</div>`;
-    if (liveDeck) return `${liveDeck}${compareHtml}${fallbackHtml}`;
+    if (fallbackHtml && !groups.length) return `${fallbackHtml}${liveDeck || ""}`;
+    if (liveDeck) return `${fallbackHtml}${liveDeck}${compareHtml}`;
     if (allSportsPool().length > 0) {
       const activeMeta = state.marketId !== "all" ? marketMap()[state.marketId] : null;
       const pickedLabel = activeMeta ? (activeMeta.label || activeMeta.name) : "Seçili market";
