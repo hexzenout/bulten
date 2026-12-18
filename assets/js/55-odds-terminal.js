@@ -4165,6 +4165,9 @@
     const rawLow = rawKey.toLowerCase();
     const marketNameLow = normalizeText(r.marketName || r.marketLabel || "");
     const sport = String(r.sport || "").toLowerCase();
+    const periodHint = normalizeText([r.period, r.periodLabel, r.marketName, r.marketLabel, rawKey].filter(Boolean).join(" "));
+    const isFirstHalf = /\b(1h|1\s*\.?\s*y|ilk\s*y|first\s*half|1st\s*half)\b/.test(periodHint);
+    const isSecondHalf = /\b(2h|2\s*\.?\s*y|ikinci\s*y|second\s*half|2nd\s*half)\b/.test(periodHint);
     const ls = lineSlug(r.line);
     const outcomeRaw = String(r.outcome || "").trim();
     const outcomeLow = normalizeText(outcomeRaw);
@@ -4541,7 +4544,7 @@
       }
       _liveMarketCountCache.lastTotal = Math.max(prevTotal, total);
     }
-    _liveMarketCountCache = { poolRef: pool, propRef: propCounts, map: counts };
+    _liveMarketCountCache = { poolRef: pool, propRef: propCounts, map: counts, lastTotal: Math.max(_liveMarketCountCache.lastTotal || 0, Array.from(counts.values()).reduce((a, b) => a + b, 0)) };
     return counts;
   }
 
