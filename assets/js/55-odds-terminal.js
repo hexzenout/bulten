@@ -4090,7 +4090,7 @@
   }
 
   let _allSportsPoolCache = { liveRef: null, snapRef: null, result: null };
-  let _liveMarketCountCache = { poolRef: null, map: null };
+  let _liveMarketCountCache = { poolRef: null, propRef: null, map: null, lastTotal: 0 };
 
   function allSportsPool() {
     const liveRows = Array.isArray(state.liveSportsOdds?.records) ? state.liveSportsOdds.records : [];
@@ -4495,7 +4495,7 @@
         }
         if (merged.length) {
           _catalogPlayerPropsMap = buildPlayerPropsCatalogCounts(merged);
-          _liveMarketCountCache = { poolRef: null, map: null };
+          _liveMarketCountCache = { poolRef: null, propRef: null, map: null, lastTotal: _liveMarketCountCache.lastTotal || 0 };
           if (state.tab === "markets") {
             _liveMarketCountCache = { poolRef: null, propRef: null, map: null };
             renderContentOnly({ preserveScroll: true });
@@ -4523,6 +4523,14 @@
       propCounts.forEach((cnt, id) => {
         counts.set(id, (counts.get(id) || 0) + cnt);
       });
+      let total = 0;
+      counts.forEach(v => { total += v; });
+      const prevTotal = _liveMarketCountCache.lastTotal || 0;
+      const isLiveReady = Array.isArray(state.liveSportsOdds?.records) && state.liveSportsOdds.records.length > 0;
+      if (prevTotal >= 150 && total > 0 && total < prevTotal * 0.45 && isLiveReady && _liveMarketCountCache.map) {
+        return _liveMarketCountCache.map;
+      }
+      _liveMarketCountCache.lastTotal = Math.max(prevTotal, total);
     }
     _liveMarketCountCache = { poolRef: pool, propRef: propCounts, map: counts };
     return counts;
