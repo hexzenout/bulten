@@ -172,29 +172,36 @@ export default async function handler(req, res) {
       { base: "https://1xbet.com", domain: "1xbet.com", gr: 1, ref: 1, fc: 190 }
     ];
 
+    const xStart = Date.now();
+    const xDeadline = xStart + 8400;
+    const xLeft = () => Math.max(0, xDeadline - Date.now());
+
     let active = mirrors[0];
-    for (const m of mirrors) {
-      const cfg = await fetchJsonSafe(
-        `${m.base}/bff-api/config/group/get?groups=b.core,d.core&lang=tr&d=${m.domain}&g=TR&p=${m.gr}&m=0`,
-        4000,
-        xHeaders
+    try {
+      const picked = await Promise.any(
+        mirrors.map(async (m) => {
+          const cfg = await fetchJsonSafe(
+            `${m.base}/bff-api/config/group/get?groups=b.core,d.core&lang=tr&d=${m.domain}&g=TR&p=${m.gr}&m=0`,
+            1800,
+            xHeaders
+          );
+          if (!cfg || typeof cfg !== "object") throw new Error("empty cfg");
+          const flat = {};
+          for (const [k, v] of Object.entries(cfg)) {
+            if (v && typeof v === "object" && k !== "-1012") Object.assign(flat, v);
+            else flat[k] = v;
+          }
+          const fcObj = flat["-1012"] || { id: m.fc };
+          return {
+            base: m.base,
+            gr: Number(flat["-1001"] || m.gr),
+            ref: Number(flat["-1000"] || m.ref),
+            fc: Number(typeof fcObj === "object" ? (fcObj.id || m.fc) : fcObj)
+          };
+        })
       );
-      if (cfg && typeof cfg === "object") {
-        const flat = {};
-        for (const [k, v] of Object.entries(cfg)) {
-          if (v && typeof v === "object" && k !== "-1012") Object.assign(flat, v);
-          else flat[k] = v;
-        }
-        const fcObj = flat["-1012"] || { id: m.fc };
-        active = {
-          base: m.base,
-          gr: Number(flat["-1001"] || m.gr),
-          ref: Number(flat["-1000"] || m.ref),
-          fc: Number(typeof fcObj === "object" ? (fcObj.id || m.fc) : fcObj)
-        };
-        break;
-      }
-    }
+      if (picked && picked.base) active = picked;
+    } catch (_) {}
 
     const nowSec = Math.floor(Date.now() / 1000);
     const updatedAt = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
@@ -1225,7 +1232,7 @@ export default async function handler(req, res) {
 
         // Deep Basketball Subgames (Player Props + Team Stat Subgames: Faul, Serbest Atış, 2-Sayılık, 3-Sayılık, Ribaund)
         const bkRank = games.filter(x => x.sport === "basketball").findIndex(x => x.id === g.id);
-        if (bkRank >= 0 && bkRank < 1 && infoData && Array.isArray(infoData.subGamesForMainGame)) {
+        if (bkRank >= 0 && bkRank < 1 && xLeft() > 1600 && infoData && Array.isArray(infoData.subGamesForMainGame)) {
           const targetSgs = infoData.subGamesForMainGame.filter(s => {
             const nm = String(s.name || s.gameName || s.typeName || s.title || s.periodName || "").trim();
             return /oyuncu|player|faul|foul|serbest|free\s*throw|iki\s*say|2-?point|üç\s*say|uc\s*say|üçlük|3-?point|ribaund|rebound/i.test(nm);
@@ -1234,7 +1241,7 @@ export default async function handler(req, res) {
             const sgTitle = String(sgInfo.name || sgInfo.gameName || sgInfo.typeName || sgInfo.title || sgInfo.periodName || "").trim();
             const zip = await fetchJsonSafe(
               `${active.base}/service-api/LineFeed/GetGameZip?id=${sgInfo.id}&lng=tr&cfview=0&isSubGames=false&GroupEvents=true&countevents=120&grMode=4`,
-              1800,
+              Math.min(1400, xLeft()),
               xHeaders
             );
             const geList = zip?.Value?.GE || [];
