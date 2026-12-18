@@ -7972,12 +7972,20 @@
         else if (/^(deplasman|takım 2)/i.test(low)) group = 3;
         else if (/^her iki takım/i.test(low)) group = 4;
 
+        let priority = 50;
+        if (low === "maç sonucu") priority = 1;
+        else if (low === "çifte şans") priority = 2;
+        else if (low === "beraberlik") priority = 3;
+        else if (low === "ilk yarı / maç sonucu") priority = 4;
+
         const side = /ev sahibi|takım 1/.test(low) ? 1 : (/deplasman|takım 2/.test(low) ? 2 : 0);
 
-        const minMatch = low.match(/(\d+)\.\s*dakika|(\d+)\s*-\s*(\d+)/);
-        const minute = minMatch ? parseInt(minMatch[1] || minMatch[2], 10) : 999;
+        const hasMinuteWord = /dakika|\bdk\b/.test(low);
+        const minMatch = hasMinuteWord ? low.match(/(\d+)\.\s*dakika|ilk\s+(\d+)\s*dakika|(\d+)\s*-\s*(\d+)/) : null;
+        const minute = minMatch ? parseInt(minMatch[1] || minMatch[2] || minMatch[3], 10) : 999;
 
-        const perMatch = low.match(/(1|2)\.\s*yarı|(1|2|3|4)\.\s*çeyrek|ilk yarı|ikinci yarı/);
+        const isHtFt = low === "ilk yarı / maç sonucu";
+        const perMatch = isHtFt ? null : low.match(/(1|2)\.\s*yarı|(1|2|3|4)\.\s*çeyrek|ilk yarı|ikinci yarı/);
         let period = 0;
         if (perMatch) {
           if (perMatch[0].includes("ilk yarı")) period = 1;
@@ -7985,16 +7993,20 @@
           else period = parseInt(perMatch[1] || perMatch[2], 10);
         }
 
-        const stripped = low
+        let stripped = low
           .replace(/\d+\.\s*dakika[^\d]*/g, " ")
-          .replace(/\d+\s*-\s*\d+/g, " ")
+          .replace(/ilk\s+\d+\s*dakika/g, " ")
           .replace(/\d+\.\s*(yarı|çeyrek)/g, " ")
           .replace(/takım\s*[12]/g, " ");
-        const lineMatch = stripped.match(/([+-]?\d+(?:[.,]\d+)?)/);
-        const line = lineMatch ? parseFloat(lineMatch[1].replace(",", ".")) : 9999;
-        const family = stripped.replace(/[+-]?\d+(?:[.,]\d+)?/g, "#").replace(/\s+/g, " ").trim();
+        if (hasMinuteWord) stripped = stripped.replace(/\d+\s*-\s*\d+/g, " ");
 
-        return { group, period, minute, side, family, line, name };
+        const lineMatch = stripped.match(/(\d+)\s*-\s*\d+|(\d+)\+|([+-]?\d+(?:[.,]\d+)?)/);
+        const line = lineMatch ? parseFloat((lineMatch[1] || lineMatch[2] || lineMatch[3]).replace(",", ".")) : 9999;
+        const family = stripped.replace(/\d+\s*-\s*\d+|\d+\+|[+-]?\d+(?:[.,]\d+)?/g, "#").replace(/\s+/g, " ").trim();
+
+        const isMainTotal = (line === 9999 && /alt\s*\/\s*üst/.test(low)) ? 0 : 1;
+
+        return { group, period, priority, isMainTotal, minute, side, family, line, name };
       };
 
       const sortedMkts = [...allMkts].sort((a, b) => {
@@ -8005,6 +8017,8 @@
         const kb = marketSortKey(b.name);
         if (ka.group !== kb.group) return ka.group - kb.group;
         if (ka.period !== kb.period) return ka.period - kb.period;
+        if (ka.priority !== kb.priority) return ka.priority - kb.priority;
+        if (ka.isMainTotal !== kb.isMainTotal) return ka.isMainTotal - kb.isMainTotal;
         if (ka.minute !== kb.minute) return ka.minute - kb.minute;
         if (ka.side !== kb.side) return ka.side - kb.side;
         const famCmp = ka.family.localeCompare(kb.family, "tr");
@@ -8082,10 +8096,18 @@
           </span>
         </button>
         ${open ? `<div class="v530-market-tags v546-market-tags v1384-mkt-tags">
-          ${markets.map(m => {
-            const cnt = countMap.get(m.id) || 0;
-            return `<button type="button" class="${cnt > 0 ? "is-live-mkt" : "is-passive-mkt"}" data-market-pick="${escapeAttr(m.id)}" data-category-pick="${escapeAttr(cat.id)}"><b>${escapeHtml(m.name)}</b>${renderMockMarketHint(m.id)}</button>`;
-          }).join("")}
+          ${(() => {
+            let insertedDivider = false;
+            return markets.map((m, i) => {
+              const cnt = countMap.get(m.id) || 0;
+              let prefix = "";
+              if (!insertedDivider && cnt === 0 && i > 0 && (countMap.get(markets[i - 1].id) || 0) > 0) {
+                insertedDivider = true;
+                prefix = `<span class="v1384-mkt-divider" style="flex-basis:100%;width:100%;grid-column:1/-1;height:1px;background:rgba(255,255,255,.08);margin:4px 0;"></span>`;
+              }
+              return `${prefix}<button type="button" class="${cnt > 0 ? "is-live-mkt" : "is-passive-mkt"}" data-market-pick="${escapeAttr(m.id)}" data-category-pick="${escapeAttr(cat.id)}"><b>${escapeHtml(m.name)}</b>${renderMockMarketHint(m.id)}</button>`;
+            }).join("");
+          })()}
         </div>` : ""}
       </section>`;
     };

@@ -298,6 +298,8 @@ export default async function handler(req, res) {
             for (const ev of evs) {
               if (ev.type === 180 && ev.parameter == null) emit(base, "football.team_goals.karsilikli_gol_var", "Karşılıklı Gol Var", null, "Var", ev.cf);
               else if (ev.type === 181 && ev.parameter == null) emit(base, "football.team_goals.karsilikli_gol_yok", "Karşılıklı Gol Yok", null, "Yok", ev.cf);
+              else if (ev.type === 11273 && Number(ev.parameter) === 2) emit(base, "football.team_goals.her_iki_takim_da_1_5_ust_gol_atar", "Her İki Takım da 1.5 Üst Gol Atar / Atmaz", 1.5, "Evet", ev.cf);
+              else if (ev.type === 11274 && Number(ev.parameter) === 2) emit(base, "football.team_goals.her_iki_takim_da_1_5_ust_gol_atar", "Her İki Takım da 1.5 Üst Gol Atar / Atmaz", 1.5, "Hayır", ev.cf);
             }
           } else if (gid === 17) {
             for (const ev of evs) {
@@ -306,6 +308,30 @@ export default async function handler(req, res) {
                 const mid = `football.goals.total_${String(p).replace(".", "_")}_ou`;
                 if (ev.type === 9) emit(base, mid, `${p} Gol Alt / Üst`, p, "Üst", ev.cf);
                 else if (ev.type === 10) emit(base, mid, `${p} Gol Alt / Üst`, p, "Alt", ev.cf);
+              }
+            }
+          } else if (gid === 15 || gid === 62) {
+            const isHome = gid === 15;
+            const overT = isHome ? 11 : 13;
+            const underT = isHome ? 12 : 14;
+            const sideSlug = isHome ? "ev_sahibi" : "deplasman";
+            const sideLbl = isHome ? "Ev Sahibi" : "Deplasman";
+            const oppSlug = isHome ? "deplasman" : "ev_sahibi";
+            const oppLbl = isHome ? "Deplasman" : "Ev Sahibi";
+            for (const ev of evs) {
+              if (ev.parameter == null || (ev.type !== overT && ev.type !== underT)) continue;
+              const p = Number(ev.parameter);
+              if (![0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5].includes(p)) continue;
+              const isInt = Number.isInteger(p);
+              const pSlug = isInt ? String(p) : String(p).replace(".", "_");
+              const pDisp = String(p);
+              const isOver = ev.type === overT;
+              emit(base, `football.team_goals.${sideSlug}_${pSlug}_gol_alt_ust`, `${sideLbl} ${pDisp} Gol Alt / Üst`, p, isOver ? "Üst" : "Alt", ev.cf);
+              if (p === 0.5) {
+                emit(base, `football.team_goals.${sideSlug}_gol_atar`, `${sideLbl} Gol Atar / Atmaz`, 0.5, isOver ? "Atar" : "Atmaz", ev.cf);
+                if (!isOver) {
+                  emit(base, `football.team_goals.${oppSlug}_gol_yemez`, `${oppLbl} Gol Yemez`, 0.5, "Evet", ev.cf);
+                }
               }
             }
           } else if (gid === 2460) {
