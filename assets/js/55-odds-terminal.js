@@ -4305,6 +4305,7 @@
         const numL = Number(r.line);
         if (marketNameLow.includes("ilk yari") || (Number.isFinite(numL) && numL <= 5.5)) {
           add("football.corners.ilk_yari_korner_alt_ust");
+          if (!isOver && m) add(`football.corners.ilk_yari_${m[1]}_korner_alt`);
           if (isOver && Number.isFinite(numL)) add(`football.corners.ilk_yari_korner_${Math.ceil(numL)}_ust`);
         } else {
           add("football.corners.toplam_korner_alt_ust");
@@ -4314,6 +4315,7 @@
       } else if (/^football\.corner\.total_(\d+_\d+)_ou_2$/.test(rawLow)) {
         const numL = Number(r.line);
         add("football.corners.ikinci_yari_korner_alt_ust");
+        if (!isOver && Number.isFinite(numL)) add(`football.corners.ikinci_yari_${numL}_korner_alt`);
         if (isOver && Number.isFinite(numL)) add(`football.corners.ikinci_yari_korner_${Math.ceil(numL)}_ust`);
       } else if (rawLow === "football.corners.toplam_korner_alt_ust" && ls) {
         add(`football.corner.total_${ls}_ou`);
@@ -7154,7 +7156,7 @@
           const countMap = liveMarketCountMap();
           return `<div class="v537-market-list">
             ${markets.length ? markets.map(m => {
-              const cnt = countMap.get(m.id) || 0;
+              const cnt = getMarketCountWithCornerFallback(countMap, m.id);
               const badge = cnt > 0 ? ` <span class="v546-mkt-live-badge" style="display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(16,185,129,.18);border:1px solid rgba(16,185,129,.45);color:#6ee7b7;font-size:11px;font-weight:700;">canlı: ${cnt}</span>` : "";
               return `<button type="button" class="v537-market-item omega-market-card" data-market-pick="${escapeAttr(m.id)}" data-category-pick="${escapeAttr(cat.id)}">
                 <b class="omega-market-card-title">${escapeHtml(m.name)}${badge}</b>
@@ -8149,7 +8151,7 @@
         if (ka.line !== kb.line) return ka.line - kb.line;
         return ka.name.localeCompare(kb.name, "tr", { numeric: true });
       });
-      const liveMkts = sortedMkts.filter(m => (countMap.get(m.id) || 0) > 0);
+      const liveMkts = sortedMkts.filter(m => (getMarketCountWithCornerFallback(countMap, m.id)) > 0);
       const visibleMkts = (liveOnly && hasLivePool) ? liveMkts : sortedMkts;
       return {
         ...cat,
@@ -8162,8 +8164,13 @@
 
     const totalAllMarkets = decorated.reduce((s, c) => s + c._allCount, 0);
     const rawLiveTotal = decorated.reduce((s, c) => s + c._liveCount, 0);
-    const prevFloor = Number(window.__bultenLastLiveMarketsTotal || 0);
-    if (hasLivePool && rawLiveTotal >= 100 && rawLiveTotal > prevFloor) window.__bultenLastLiveMarketsTotal = rawLiveTotal;
+    let storedFloor = 0;
+    try { storedFloor = Number(sessionStorage.getItem("bulten_live_markets_floor") || 0); } catch (_) {}
+    const prevFloor = Math.max(Number(window.__bultenLastLiveMarketsTotal || 0), storedFloor);
+    if (hasLivePool && rawLiveTotal >= 100 && rawLiveTotal > prevFloor) {
+      window.__bultenLastLiveMarketsTotal = rawLiveTotal;
+      try { sessionStorage.setItem("bulten_live_markets_floor", String(rawLiveTotal)); } catch (_) {}
+    }
     const totalLiveMarkets = (hasLivePool && rawLiveTotal < 100 && prevFloor >= 100) ? prevFloor : rawLiveTotal;
 
     const cats = decorated
@@ -8225,7 +8232,7 @@
           ${(() => {
             let insertedDivider = false;
             return markets.map((m, i) => {
-              const cnt = countMap.get(m.id) || 0;
+              const cnt = getMarketCountWithCornerFallback(countMap, m.id);
               let prefix = "";
               if (!insertedDivider && cnt === 0 && i > 0 && (countMap.get(markets[i - 1].id) || 0) > 0) {
                 insertedDivider = true;
@@ -8865,6 +8872,15 @@
     });
   }
 
+  function getMarketCountWithCornerFallback(countMap, marketId) {
+    const direct = countMap.get(marketId) || 0;
+    if (direct > 0) return direct;
+    if (typeof marketId === "string" && (marketId.includes("corner") || marketId.includes("korner"))) {
+      const altKey = marketId.replace(/_ust$/i, "_alt").replace(/_ou$/i, "_alt_ou");
+      if (altKey !== marketId && (countMap.get(altKey) || 0) > 0) return countMap.get(altKey) || 0;
+    }
+    return 0;
+  }
   const BULTEN_ALARM_KEY = "bulten_opp_alarm_enabled";
 function readPersistedAlarmState() {
   try {
