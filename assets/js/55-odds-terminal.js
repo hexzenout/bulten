@@ -4220,18 +4220,22 @@
       } else if (/^football\.goals\.total_(\d+(?:_\d+)?)_ou$/.test(rawLow)) {
         const m = rawLow.match(/^football\.goals\.total_(\d+(?:_\d+)?)_ou$/);
         if (m) add(`football.goals.${m[1]}_gol_alt_ust`);
-      } else if (rawLow.includes("ev_sahibi_gol") || rawLow.includes("home_goals") || rawLow.includes("team1_goals")) {
-        if (ls) {
-          add(`football.home_goals_${ls}_ou`);
-          add(`football.team_goals.ev_sahibi_${ls}_gol_alt_ust`);
+      } else if (rawLow.includes("ev_sahibi_gol") || rawLow.includes("home_goals") || rawLow.includes("team1_goals") || /^football\.team_goals\.ev_sahibi_(\d+(?:_\d+)?)_gol_alt_ust$/.test(rawLow)) {
+        const tm = rawLow.match(/^football\.team_goals\.ev_sahibi_(\d+(?:_\d+)?)_gol_alt_ust$/);
+        const slug = (tm && tm[1]) || ls;
+        if (slug) {
+          add(`football.home_goals_${slug}_ou`);
+          add(`football.team_goals.ev_sahibi_${slug}_gol_alt_ust`);
         }
-        if (ls === "0_5" || !ls) add("football.team_goals.ev_sahibi_gol_atar");
-      } else if (rawLow.includes("deplasman_gol") || rawLow.includes("away_goals") || rawLow.includes("team2_goals")) {
-        if (ls) {
-          add(`football.away_goals_${ls}_ou`);
-          add(`football.team_goals.deplasman_${ls}_gol_alt_ust`);
+        if (slug === "0_5" || !slug) add("football.team_goals.ev_sahibi_gol_atar");
+      } else if (rawLow.includes("deplasman_gol") || rawLow.includes("away_goals") || rawLow.includes("team2_goals") || /^football\.team_goals\.deplasman_(\d+(?:_\d+)?)_gol_alt_ust$/.test(rawLow)) {
+        const tm = rawLow.match(/^football\.team_goals\.deplasman_(\d+(?:_\d+)?)_gol_alt_ust$/);
+        const slug = (tm && tm[1]) || ls;
+        if (slug) {
+          add(`football.away_goals_${slug}_ou`);
+          add(`football.team_goals.deplasman_${slug}_gol_alt_ust`);
         }
-        if (ls === "0_5" || !ls) add("football.team_goals.deplasman_gol_atar");
+        if (slug === "0_5" || !slug) add("football.team_goals.deplasman_gol_atar");
       } else if (rawLow === "football.halves.ilk_yari_ev_sahibi_0_5_gol_alt_ust") {
         add("football.team_goals.ev_sahibi_ilk_yari_gol_atar");
       } else if (rawLow === "football.halves.ilk_yari_deplasman_0_5_gol_alt_ust") {
