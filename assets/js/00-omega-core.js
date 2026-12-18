@@ -55,21 +55,32 @@ let _MASTER_DB = [];
 
         
         function omega_HandleHashRouteV38() {
-            const rawHash = window.location.hash.replace('#', '') || 'futbol';
+            const rawHash = window.location.hash.replace(/^#\/?/, '') || 'futbol';
             const hash = rawHash.split('/')[0] || 'futbol';
-            if (OMEGA_VALID_TABS.includes(hash)) {
-                const el = document.getElementById('nav-' + hash);
-                omega_SwitchMainTab(hash, el, false);
+            if (!OMEGA_VALID_TABS.includes(hash)) return;
+            if (hash === 'odds' && typeof window.omega_ShowOddsTerminal === 'function') {
+                window.omega_ShowOddsTerminal(false);
+                return;
             }
+            const el = document.getElementById('nav-' + hash);
+            omega_SwitchMainTab(hash, el, false);
         }
 
         window.addEventListener('hashchange', omega_HandleHashRouteV38);
 
-window.addEventListener('popstate', (e) => {
-            if(e.state && e.state.tab) {
-                const el = document.getElementById('nav-' + e.state.tab);
-                if(el) omega_SwitchMainTab(e.state.tab, el, false);
+        window.addEventListener('popstate', (e) => {
+            const stateTab = e.state && e.state.tab;
+            const rawHash = window.location.hash.replace(/^#\/?/, '');
+            const hashTab = rawHash ? rawHash.split('/')[0] : '';
+            const target = (hashTab && OMEGA_VALID_TABS.includes(hashTab))
+                ? hashTab
+                : (stateTab && OMEGA_VALID_TABS.includes(stateTab) ? stateTab : 'futbol');
+            if (target === 'odds' && typeof window.omega_ShowOddsTerminal === 'function') {
+                window.omega_ShowOddsTerminal(false);
+                return;
             }
+            const el = document.getElementById('nav-' + target);
+            omega_SwitchMainTab(target, el, false);
         });
 
         

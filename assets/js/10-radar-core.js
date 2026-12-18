@@ -403,13 +403,14 @@ async function omega_InitializeEngine() {
             const topMenu = document.getElementById('main-dropdown-nav');
             if(topMenu) topMenu.classList.remove('active-menu');
 
-            if (updateHistory) history.pushState({ tab: targetModule }, '', '#' + targetModule);
+            if (updateHistory && location.hash !== '#' + targetModule) history.pushState({ tab: targetModule }, '', '#' + targetModule);
 
             document.body.classList.remove('omega-tab-futbol','omega-tab-basketbol','omega-tab-rolling','omega-tab-kasa-challenge','omega-tab-stream','omega-tab-favs','omega-tab-live','omega-tab-odds','omega-tab-crypto','omega-tab-finance');
             document.body.classList.add('omega-tab-' + targetModule);
 
             document.querySelectorAll('.nav-link').forEach(i => i.classList.remove('active'));
-            if(clickedElement) clickedElement.classList.add('active');
+            const _activeNavEl = clickedElement || document.getElementById('nav-' + targetModule);
+            if(_activeNavEl) _activeNavEl.classList.add('active');
 
             const radarBlock = document.getElementById('omega-radar-block');
             const favsBlock = document.getElementById('omega-favs-block');

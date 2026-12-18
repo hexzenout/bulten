@@ -547,14 +547,15 @@
             if(typeof omega_HardHideRollingV493 === 'function') omega_HardHideRollingV493();
             const topMenu = document.getElementById('main-dropdown-nav');
             if(topMenu) topMenu.classList.remove('active-menu');
-            if(updateHistory) history.pushState({ tab: targetModule }, '', '#' + targetModule);
+            if(updateHistory && location.hash !== '#' + targetModule) history.pushState({ tab: targetModule }, '', '#' + targetModule);
 
             document.body.classList.remove('omega-tab-futbol','omega-tab-basketbol','omega-tab-rolling','omega-tab-kasa-challenge','omega-tab-stream','omega-tab-favs','omega-tab-live','omega-tab-odds','omega-tab-crypto','omega-tab-finance','rolling-active');
             document.body.classList.add('omega-tab-' + targetModule);
             document.documentElement.classList.remove('rolling-hash-boot');
 
             document.querySelectorAll('.nav-link').forEach(i => i.classList.remove('active'));
-            if(clickedElement) clickedElement.classList.add('active');
+            const _activeNavEl = clickedElement || document.getElementById('nav-' + targetModule);
+            if(_activeNavEl) _activeNavEl.classList.add('active');
 
             ['omega-radar-block','omega-favs-block','omega-stream-block','omega-live-block','omega-live-center-block','omega-crypto-block','omega-odds-block','omega-rolling-block','omega-kasa-challenge-block'].forEach(id => {
                 const el = document.getElementById(id);

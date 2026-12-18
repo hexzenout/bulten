@@ -1543,6 +1543,12 @@
           ...(controller ? { signal: controller.signal } : {})
         });
         if (!res.ok) throw new Error("HTTP " + res.status);
+        if (typeof caches !== "undefined") {
+          try {
+            const resClone = res.clone();
+            caches.open(LIVE_SPORTS_CACHE_NAME).then(c => c.put(LIVE_SPORTS_API, resClone)).catch(() => {});
+          } catch (_) {}
+        }
         const data = await res.json();
         const rows = Array.isArray(data?.markets) ? data.markets : [];
         if (data?.ok && rows.length) {
@@ -1582,9 +1588,41 @@
     return livePolymarketPromise;
   }
 
+  const LIVE_SPORTS_CACHE_NAME = "bulten-odds-live-v1";
+  let liveSportsCacheHydrated = false;
+
+  async function hydrateLiveSportsFromCache() {
+    if (liveSportsCacheHydrated || state.liveSportsOdds.records.length || typeof caches === "undefined") return;
+    liveSportsCacheHydrated = true;
+    try {
+      const cache = await caches.open(LIVE_SPORTS_CACHE_NAME);
+      const cachedRes = await cache.match(LIVE_SPORTS_API);
+      if (!cachedRes) return;
+      const data = await cachedRes.json();
+      const rows = Array.isArray(data?.records) ? data.records : [];
+      if (data?.ok && rows.length && !state.liveSportsOdds.records.length) {
+        state.liveSportsOdds = {
+          status: "live",
+          records: rows,
+          matchesCount: Number(data.matchesCount || 0),
+          sourcesActive: Array.isArray(data.sourcesActive) ? data.sourcesActive : [],
+          updatedAt: data.ts ? new Date(data.ts).toISOString() : new Date().toISOString(),
+          error: ""
+        };
+        const oddsBlock = document.getElementById("omega-odds-block");
+        if (oddsBlock && oddsBlock.style.display !== "none" && qs("#omega-odds-render .odds-v528-shell")) {
+          render();
+        }
+      }
+    } catch (_) {}
+  }
+
   async function loadLiveSportsOdds({ force = false } = {}) {
     const proto = String(location?.protocol || "");
     if (proto !== "http:" && proto !== "https:") return state.liveSportsOdds;
+    if (!state.liveSportsOdds.records.length) {
+      await hydrateLiveSportsFromCache();
+    }
     const now = Date.now();
     if (!force && state.liveSportsOdds.status === "live" && state.liveSportsOdds.records.length && (now - liveSportsLastFetchMs) < LIVE_SPORTS_TTL_MS) {
       return state.liveSportsOdds;
@@ -8927,6 +8965,7 @@
         state.marketPickerOpen = false;
         state.marketSearch = "";
         saveLocalState();
+        syncOddsHash(true);
         render();
         return;
       }
@@ -8935,6 +8974,8 @@
       state.marketPickerOpen = false;
       state.marketSearch = "";
       saveLocalState();
+      syncOddsHash(true);
+      syncOddsNavHighlight();
       renderContentOnly();
       if (nextTab === "intel") {
         window.omega_SportsIntel?.ensureLoaded?.().then(() => {
@@ -9175,6 +9216,7 @@
       state.tab = "bot";
       state.marketPickerOpen = false;
       saveLocalState();
+      syncOddsHash(true);
       render();
       return;
     }
@@ -9207,6 +9249,7 @@
       }
       ensureMarketFitsSport();
       saveLocalState();
+      syncOddsHash(true);
       render();
       requestAnimationFrame(() => window.scrollTo({ top: scrollY, left: 0, behavior: "auto" }));
       return;
@@ -9789,10 +9832,61 @@
     expiryPruneTimer = null;
   }
 
-  window.omega_RenderOddsTerminal = async function () {
+  const VALID_ODDS_SPORTS = new Set(["all", "football", "basketball", "volleyball", "tennis", "polymarket"]);
+  const VALID_ODDS_TABS = new Set(["opportunities", "all-sites", "markets", "drops", "sources", "nba-props", "intel", "bot"]);
+
+  function buildOddsHash() {
+    const sp = VALID_ODDS_SPORTS.has(state.sport) ? state.sport : "all";
+    const tb = VALID_ODDS_TABS.has(state.tab) ? state.tab : "opportunities";
+    if (tb === "intel" && sp === "all") return "#odds/intel";
+    if (sp === "all" && tb === "opportunities") return "#odds";
+    return `#odds/${sp}/${tb}`;
+  }
+
+  function syncOddsHash(push = true) {
+    const nextHash = buildOddsHash();
+    if (String(location.hash || "") === nextHash) return;
+    try {
+      if (push) history.pushState({ tab: "odds", oddsSport: state.sport, oddsTab: state.tab }, "", nextHash);
+      else history.replaceState({ tab: "odds", oddsSport: state.sport, oddsTab: state.tab }, "", nextHash);
+    } catch (_) {}
+  }
+
+  function applyOddsHash(resetOnRoot = false) {
+    const raw = String(location.hash || "").replace(/^#\/?/, "").toLowerCase();
+    if (!raw.startsWith("odds")) return false;
+    const parts = raw.split("/").filter(Boolean);
+    if (parts.length === 1) {
+      if (resetOnRoot) {
+        state.sport = "all";
+        state.tab = "opportunities";
+      }
+      return true;
+    }
+    if (parts[1] === "intel") {
+      state.tab = "intel";
+      return true;
+    }
+    if (VALID_ODDS_SPORTS.has(parts[1])) state.sport = parts[1];
+    if (parts[2] && VALID_ODDS_TABS.has(parts[2])) state.tab = parts[2];
+    else if (parts.length === 2 && VALID_ODDS_TABS.has(parts[1])) state.tab = parts[1];
+    return true;
+  }
+
+  function syncOddsNavHighlight() {
+    qsa("[data-odds-tab]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.oddsTab === state.tab);
+    });
+    qsa("[data-odds-sport-btn]").forEach(btn => {
+      btn.classList.toggle("active", state.tab !== "bot" && btn.dataset.oddsSportBtn === state.sport);
+    });
+    const botBtn = qs("[data-odds-main-bot]");
+    if (botBtn) botBtn.classList.toggle("active", state.tab === "bot");
+  }
+
+  window.omega_RenderOddsTerminal = async function (fromHistory = false) {
     readLocalState();
-    const isIntelHash = String(location.hash || "").toLowerCase().startsWith("#odds/intel");
-    if (isIntelHash) state.tab = "intel";
+    applyOddsHash(fromHistory);
     const mount = qs("#omega-odds-render");
     if (!mount) return;
     startOddsCryptoWs();
@@ -9843,8 +9937,8 @@
   async function showOddsTerminal(updateHash = false) {
     ensureOddsDom();
 
-    if (updateHash && String(location.hash || "") !== "#odds") {
-      history.pushState({ tab: "odds" }, "", "#odds");
+    if (updateHash) {
+      syncOddsHash(true);
     }
 
     const hideIds = ["omega-radar-block","omega-favs-block","omega-stream-block","omega-live-block","omega-live-center-block","omega-crypto-block","omega-rolling-block","omega-kasa-challenge-block"];
@@ -9882,7 +9976,7 @@
     const oddsBlock = document.getElementById("omega-odds-block");
     if (oddsBlock) oddsBlock.style.display = "block";
 
-    await window.omega_RenderOddsTerminal?.();
+    await window.omega_RenderOddsTerminal?.(!updateHash);
   }
 
   window.omega_ShowOddsTerminal = showOddsTerminal;
@@ -9895,14 +9989,17 @@
     showOddsTerminal(true);
   }, true);
 
-  window.addEventListener("hashchange", () => {
+  function handleOddsLocationChange() {
     const key = String(location.hash || "").replace(/^#\/?/, "").split("/")[0];
-    if (key === "odds") setTimeout(() => showOddsTerminal(false), 0);
-    else {
+    if (key === "odds") {
+      setTimeout(() => showOddsTerminal(false), 0);
+    } else {
       stopOddsCryptoWs();
       stopOddsExpiryPruner();
     }
-  });
+  }
+  window.addEventListener("hashchange", handleOddsLocationChange);
+  window.addEventListener("popstate", handleOddsLocationChange);
 
   function scheduleOddsIdlePreload() {
     const runPreload = () => {
