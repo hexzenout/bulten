@@ -10,57 +10,6 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
   res.setHeader("Cache-Control", "s-maxage=45, stale-while-revalidate=300");
   if (req.method === "OPTIONS") return res.status(200).end();
-  if (String(req.query?.debugDict || "") === "1") {
-    res.setHeader("Cache-Control", "no-store");
-    const urls = [
-      "https://v3.traincdn.com/genfiles/cms/betstypes/groups_tr.json",
-      "https://v3.traincdn.com/genfiles/cms/betstypes/events_tr.json",
-      "https://v3.traincdn.com/genfiles/cms/betstypes/betstypes_tr.json",
-      "https://afropari.com/genfiles/cms/betstypes/groups_tr.json",
-      "https://afropari.com/genfiles/cms/betstypes/betstypes_tr.json",
-      "https://melbet.com/genfiles/cms/betstypes/groups_tr.json",
-      "https://1xbet.com/genfiles/cms/betstypes/groups_tr.json"
-    ];
-    const want = String(req.query?.ids || "").split(",").filter(Boolean);
-    const results = {};
-    let found = null;
-    await Promise.all(urls.map(async (u) => {
-      const ac = new AbortController();
-      const tm = setTimeout(() => ac.abort(), 3500);
-      try {
-        const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" }, signal: ac.signal });
-        results[u] = r.status;
-        if (r.ok && !found) {
-          const txt = await r.text();
-          if (txt.trim().startsWith("{")) {
-            found = { url: u, size: txt.length, sample: txt.slice(0, 400), data: JSON.parse(txt) };
-          }
-        }
-      } catch (e) {
-        results[u] = e?.name === "AbortError" ? "TIMEOUT" : String(e?.message || e);
-      } finally {
-        clearTimeout(tm);
-      }
-    }));
-    const picked = {};
-    if (found && want.length) {
-      for (const id of want) {
-        if (found.data[id] !== undefined) picked[id] = found.data[id];
-      }
-    }
-    return res.status(200).json({
-      ok: !!found,
-      v: 2,
-      results,
-      url: found?.url || null,
-      size: found?.size || 0,
-      sample: found?.sample || null,
-      picked
-    });
-  }
-  const __wantDbg = String(req.query?.debugXbet || "") === "1";
-  if (__wantDbg) res.setHeader("Cache-Control", "no-store");
-  let __dbgXbet = null;
 
   const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
@@ -330,32 +279,6 @@ export default async function handler(req, res) {
       }
 
       if (g.sport === "football") {
-        if (__wantDbg && !__dbgXbet && evData && Array.isArray(evData.eventGroups) && evData.eventGroups.length > 20) {
-          const pickEvs = (eg, lim = 3) => flattenEvents(eg).slice(0, lim).map(e => ({
-            t: e.type, p: e.parameter, cf: e.cf, ep: e?.eventParams?.params || null
-          }));
-          const sgm = {};
-          for (const s of (infoData?.subGamesForMainGame || [])) if (s?.id) sgm[s.id] = s;
-          const sgList = (infoData?.subGamesForMainGame || []).map(s => ({ gt: s.gameTypeId, per: s.period, n: s.name || s.gameName }));
-          const subGroups = [];
-          for (const sg of (evData.subGamesForMainGame || [])) {
-            const m = sgm[sg.id] || {};
-            if ([2, 8, 10, 43].includes(m.gameTypeId) && !m.period) {
-              subGroups.push({
-                gt: m.gameTypeId,
-                name: m.name || m.gameName,
-                groups: (sg.eventGroups || []).map(eg => ({ gid: eg.groupId, n: eg.groupName || eg.name, ev: pickEvs(eg, 2) }))
-              });
-            }
-          }
-          __dbgXbet = {
-            debug: true,
-            match: `${g.home || g.opp1 || ""} - ${g.away || g.opp2 || ""}`,
-            mainGroups: evData.eventGroups.map(eg => ({ gid: eg.groupId, n: eg.groupName || eg.name, ev: pickEvs(eg, 3) })),
-            sgTypes: sgList,
-            subGroups
-          };
-        }
         for (const eg of (evData.eventGroups || [])) {
           const gid = eg.groupId;
           const evs = flattenEvents(eg);
@@ -520,6 +443,12 @@ export default async function handler(req, res) {
             for (const ev of evs) {
               if (ev.type === 518 || ev.type === 519) {
                 emit(base, "football.penalties.penalti_olur_olmaz", "Penaltı Olur / Olmaz", null, ev.type === 518 ? "Olur" : "Olmaz", ev.cf);
+              }
+            }
+          } else if (gid === 10103) {
+            for (const ev of evs) {
+              if (ev.type === 520 || ev.type === 521) {
+                emit(base, "football.cards.kirmizi_kart_olur_olmaz", "Kırmızı Kart Olur / Olmaz", null, ev.type === 520 ? "Olur" : "Olmaz", ev.cf);
               }
             }
           } else if (gid === 309 || gid === 9151 || gid === 9152) {
@@ -2011,7 +1940,6 @@ export default async function handler(req, res) {
     const opportunities = combined.filter(r => Number(r.evPct || 0) >= 2.5 || Number(r.lineGap || 0) >= 1.5 || Number(r.dropPct || 0) >= 6);
     const uniqueMatches = new Set(combined.map(r => r.matchId)).size;
 
-    if (__wantDbg) return res.status(200).json(__dbgXbet || { debug: true, error: "no_football_game" });
     return res.status(200).json({
       ok: true,
       ts: Date.now(),
