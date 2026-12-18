@@ -1588,7 +1588,7 @@
     return livePolymarketPromise;
   }
 
-  const LIVE_SPORTS_CACHE_NAME = "bulten-odds-live-v2";
+  const LIVE_SPORTS_CACHE_NAME = "bulten-odds-live-v3";
   let liveSportsCacheHydrated = false;
 
   async function hydrateLiveSportsFromCache() {
