@@ -7733,7 +7733,7 @@
           liveInPlayState.liveMatchesCount = Number(d.liveMatchesCount || 0);
           liveInPlayState.opportunities = d.opportunities;
         }
-        if (state.tab === "all-sites" && state.marketId === "all" && state.marketCategory === "all") {
+        if ((state.tab === "all-sites" && state.marketId === "all" && state.marketCategory === "all") || (state.tab === "markets" && !state.marketPickerOpen)) {
           renderContentOnly({ preserveScroll: true });
         }
       })
@@ -7818,7 +7818,8 @@
     const groups = compareGroups();
     const isSpecialFilter = hasMarketFilter && (
       String(state.marketId || "").toLowerCase().includes("special") ||
-      String(state.marketCategory || "").toLowerCase().includes("special")
+      String(state.marketCategory || "").toLowerCase().includes("special") ||
+      String(state.marketGroupFilter || "").toLowerCase().includes("special")
     );
     const specialSource = allSportsPool().length
       ? allSportsPool()
