@@ -13,39 +13,50 @@ export default async function handler(req, res) {
   if (String(req.query?.debugDict || "") === "1") {
     res.setHeader("Cache-Control", "no-store");
     const urls = [
-      "https://v3.traincdn.com/genfiles/cms/betstypes/betstypes_tr.json",
-      "https://afropari.com/genfiles/cms/betstypes/betstypes_tr.json",
-      "https://melbet.com/genfiles/cms/betstypes/betstypes_tr.json",
-      "https://v3.traincdn.com/genfiles/cms/betstypes/events_tr.json",
-      "https://afropari.com/genfiles/cms/betstypes/events_tr.json",
       "https://v3.traincdn.com/genfiles/cms/betstypes/groups_tr.json",
-      "https://afropari.com/genfiles/cms/betstypes/groups_tr.json"
+      "https://v3.traincdn.com/genfiles/cms/betstypes/events_tr.json",
+      "https://v3.traincdn.com/genfiles/cms/betstypes/betstypes_tr.json",
+      "https://afropari.com/genfiles/cms/betstypes/groups_tr.json",
+      "https://afropari.com/genfiles/cms/betstypes/betstypes_tr.json",
+      "https://melbet.com/genfiles/cms/betstypes/groups_tr.json",
+      "https://1xbet.com/genfiles/cms/betstypes/groups_tr.json"
     ];
+    const want = String(req.query?.ids || "").split(",").filter(Boolean);
     const results = {};
     let found = null;
-    for (const u of urls) {
+    await Promise.all(urls.map(async (u) => {
+      const ac = new AbortController();
+      const tm = setTimeout(() => ac.abort(), 3500);
       try {
-        const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" } });
+        const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" }, signal: ac.signal });
         results[u] = r.status;
         if (r.ok && !found) {
           const txt = await r.text();
           if (txt.trim().startsWith("{")) {
-            found = { url: u, size: txt.length, sample: txt.slice(0, 600), data: JSON.parse(txt) };
+            found = { url: u, size: txt.length, sample: txt.slice(0, 400), data: JSON.parse(txt) };
           }
         }
       } catch (e) {
-        results[u] = String(e?.message || e);
+        results[u] = e?.name === "AbortError" ? "TIMEOUT" : String(e?.message || e);
+      } finally {
+        clearTimeout(tm);
       }
-    }
-    const want = String(req.query?.ids || "").split(",").filter(Boolean);
+    }));
+    const picked = {};
     if (found && want.length) {
-      const picked = {};
       for (const id of want) {
         if (found.data[id] !== undefined) picked[id] = found.data[id];
       }
-      return res.status(200).json({ ok: true, results, url: found.url, size: found.size, sample: found.sample, picked });
     }
-    return res.status(200).json({ ok: !!found, results, url: found?.url || null, size: found?.size || 0, sample: found?.sample || null });
+    return res.status(200).json({
+      ok: !!found,
+      v: 2,
+      results,
+      url: found?.url || null,
+      size: found?.size || 0,
+      sample: found?.sample || null,
+      picked
+    });
   }
   const __wantDbg = String(req.query?.debugXbet || "") === "1";
   if (__wantDbg) res.setHeader("Cache-Control", "no-store");
