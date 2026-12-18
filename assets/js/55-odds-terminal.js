@@ -7816,8 +7816,19 @@
     }
     const liveDeck = renderLiveSportsMatchesDeck();
     const groups = compareGroups();
-    const fallbackSpecialRows = (!groups.length && hasMarketFilter && String(state.marketId || "").includes("special"))
-      ? allSportsPool().filter(r => isSpecialsRecord(r) && (!state.marketId || state.marketId === "all" || r.marketId === state.marketId || r.matchedMarketId === state.marketId)).slice(0, 40)
+    const isSpecialFilter = hasMarketFilter && (
+      String(state.marketId || "").toLowerCase().includes("special") ||
+      String(state.marketCategory || "").toLowerCase().includes("special")
+    );
+    const specialSource = allSportsPool().length
+      ? allSportsPool()
+      : (Array.isArray(state.liveSportsOdds?.records) ? state.liveSportsOdds.records : []);
+    const fallbackSpecialRows = (!groups.length && isSpecialFilter)
+      ? specialSource.filter(r => isSpecialsRecord(r) && (
+          !state.marketId || state.marketId === "all" ||
+          String(r.marketId || r.matchedMarketId || r.market || "").toLowerCase() === String(state.marketId || "").toLowerCase() ||
+          String(r.marketId || r.matchedMarketId || r.market || "").toLowerCase().includes("daily_special")
+        )).slice(0, 40)
       : [];
     const fallbackHtml = fallbackSpecialRows.length
       ? `<section class="v546-live-sports-deck" aria-label="Özel Bahis Kayıtları"><div class="v546-hot-head"><div><span>ÖZEL BAHİSLER · ${fallbackSpecialRows.length} KAYIT</span><h3>Oyun Günün Özel Bahisleri</h3></div><button type="button" class="v541-poly-refresh-btn" data-market-reset="1"><i class="fa-solid fa-xmark"></i> Filtreyi Temizle</button></div><div class="v530-compare-list">${fallbackSpecialRows.map(r => `<section class="v530-compare-card"><div class="v530-compare-head"><strong>${escapeHtml(r.match || r.league || "Özel Bahis")}</strong><span>${escapeHtml(r.outcome || r.marketLabel || "Özel")} · <b>${escapeHtml(String(r.odds ?? r.odd ?? "-"))}</b></span></div><div class="v530-compare-meta">${escapeHtml(r.league || "")} · ${escapeHtml(r.bookmaker || r.source || "1xBet")}</div></section>`).join("")}</div></section>`
