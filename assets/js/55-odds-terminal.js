@@ -885,12 +885,15 @@
         window.__bultenMarketsPollTimer = setInterval(() => {
           if (document.hidden) return;
           if (state.tab === "markets" && typeof fetchLiveSportsOdds === "function") {
-            fetchLiveSportsOdds(true).then(() => {
+            const prevLive = Array.isArray(state.liveSportsOdds?.records) ? state.liveSportsOdds.records.length : 0;
+            fetchLiveSportsOdds(false).then(() => {
+              const nextLive = Array.isArray(state.liveSportsOdds?.records) ? state.liveSportsOdds.records.length : 0;
+              if (prevLive > 0 && nextLive === 0) return;
               _liveMarketCountCache = { poolRef: null, propRef: null, map: null };
               renderContentOnly({ preserveScroll: true });
             }).catch(() => {});
           }
-        }, 8000);
+        }, 15000);
       }
     } else {
       pushBotLog("Avcı Bot durduruldu.", "info");
