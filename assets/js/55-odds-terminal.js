@@ -124,7 +124,7 @@
   const LIVE_POLYMARKET_API = "/api/polymarket";
   const LIVE_POLYMARKET_TTL_MS = 30000;
   const LIVE_SPORTS_API = "/api/odds-live";
-  const LIVE_SPORTS_TTL_MS = 45000;
+  const LIVE_SPORTS_TTL_MS = 10000;
   const BANKROLL_STORE_KEY = "bulten_odds_bankroll_v1";
   const PAPER_STORE_KEY = "bulten_odds_paper_v1";
   const BOT_STORE_KEY = "bulten_odds_bot_v1";
@@ -7828,10 +7828,11 @@
     const fallbackSpecialRows = isSpecialFilter
       ? specialSource.filter(r => {
           if (!isSpecialsRecord(r)) return false;
+          const mid = String(r.marketId || r.matchedMarketId || r.market || "").toLowerCase();
+          if (reqMarket.includes("daily_special") && mid.includes("daily_special")) return true;
           if (state.sport && state.sport !== "all" && r.sport && String(r.sport).toLowerCase() !== String(state.sport).toLowerCase()) return false;
           if (!reqMarket || reqMarket === "all") return true;
-          const mid = String(r.marketId || r.matchedMarketId || r.market || "").toLowerCase();
-          return mid === reqMarket || (reqMarket.includes("daily_special") && mid.includes("daily_special"));
+          return mid === reqMarket;
         }).slice(0, 40)
       : [];
     const fallbackHtml = fallbackSpecialRows.length
