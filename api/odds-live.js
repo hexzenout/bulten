@@ -277,6 +277,7 @@ function emitBasketCatalogAliases(emit, base, marketId, marketLabel, line, outco
   if (marketId.includes("oyuncu_sayi_")) emit(base, "basket.player_points", marketLabel, line, outcome, cfVal, info);
   if (marketId.includes("ribaund_asist")) emit(base, "basket.player_reb_ast", marketLabel, line, outcome, cfVal, info);
   if (marketId.includes("faul")) emit(base, "basket.player_defense_foul", marketLabel, line, outcome, cfVal, info);
+  if (marketId.startsWith("basket.team_stats.")) emit(base, "v546_basket_team_stats", marketLabel, line, outcome, cfVal, info);
   if (marketId === "basket.team1_points_ou") emit(base, "basket.team1_points_ou_2", marketLabel, line, outcome, cfVal, info);
   if (marketId === "basket.team2_points_ou") emit(base, "basket.team2_points_ou_2", marketLabel, line, outcome, cfVal, info);
   if (marketId === "basket.main.her_iki_takim_da_alt_ust_sayi_atar_uz_dahil") emit(base, "basket.both_teams_points_line_ou_ot", marketLabel, line, outcome, cfVal, info);
@@ -1269,11 +1270,22 @@ function emit(base, marketId, marketLabel, line, outcome, cfVal, info = "") {
               const pSlug = isQ1 ? "ilk_ceyrek_" : "";
               for (const eg of geList) {
                 const evs = (eg.E || []).flat().filter(Boolean);
-                const gId = Number(eg.G);
+                const gId = Number(eg.G ?? eg.GroupId ?? eg.TG ?? ev?.G ?? 0);
                 for (const ev of evs) {
                   const pl = String(ev?.PL?.N || ev?.N || "").trim() || `Oyuncu #${ev.T || ""}`;
                   if (ev.C == null) continue;
                   const line = ev.P != null ? Number(ev.P) : null;
+                  // PLAYER_PROP_T_FALLBACK
+                  const propTypeMap = {
+                    5673: ["oyuncu_sayi_alt_ust", "Oyuncu Sayı Alt / Üst", "Üst"],
+                    5674: ["oyuncu_sayi_alt_ust", "Oyuncu Sayı Alt / Üst", "Alt"],
+                    1495: ["oyuncu_ucluk_alt_ust", "Oyuncu Üçlük Alt / Üst", "Üst"],
+                    1496: ["oyuncu_ucluk_alt_ust", "Oyuncu Üçlük Alt / Üst", "Alt"],
+                    5671: ["oyuncu_sayi_ribaund_alt_ust", "Oyuncu Sayı + Ribaund Alt / Üst", "Üst"],
+                    5672: ["oyuncu_sayi_ribaund_alt_ust", "Oyuncu Sayı + Ribaund Alt / Üst", "Alt"],
+                    7141: ["oyuncu_ribaund_asist_alt_ust", "Oyuncu Ribaund + Asist Alt / Üst", "Üst"],
+                    7142: ["oyuncu_ribaund_asist_alt_ust", "Oyuncu Ribaund + Asist Alt / Üst", "Alt"]
+                  };
                   if (gId === 7037) {
                     emit(base, `basket.player_props.${pSlug}oyuncu_sayi_alt_ust`, `${pfx}Oyuncu Sayı Alt / Üst`, line, `${pl} (${ev.T === 5673 ? "Üst" : "Alt"})`, ev.C);
                   } else if (gId === 3355) {
@@ -1285,7 +1297,10 @@ function emit(base, marketId, marketLabel, line, outcome, cfVal, info = "") {
                   } else if (gId === 8073) {
                     emit(base, `basket.player_props.${pSlug}oyuncu_ribaund_asist_alt_ust`, `${pfx}Oyuncu Ribaund + Asist Alt / Üst`, line, `${pl} (${ev.T === 7141 ? "Üst" : "Alt"})`, ev.C);
                   } else if (gId === 11293) {
-                    emit(base, `basket.player_props.${pSlug}oyuncu_alternatif_baraj`, `${pfx}Oyuncu Alternatif Baraj`, line, `${pl} (${line}+)`, ev.C);
+                    emit(base, `basket.player_props.${pSlug}oyuncu_alternatif_baraj`, `${pfx}Oyuncu Alternatif Barajı`, line, `${pl} (${line}+)`, ev.C);
+                  } else if (propTypeMap[Number(ev.T)]) {
+                    const [slug, lbl, dir] = propTypeMap[Number(ev.T)];
+                    emit(base, `basket.player_props.${pSlug}${slug}`, `${pfx}${lbl}`, line, `${pl} (${dir})`, ev.C);
                   }
                 }
               }
