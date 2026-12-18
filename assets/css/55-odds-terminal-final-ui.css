@@ -1063,3 +1063,23 @@
 }
 
 #odds-v546-market-search { padding-left: 36px !important; }
+
+/* bulten-search-icon-fix */
+.v1384-mkt-search-wrap {
+  position: relative !important;
+}
+.v1384-mkt-search-wrap i,
+.v1384-mkt-search-wrap svg,
+.v1384-mkt-search-wrap .fa,
+.v1384-mkt-search-wrap [class*="fa-"] {
+  position: absolute !important;
+  left: 13px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+}
+.v1384-mkt-search-wrap input,
+#odds-v546-market-search {
+  padding: 10px 14px 10px 40px !important;
+}
