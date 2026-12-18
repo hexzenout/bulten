@@ -10,6 +10,43 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
   res.setHeader("Cache-Control", "s-maxage=45, stale-while-revalidate=300");
   if (req.method === "OPTIONS") return res.status(200).end();
+  if (String(req.query?.debugDict || "") === "1") {
+    res.setHeader("Cache-Control", "no-store");
+    const urls = [
+      "https://v3.traincdn.com/genfiles/cms/betstypes/betstypes_tr.json",
+      "https://afropari.com/genfiles/cms/betstypes/betstypes_tr.json",
+      "https://melbet.com/genfiles/cms/betstypes/betstypes_tr.json",
+      "https://v3.traincdn.com/genfiles/cms/betstypes/events_tr.json",
+      "https://afropari.com/genfiles/cms/betstypes/events_tr.json",
+      "https://v3.traincdn.com/genfiles/cms/betstypes/groups_tr.json",
+      "https://afropari.com/genfiles/cms/betstypes/groups_tr.json"
+    ];
+    const results = {};
+    let found = null;
+    for (const u of urls) {
+      try {
+        const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" } });
+        results[u] = r.status;
+        if (r.ok && !found) {
+          const txt = await r.text();
+          if (txt.trim().startsWith("{")) {
+            found = { url: u, size: txt.length, sample: txt.slice(0, 600), data: JSON.parse(txt) };
+          }
+        }
+      } catch (e) {
+        results[u] = String(e?.message || e);
+      }
+    }
+    const want = String(req.query?.ids || "").split(",").filter(Boolean);
+    if (found && want.length) {
+      const picked = {};
+      for (const id of want) {
+        if (found.data[id] !== undefined) picked[id] = found.data[id];
+      }
+      return res.status(200).json({ ok: true, results, url: found.url, size: found.size, sample: found.sample, picked });
+    }
+    return res.status(200).json({ ok: !!found, results, url: found?.url || null, size: found?.size || 0, sample: found?.sample || null });
+  }
   const __wantDbg = String(req.query?.debugXbet || "") === "1";
   if (__wantDbg) res.setHeader("Cache-Control", "no-store");
   let __dbgXbet = null;
@@ -599,8 +636,9 @@ export default async function handler(req, res) {
               } else if (eg.groupId === 309) {
                 for (const ev of evs) {
                   const ps = ev?.eventParams?.params || [];
-                  if (ps[0] === "0.5" && ps[1] === "5" && (ev.type === 1197 || ev.type === 1198)) {
-                    emit(base, "football.corners.ilk_5_dakika_korner_olur_olmaz", "İlk 5 Dakika Korner Olur / Olmaz", 0.5, ev.type === 1197 ? "Olur" : "Olmaz", ev.cf, "1xBet İlk 5 Dakika Korner alt marketi.");
+                  if (ps[0] === "0.5" && (ps[1] === "5" || ps[1] === "10") && (ev.type === 1197 || ev.type === 1198)) {
+                    const m = ps[1];
+                    emit(base, `football.corners.ilk_${m}_dakika_korner_olur_olmaz`, `İlk ${m} Dakika Korner Olur / Olmaz`, 0.5, ev.type === 1197 ? "Olur" : "Olmaz", ev.cf, `1xBet İlk ${m} Dakika Korner alt marketi.`);
                   }
                 }
               } else if (eg.groupId === 2460) {
