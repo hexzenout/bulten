@@ -10,6 +10,9 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
   res.setHeader("Cache-Control", "s-maxage=45, stale-while-revalidate=300");
   if (req.method === "OPTIONS") return res.status(200).end();
+  const __wantDbg = String(req.query?.debugXbet || "") === "1";
+  if (__wantDbg) res.setHeader("Cache-Control", "no-store");
+  let __dbgXbet = null;
 
   const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
@@ -279,6 +282,32 @@ export default async function handler(req, res) {
       }
 
       if (g.sport === "football") {
+        if (__wantDbg && !__dbgXbet && evData && Array.isArray(evData.eventGroups) && evData.eventGroups.length > 20) {
+          const pickEvs = (eg, lim = 3) => flattenEvents(eg).slice(0, lim).map(e => ({
+            t: e.type, p: e.parameter, cf: e.cf, ep: e?.eventParams?.params || null
+          }));
+          const sgm = {};
+          for (const s of (infoData?.subGamesForMainGame || [])) if (s?.id) sgm[s.id] = s;
+          const sgList = (infoData?.subGamesForMainGame || []).map(s => ({ gt: s.gameTypeId, per: s.period, n: s.name || s.gameName }));
+          const subGroups = [];
+          for (const sg of (evData.subGamesForMainGame || [])) {
+            const m = sgm[sg.id] || {};
+            if ([2, 8, 10, 43].includes(m.gameTypeId) && !m.period) {
+              subGroups.push({
+                gt: m.gameTypeId,
+                name: m.name || m.gameName,
+                groups: (sg.eventGroups || []).map(eg => ({ gid: eg.groupId, n: eg.groupName || eg.name, ev: pickEvs(eg, 2) }))
+              });
+            }
+          }
+          __dbgXbet = {
+            debug: true,
+            match: `${g.home || g.opp1 || ""} - ${g.away || g.opp2 || ""}`,
+            mainGroups: evData.eventGroups.map(eg => ({ gid: eg.groupId, n: eg.groupName || eg.name, ev: pickEvs(eg, 3) })),
+            sgTypes: sgList,
+            subGroups
+          };
+        }
         for (const eg of (evData.eventGroups || [])) {
           const gid = eg.groupId;
           const evs = flattenEvents(eg);
@@ -1933,6 +1962,7 @@ export default async function handler(req, res) {
     const opportunities = combined.filter(r => Number(r.evPct || 0) >= 2.5 || Number(r.lineGap || 0) >= 1.5 || Number(r.dropPct || 0) >= 6);
     const uniqueMatches = new Set(combined.map(r => r.matchId)).size;
 
+    if (__wantDbg) return res.status(200).json(__dbgXbet || { debug: true, error: "no_football_game" });
     return res.status(200).json({
       ok: true,
       ts: Date.now(),
