@@ -8860,7 +8860,19 @@
     });
   }
 
-  function renderContentOnly({ preserveScroll = true } = {}) {
+  const BULTEN_ALARM_KEY = "bulten_opp_alarm_enabled";
+function readPersistedAlarmState() {
+  try {
+    const v = localStorage.getItem(BULTEN_ALARM_KEY);
+    if (v === "0" || v === "false") return false;
+    if (v === "1" || v === "true") return true;
+  } catch (_) {}
+  return true;
+}
+function writePersistedAlarmState(enabled) {
+  try { localStorage.setItem(BULTEN_ALARM_KEY, enabled ? "1" : "0"); } catch (_) {}
+}
+function renderContentOnly({ preserveScroll = true } = {}) {
     v617MegaReportCache = null;
     const contentBox = qs("[data-odds-content]");
     if (!contentBox) {
