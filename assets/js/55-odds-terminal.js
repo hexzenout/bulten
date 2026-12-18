@@ -4525,7 +4525,7 @@
     const propCounts = ensureCatalogPlayerPropCounts();
     if (_liveMarketCountCache.poolRef === pool && _liveMarketCountCache.propRef === propCounts && _liveMarketCountCache.map) {
       _stableLiveCountMap = _liveMarketCountCache.map;
-        return _stableLiveCountMap;
+      return _stableLiveCountMap;
     }
     const counts = new Map();
     for (let i = 0; i < pool.length; i += 1) {
@@ -4538,19 +4538,21 @@
       propCounts.forEach((cnt, id) => {
         counts.set(id, (counts.get(id) || 0) + cnt);
       });
-      let total = 0;
-      counts.forEach(v => { total += v; });
-      const prevTotal = _liveMarketCountCache.lastTotal || 0;
-      const isLiveReady = Array.isArray(state.liveSportsOdds?.records) && state.liveSportsOdds.records.length > 0;
-      if (prevTotal >= 150 && total > 0 && total < prevTotal * 0.45 && isLiveReady && _liveMarketCountCache.map) {
-        return _liveMarketCountCache.map;
-      }
-      _liveMarketCountCache.lastTotal = Math.max(prevTotal, total);
     }
-    _liveMarketCountCache = { poolRef: pool, propRef: propCounts, map: counts, lastTotal: Math.max(_liveMarketCountCache.lastTotal || 0, Array.from(counts.values()).reduce((a, b) => a + b, 0)) };
+    let total = 0;
+    counts.forEach(v => { total += v; });
+    const prevMap = _liveMarketCountCache.map || _stableLiveCountMap;
+    const prevTotal = Math.max(_liveMarketCountCache.lastTotal || 0, _stableLiveTotal || 0);
+    const isLiveReady = Array.isArray(state.liveSportsOdds?.records) && state.liveSportsOdds.records.length > 0;
+    if (prevMap && prevTotal >= 150 && isLiveReady && (total === 0 || (pool.length > 0 && total < prevTotal * 0.45))) {
+      return prevMap;
+    }
+    const nextLastTotal = total > 0 ? Math.max(prevTotal, total) : prevTotal;
+    _stableLiveCountMap = counts;
+    _stableLiveTotal = nextLastTotal;
+    _liveMarketCountCache = { poolRef: pool, propRef: propCounts, map: counts, lastTotal: nextLastTotal };
     return counts;
   }
-
   function records(raw = false) {
     if (state.sport === "polymarket") return [];
     const pool = allSportsPool();
