@@ -579,12 +579,15 @@ export default async function handler(req, res) {
                   const ps = ev?.eventParams?.params || [];
                   if (ps[0] === "1" && ps[1] === "15" && (ev.type === 2860 || ev.type === 2861)) {
                     emit(base, "football.corners.ilk_15_dakika_korner_olur_olmaz", "İlk 15 Dakika Korner Olur / Olmaz", 15, ev.type === 2860 ? "Olur" : "Olmaz", ev.cf);
+                  } else if (ps[0] === "1" && ps[1] === "10" && (ev.type === 2860 || ev.type === 2861)) {
+                    emit(base, "football.corners.ilk_10_dakika_korner_olur_olmaz", "İlk 10 Dakika Korner Olur / Olmaz", 10, ev.type === 2860 ? "Olur" : "Olmaz", ev.cf);
                   }
                 }
               } else if (eg.groupId === 60) {
                 for (const ev of evs) {
-                  if (ev.parameter === 5 && (ev.type === 2172 || ev.type === 2173)) {
-                    emit(base, "football.corners.ilk_5_kornere_ulasan_takim", "İlk 5 Kornere Ulaşan Takım", 5, ev.type === 2172 ? "Ev Sahibi" : "Deplasman", ev.cf);
+                  const n = Number(ev.parameter);
+                  if ([3, 5, 7].includes(n) && (ev.type === 2172 || ev.type === 2173)) {
+                    emit(base, `football.corners.ilk_${n}_kornere_ulasan_takim`, `İlk ${n} Kornere Ulaşan Takım`, n, ev.type === 2172 ? "Ev Sahibi" : "Deplasman", ev.cf);
                   }
                 }
               } else if (eg.groupId === 1) {
@@ -704,8 +707,8 @@ export default async function handler(req, res) {
             for (const eg of (sg.eventGroups || [])) {
               if (eg.groupId === 9886) {
                 for (const ev of flattenEvents(eg)) {
-                  if (ev.type === 11991 || ev.type === 11990) {
-                    emit(base, "football.cards.kirmizi_kart_olur_olmaz", "Kırmızı Kart Olur / Olmaz", null, ev.type === 11991 ? "Olur" : "Olmaz", ev.cf);
+                  if ((ev.type === 11990 || ev.type === 11991) && ev.parameter == null) {
+                    emit(base, "football.cards.her_iki_takim_da_kart_gorur", "Her İki Takım da Kart Görür", null, ev.type === 11990 ? "Evet" : "Hayır", ev.cf);
                   }
                 }
               } else if (eg.groupId === 1) {

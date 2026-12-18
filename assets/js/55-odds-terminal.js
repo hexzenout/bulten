@@ -1588,7 +1588,7 @@
     return livePolymarketPromise;
   }
 
-  const LIVE_SPORTS_CACHE_NAME = "bulten-odds-live-v1";
+  const LIVE_SPORTS_CACHE_NAME = "bulten-odds-live-v2";
   let liveSportsCacheHydrated = false;
 
   async function hydrateLiveSportsFromCache() {
@@ -4333,6 +4333,21 @@
         add("football.stats.first_half_team1_fouls_ou");
       } else if (/^football\.stats\.(ev_sahibi|deplasman)_(sut|isabetli_sut|faul|ofsayt|tac)_alt_ust$/.test(rawLow)) {
         add(`${rawLow}_2`);
+      } else if (rawLow === "football.halves.en_cok_gol_hangi_yarida") {
+        add("football.goals.en_cok_gol_olan_yari");
+        const outLow = String(r.outcome || "").toLowerCase();
+        if (outLow.includes("1")) add("football.goals.ilk_yari_daha_cok_gol");
+        else if (outLow.includes("2")) add("football.goals.ikinci_yari_daha_cok_gol");
+      } else if (/^football\.halves\.ilk_yari_(0_5|1|1_5|2|2_5)_gol_alt_ust$/.test(rawLow)) {
+        const hm = rawLow.match(/^football\.halves\.ilk_yari_(0_5|1|1_5|2|2_5)_gol_alt_ust$/);
+        if (hm) {
+          add(`football.goal_time.macta_45_dakikaya_kadar_${hm[1]}_gol_alt_ust`);
+          const sufMap = { "0_5": "", "1": "_2", "1_5": "_3", "2": "_4", "2_5": "_5" };
+          add(`football.goals.total_45_ou${sufMap[hm[1]] || ""}`);
+        }
+      } else if (/^football\.halves\.ilk_yari_(ev_sahibi|deplasman)_(0_5|1|1_5|2|2_5)_gol_alt_ust$/.test(rawLow)) {
+        const thm = rawLow.match(/^football\.halves\.ilk_yari_(ev_sahibi|deplasman)_(0_5|1|1_5|2|2_5)_gol_alt_ust$/);
+        if (thm) add(`football.goal_time.${thm[1]}_45_dakikaya_kadar_${thm[2]}_gol_alt_ust`);
       }
     } else if (sport === "basketball") {
       const isHtFt = marketNameLow.includes("halftime fulltime") || marketNameLow.includes("half time full time");
