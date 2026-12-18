@@ -5,10 +5,21 @@ const _isYouthFootball = (h = '', a = '', l = '') => /\b(u23|u21|u19|u18|u17|u16
 //   2) Local Turkish Bulletin (İddaa Football & Basketball)
 //   3) 13+ International Sharp Reference Feeds (NBA, NCAA, Premier League, Champions League, Süper Lig, etc.)
 // Maps every single odd 1-to-1 onto BULTEN's 55-odds-terminal-catalog.json deterministic market IDs.
+let _warmOddsCache = { ts: 0, payload: null };
+function withSourceTimeout(promise, ms) {
+  return Promise.race([
+    promise.catch(() => []),
+    new Promise(resolve => setTimeout(() => resolve([]), ms))
+  ]);
+}
+
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-  res.setHeader("Cache-Control", "public, max-age=0, s-maxage=15, stale-while-revalidate=120");
+  res.setHeader("Cache-Control", "public, max-age=0, s-maxage=20, stale-while-revalidate=180");
+  if (_warmOddsCache.payload && (Date.now() - _warmOddsCache.ts) < 25000 && String(req.query?.fresh || "") !== "1") {
+    return res.status(200).json(_warmOddsCache.payload);
+  }
   if (req.method === "OPTIONS") return res.status(200).end();
 
   const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
@@ -2050,12 +2061,12 @@ export default async function handler(req, res) {
 
   try {
     const [xbetRows, iddaaRows, espnRows, stakeRows, gamdomRows, metawinRows] = await Promise.all([
-      fetchXbetDeepLive(),
-      fetchIddaa(),
-      fetchEspnReference(),
-      fetchStakeLive(),
-      fetchGamdomLive(),
-      fetchMetaWinLive()
+      withSourceTimeout(fetchXbetDeepLive(), 11000),
+      withSourceTimeout(fetchIddaa(), 5500),
+      withSourceTimeout(fetchEspnReference(), 5500),
+      withSourceTimeout(fetchStakeLive(), 4000),
+      withSourceTimeout(fetchGamdomLive(), 4000),
+      withSourceTimeout(fetchMetaWinLive(), 11000)
     ]);
 
     // Align canonical matchId across 1xBet, Pinnacle, İddaa, Stake & Gamdom
@@ -2121,7 +2132,7 @@ export default async function handler(req, res) {
     const opportunities = combined.filter(r => Number(r.evPct || 0) >= 2.5 || Number(r.lineGap || 0) >= 1.5 || Number(r.dropPct || 0) >= 6);
     const uniqueMatches = new Set(combined.map(r => r.matchId)).size;
 
-    return res.status(200).json({
+    const payload = {
       ok: true,
       ts: Date.now(),
       source: "multi_source_engine_v3",
@@ -2141,7 +2152,11 @@ export default async function handler(req, res) {
         sortedIddaa.length ? "Yerel Bülten (İddaa)" : null
       ].filter(Boolean),
       records: combined
-    });
+    };
+    if (combined.length > 0) {
+      _warmOddsCache = { ts: Date.now(), payload };
+    }
+    return res.status(200).json(payload);
   } catch (err) {
     return res.status(500).json({
       ok: false,

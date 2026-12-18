@@ -1654,7 +1654,7 @@
 
     liveSportsPromise = (async () => {
       const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-      const timer = controller ? setTimeout(() => controller.abort(), 14000) : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 25000) : null;
       try {
         const url = force ? `${LIVE_SPORTS_API}?t=${Date.now()}` : LIVE_SPORTS_API;
         const res = await fetch(url, {
