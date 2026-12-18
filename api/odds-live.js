@@ -246,7 +246,7 @@ export default async function handler(req, res) {
         return pa - pb;
       });
       for (const item of sortedBk) {
-        if (seenBk.size >= 8) break;
+        if (seenBk.size >= 6) break;
         const gid = Number(item?.id || item?.I || 0);
         const startTs = Number(item?.startTs || item?.S || 0);
         if (!gid || seenBk.has(gid) || startTs < nowSec - 7200 || startTs > nowSec + 72 * 3600) continue;
@@ -294,8 +294,8 @@ export default async function handler(req, res) {
 
     await Promise.all(games.map(async g => {
       const [infoData, evData] = await Promise.all([
-        fetchJsonSafe(`${active.base}/service-api/main-line-feed/v3/gameInfo?country=${active.fc}&fcountry=${active.fc}&gameId=${g.id}&gr=${active.gr}&lng=tr&ref=${active.ref}`, 3800, xHeaders),
-        fetchJsonSafe(`${active.base}/service-api/main-line-feed/v3/gameEvents?cfView=3&countEvents=1400&country=${active.fc}&fcountry=${active.fc}&gameId=${g.id}&gr=${active.gr}&grMode=4&lng=tr&marketType=1&ref=${active.ref}`, 4200, xHeaders)
+        fetchJsonSafe(`${active.base}/service-api/main-line-feed/v3/gameInfo?country=${active.fc}&fcountry=${active.fc}&gameId=${g.id}&gr=${active.gr}&lng=tr&ref=${active.ref}`, 5500, xHeaders),
+        fetchJsonSafe(`${active.base}/service-api/main-line-feed/v3/gameEvents?cfView=3&countEvents=1400&country=${active.fc}&fcountry=${active.fc}&gameId=${g.id}&gr=${active.gr}&grMode=4&lng=tr&marketType=1&ref=${active.ref}`, 5500, xHeaders)
       ]);
       if (!evData) return;
 
@@ -919,7 +919,7 @@ export default async function handler(req, res) {
           }
         }
       } else {
-        // Basketball Main + Handicap + OT + Race + All Quarters + Halves + Team Points
+        // Basketball Main + Handicap + OT + Race + Specials + Quarter Wins + All Quarters + Halves + Team Stats
         for (const eg of (evData.eventGroups || [])) {
           const evs = flattenEvents(eg);
           if (eg.groupId === 101) {
@@ -963,11 +963,60 @@ export default async function handler(req, res) {
             const raceTargets = new Set([5, 10, 15, 20, 25, 30, 40, 50, 75, 100]);
             for (const ev of evs) {
               const p = Number(ev.parameter);
-              if (raceTargets.has(p) && (ev.type === 2172 || ev.type === 2173)) {
-                const out = ev.type === 2172 ? "Ev Sahibi" : "Deplasman";
+              const isHome = ev.type === 2172 || ev.type === 1868;
+              const isAway = ev.type === 2173 || ev.type === 1869;
+              if (raceTargets.has(p) && (isHome || isAway)) {
+                const out = isHome ? "Ev Sahibi" : "Deplasman";
                 emit(base, `basket.race.ilk_${p}_sayiya_ulasan_takim`, `İlk ${p} Sayıya Ulaşan Takım`, p, out, ev.cf);
                 emit(base, "basket.race.ilk_x_sayiya_ulasan_takim", "İlk X Sayıya Ulaşan Takım", p, out, ev.cf);
               }
+            }
+          } else if (eg.groupId === 2663 || eg.groupId === 2665) {
+            for (const ev of evs) {
+              const isT1 = eg.groupId === 2665;
+              const isOver = ev.type === 191 || ev.type === 196;
+              const isUnder = ev.type === 192 || ev.type === 197;
+              if (isOver || isUnder) {
+                const out = `${isT1 ? "1" : "2"} & ${isOver ? "Üst" : "Alt"}`;
+                emit(base, "basket.main.kazanan_ve_toplam_sayi", "Kazanan ve Toplam Sayı", ev.parameter, out, ev.cf);
+                emit(base, "basket.main.mac_sonucu_ve_alt_ust", "Maç Sonucu ve ____ Alt / Üst", ev.parameter, out, ev.cf);
+                emit(base, isT1 ? "basket.main.takim_1_kazanir_ve_sayi_atar" : "basket.main.takim_2_kazanir_ve_sayi_atar", isT1 ? "Takım 1 Kazanır ve ____ Sayı Atar" : "Takım 2 Kazanır ve ____ Sayı Atar", ev.parameter, isOver ? "Üst" : "Alt", ev.cf);
+              }
+            }
+          } else if (eg.groupId === 3021 || eg.groupId === 3023) {
+            for (const ev of evs) {
+              const isYes = ev.type === 4019 || ev.type === 4021;
+              const isNo = ev.type === 4020 || ev.type === 4022;
+              if (isYes || isNo) {
+                const out = isYes ? "Evet" : "Hayır";
+                emit(base, "basket.team_points.her_iki_takim_da_alt_ust", "Her İki Takım da ____ Alt / Üst", ev.parameter, out, ev.cf);
+                emit(base, "basket.main.her_iki_takim_da_alt_ust_sayi_atar_uz_dahil", "Her İki Takım da ____ Alt / Üst Sayı Atar (Uz. dahil)", ev.parameter, out, ev.cf);
+              }
+            }
+          } else if (eg.groupId === 934) {
+            for (const ev of evs) {
+              if (ev.type === 1939) emit(base, "basket.main.en_cok_sayi_olan_yari", "En Çok Sayı Olan Yarı", null, "1. Yarı", ev.cf);
+              else if (ev.type === 1940) emit(base, "basket.main.en_cok_sayi_olan_yari", "En Çok Sayı Olan Yarı", null, "Eşit", ev.cf);
+              else if (ev.type === 1941) emit(base, "basket.main.en_cok_sayi_olan_yari", "En Çok Sayı Olan Yarı", null, "2. Yarı", ev.cf);
+            }
+          } else if (eg.groupId === 2244) {
+            for (const ev of evs) {
+              if (ev.type === 2454) emit(base, "basket.specials.ilk_yariyi_kazanan_maci_kazanir", "İlk Yarıyı Kazanan Maçı Kazanır", null, "1/1", ev.cf);
+              else if (ev.type === 2459) emit(base, "basket.specials.ilk_yariyi_kazanan_maci_kazanir", "İlk Yarıyı Kazanan Maçı Kazanır", null, "2/2", ev.cf);
+            }
+          } else if (eg.groupId === 234 || eg.groupId === 236 || eg.groupId === 238) {
+            const qMap = {
+              234: ["takim_1_en_az_1_ceyrek_kazanir", "Takım 1 En Az 1 Çeyrek Kazanır", "takim_2_en_az_1_ceyrek_kazanir", "Takım 2 En Az 1 Çeyrek Kazanır"],
+              236: ["takim_1_en_az_2_ceyrek_kazanir", "Takım 1 En Az 2 Çeyrek Kazanır", "takim_2_en_az_2_ceyrek_kazanir", "Takım 2 En Az 2 Çeyrek Kazanır"],
+              238: ["takim_1_tum_ceyrekleri_kazanir", "Takım 1 Tüm Çeyrekleri Kazanır", "takim_2_tum_ceyrekleri_kazanir", "Takım 2 Tüm Çeyrekleri Kazanır"]
+            }[eg.groupId];
+            for (const ev of evs) {
+              const t1Yes = ev.type === 1058 || ev.type === 1062 || ev.type === 1066;
+              const t1No = ev.type === 1059 || ev.type === 1063 || ev.type === 1067;
+              const t2Yes = ev.type === 1060 || ev.type === 1064 || ev.type === 1068;
+              const t2No = ev.type === 1061 || ev.type === 1065 || ev.type === 1069;
+              if (t1Yes || t1No) emit(base, `basket.quarter_wins.${qMap[0]}`, qMap[1], null, t1Yes ? "Evet" : "Hayır", ev.cf);
+              else if (t2Yes || t2No) emit(base, `basket.quarter_wins.${qMap[2]}`, qMap[3], null, t2Yes ? "Evet" : "Hayır", ev.cf);
             }
           } else if (eg.groupId === 19 || eg.groupId === 45) {
             for (const ev of evs) {
@@ -981,11 +1030,47 @@ export default async function handler(req, res) {
           }
         }
         const qNames = { 1: ["ilk", "İlk"], 2: ["ikinci", "İkinci"], 3: ["ucuncu", "Üçüncü"], 4: ["dorduncu", "Dördüncü"] };
+        const statSubMatchers = [
+          { re: /üç\s*sayılık|uc\s*sayilik|üçlük|ucluk|3-?point/i, s1: "takim_1_ucluk_alt_ust", l1: "Takım 1 Üçlük Alt / Üst", s2: "takim_2_ucluk_alt_ust", l2: "Takım 2 Üçlük Alt / Üst", extra1: "takim_1_ucluk_isabet_alt_ust", extraL1: "Takım 1 Üçlük İsabet Alt / Üst", extra2: "takim_2_ucluk_isabet_alt_ust", extraL2: "Takım 2 Üçlük İsabet Alt / Üst" },
+          { re: /serbest\s*atış|serbest\s*atis|free\s*throw/i, s1: "takim_1_serbest_atis_alt_ust", l1: "Takım 1 Serbest Atış Alt / Üst", s2: "takim_2_serbest_atis_alt_ust", l2: "Takım 2 Serbest Atış Alt / Üst" },
+          { re: /iki\s*sayılık|iki\s*sayilik|2-?point/i, s1: "takim_1_iki_sayilik_alt_ust", l1: "Takım 1 İki Sayılık Alt / Üst", s2: "takim_2_iki_sayilik_alt_ust", l2: "Takım 2 İki Sayılık Alt / Üst" },
+          { re: /ribaund|rebound/i, s1: "takim_1_ribaund_alt_ust", l1: "Takım 1 Ribaund Alt / Üst", s2: "takim_2_ribaund_alt_ust", l2: "Takım 2 Ribaund Alt / Üst" },
+          { re: /faul|foul/i, s1: "takim_1_faul_alt_ust", l1: "Takım 1 Faul Alt / Üst", s2: "takim_2_faul_alt_ust", l2: "Takım 2 Faul Alt / Üst" },
+          { re: /asist|assist/i, s1: "takim_1_asist_alt_ust", l1: "Takım 1 Asist Alt / Üst", s2: "takim_2_asist_alt_ust", l2: "Takım 2 Asist Alt / Üst" },
+          { re: /top\s*kayb|turnover/i, s1: "takim_1_top_kaybi_alt_ust", l1: "Takım 1 Top Kaybı Alt / Üst", s2: "takim_2_top_kaybi_alt_ust", l2: "Takım 2 Top Kaybı Alt / Üst" },
+          { re: /blok|block/i, s1: "takim_1_blok_alt_ust", l1: "Takım 1 Blok Alt / Üst", s2: "takim_2_blok_alt_ust", l2: "Takım 2 Blok Alt / Üst" },
+          { re: /top\s*çalma|top\s*calma|steal/i, s1: "takim_1_top_calma_alt_ust", l1: "Takım 1 Top Çalma Alt / Üst", s2: "takim_2_top_calma_alt_ust", l2: "Takım 2 Top Çalma Alt / Üst" }
+        ];
         for (const sg of (evData.subGamesForMainGame || [])) {
           const meta = sgMeta[sg.id] || {};
+          const sgTitle = String(meta.name || meta.gameName || meta.typeName || meta.title || meta.periodName || "").trim();
+          const statCfg = statSubMatchers.find(m => m.re.test(sgTitle));
+          if (statCfg) {
+            for (const eg of (sg.eventGroups || [])) {
+              const evs = flattenEvents(eg);
+              if (eg.groupId === 15) {
+                for (const ev of evs) {
+                  if ((ev.isCenter || evs.length <= 4) && (ev.type === 11 || ev.type === 12)) {
+                    const out = ev.type === 11 ? "Üst" : "Alt";
+                    emit(base, `basket.team_stats.${statCfg.s1}`, statCfg.l1, ev.parameter, out, ev.cf);
+                    if (statCfg.extra1) emit(base, `basket.team_stats.${statCfg.extra1}`, statCfg.extraL1, ev.parameter, out, ev.cf);
+                  }
+                }
+              } else if (eg.groupId === 62) {
+                for (const ev of evs) {
+                  if ((ev.isCenter || evs.length <= 4) && (ev.type === 13 || ev.type === 14)) {
+                    const out = ev.type === 13 ? "Üst" : "Alt";
+                    emit(base, `basket.team_stats.${statCfg.s2}`, statCfg.l2, ev.parameter, out, ev.cf);
+                    if (statCfg.extra2) emit(base, `basket.team_stats.${statCfg.extra2}`, statCfg.extraL2, ev.parameter, out, ev.cf);
+                  }
+                }
+              }
+            }
+            continue;
+          }
           if (meta.gameTypeId) continue;
           const per = Number(meta.period || 0);
-          const pName = String(meta.periodName || meta.name || meta.typeName || "").toLowerCase();
+          const pName = sgTitle.toLowerCase();
           const isHalf1 = /1\.?\s*yar[ıi]|ilk\s*yar[ıi]|1st\s*half/i.test(pName) || per === 11;
           const isHalf2 = /2\.?\s*yar[ıi]|ikinci\s*yar[ıi]|2nd\s*half/i.test(pName) || per === 12;
           if (isHalf1 || isHalf2) {
@@ -1086,8 +1171,10 @@ export default async function handler(req, res) {
                 }
               } else if (eg.groupId === 60) {
                 for (const ev of evs) {
-                  if (ev.type === 2172 || ev.type === 2173) {
-                    emit(base, `basket.race.${qKey}_ceyrekte_ilk_x_sayiya_ulasan_takim`, `${qLbl} Çeyrekte İlk X Sayıya Ulaşan Takım`, ev.parameter, ev.type === 2172 ? "Ev Sahibi" : "Deplasman", ev.cf);
+                  const isHome = ev.type === 2172 || ev.type === 1868;
+                  const isAway = ev.type === 2173 || ev.type === 1869;
+                  if (isHome || isAway) {
+                    emit(base, `basket.race.${qKey}_ceyrekte_ilk_x_sayiya_ulasan_takim`, `${qLbl} Çeyrekte İlk X Sayıya Ulaşan Takım`, ev.parameter, isHome ? "Ev Sahibi" : "Deplasman", ev.cf);
                   }
                 }
               }
