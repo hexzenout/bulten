@@ -7759,6 +7759,14 @@
           "line": null,
           "side": null,
           "dataMode": "catalog_static"
+        },
+        {
+          "id": "football.specials.daily_special",
+          "marketId": "football.specials.daily_special",
+          "name": "Oyun Günün Özel Bahisleri",
+          "label": "Oyun Günün Özel Bahisleri",
+          "group": "specials",
+          "dynamic": true
         }
       ]
     }
