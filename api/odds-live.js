@@ -1247,18 +1247,18 @@ function emit(base, marketId, marketLabel, line, outcome, cfVal, info = "") {
 
         // Deep Basketball Subgames (Player Props + Team Stat Subgames: Faul, Serbest Atış, 2-Sayılık, 3-Sayılık, Ribaund)
         const bkRank = games.filter(x => x.sport === "basketball").findIndex(x => x.id === g.id);
-        if (bkRank >= 0 && bkRank < 2 && xLeft() > 900 && infoData && Array.isArray(infoData.subGamesForMainGame)) {
+        if (bkRank >= 0 && bkRank < 3 && xLeft() > 700 && infoData && Array.isArray(infoData.subGamesForMainGame)) {
           const targetSgs = infoData.subGamesForMainGame.filter(s => {
             const nm = String(s.name || s.gameName || s.typeName || s.title || s.periodName || s.TG || s.PN || "").trim();
             return /oyuncu|player|faul|foul|serbest|free\s*throw|iki\s*say|2-?point|üç\s*say|uc\s*say|üçlük|3-?point|ribaund|rebound/i.test(nm);
-          }).slice(0, 8);
+          }).slice(0, 12);
           await Promise.all(targetSgs.map(async (sgInfo) => {
             const sgId = sgInfo.id || sgInfo.CI || sgInfo.I;
             if (!sgId) return;
             const sgTitle = String(sgInfo.name || sgInfo.gameName || sgInfo.typeName || sgInfo.title || sgInfo.periodName || sgInfo.TG || sgInfo.PN || "").trim();
             const zip = await fetchJsonSafe(
               `${active.base}/service-api/LineFeed/GetGameZip?id=${sgId}&lng=tr&cfview=0&isSubGames=false&GroupEvents=true&countevents=120&grMode=4`,
-              Math.min(2200, Math.max(900, xLeft())),
+              Math.min(2600, Math.max(1100, xLeft())),
               xHeaders
             );
             const geList = zip?.Value?.GE || [];
@@ -1270,7 +1270,7 @@ function emit(base, marketId, marketLabel, line, outcome, cfVal, info = "") {
               const pSlug = isQ1 ? "ilk_ceyrek_" : "";
               for (const eg of geList) {
                 const evs = (eg.E || []).flat().filter(Boolean);
-                const gId = Number(eg.G ?? eg.GroupId ?? eg.TG ?? ev?.G ?? 0);
+                const gId = Number(eg.G ?? eg.GroupId ?? eg.TG ?? 0);
                 for (const ev of evs) {
                   const pl = String(ev?.PL?.N || ev?.N || "").trim() || `Oyuncu #${ev.T || ""}`;
                   if (ev.C == null) continue;
