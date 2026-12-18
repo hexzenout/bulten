@@ -891,7 +891,9 @@
               if (prevLive > 0 && nextLive === 0) return;
               _liveMarketCountCache = { poolRef: null, propRef: null, map: null };
               renderContentOnly({ preserveScroll: true });
-            }).catch(() => {});
+            }).catch(() => {
+        _catalogPlayerPropsFetching = false;
+      });
           }
         }, 15000);
       }
@@ -4495,12 +4497,12 @@
         }
         if (merged.length) {
           try {
-            sessionStorage.setItem("bulten_props_live_cache_v2", JSON.stringify({ ts: Date.now(), props: merged }));
+            sessionStorage.setItem("bulten_props_live_cache_v2", JSON.stringify({ ts: Date.now(), data: { props: merged }, props: merged }));
           } catch (_) {}
           _catalogPlayerPropsMap = buildPlayerPropsCatalogCounts(merged);
           const prevTotal = _liveMarketCountCache.lastTotal || 0;
           _liveMarketCountCache = { poolRef: null, propRef: null, map: null, lastTotal: prevTotal };
-          if (state.tab === "markets") {
+          if (state.tab === "markets" && (merged.length > 0 || Date.now() >= settleDeadline)) {
             renderContentOnly({ preserveScroll: true });
           }
         }
