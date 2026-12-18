@@ -124,7 +124,7 @@
   const LIVE_POLYMARKET_API = "/api/polymarket";
   const LIVE_POLYMARKET_TTL_MS = 30000;
   const LIVE_SPORTS_API = "/api/odds-live";
-  const LIVE_SPORTS_TTL_MS = 10000;
+  const LIVE_SPORTS_TTL_MS = 4000;
   const BANKROLL_STORE_KEY = "bulten_odds_bankroll_v1";
   const PAPER_STORE_KEY = "bulten_odds_paper_v1";
   const BOT_STORE_KEY = "bulten_odds_bot_v1";
@@ -881,6 +881,17 @@
       saveBotState();
       runBotScanCycle();
       botIntervalTimer = setInterval(() => runBotScanCycle(), 25000);
+      if (!window.__bultenMarketsPollTimer) {
+        window.__bultenMarketsPollTimer = setInterval(() => {
+          if (document.hidden) return;
+          if (state.tab === "markets" && typeof fetchLiveSportsOdds === "function") {
+            fetchLiveSportsOdds(true).then(() => {
+              _liveMarketCountCache = { poolRef: null, propRef: null, map: null };
+              renderContentOnly({ preserveScroll: true });
+            }).catch(() => {});
+          }
+        }, 8000);
+      }
     } else {
       pushBotLog("Avcı Bot durduruldu.", "info");
       saveBotState();
@@ -4481,7 +4492,10 @@
         if (merged.length) {
           _catalogPlayerPropsMap = buildPlayerPropsCatalogCounts(merged);
           _liveMarketCountCache = { poolRef: null, map: null };
-          if (state.tab === "markets") renderContentOnly();
+          if (state.tab === "markets") {
+            _liveMarketCountCache = { poolRef: null, propRef: null, map: null };
+            renderContentOnly({ preserveScroll: true });
+          }
         }
       }).catch(() => {});
     }
