@@ -4172,7 +4172,7 @@
       }
       result = merged;
     } else {
-      result = liveRows.length ? liveRows : (state.liveSportsOdds?.status === "loading" ? [] : snapRows);
+      result = liveRows.length ? liveRows : snapRows;
     }
     _allSportsPoolCache = { liveRef: liveRows, snapRef: snapRaw, result };
     return result;
@@ -10099,7 +10099,7 @@ function renderContentOnly({ preserveScroll = true } = {}) {
     startOddsExpiryPruner();
     silentSyncWallet();
     loadLivePolymarket();
-    loadLiveSportsOdds();
+    const liveBootPromise = loadLiveSportsOdds();
     if (window.omega_SportsIntel) {
       window.omega_SportsIntel.ensureLoaded().then(() => {
         if (document.body.classList.contains("omega-tab-odds")) renderContentOnly({ preserveScroll: true });
@@ -10107,7 +10107,10 @@ function renderContentOnly({ preserveScroll = true } = {}) {
     }
     if (!state.sources || !state.snapshot) {
       mount.innerHTML = `<div class="odds-v528-loading">Oran Terminali hazırlanıyor...</div>`;
-      await load();
+      await Promise.all([
+        load(),
+        Promise.race([liveBootPromise, new Promise(r => setTimeout(r, 3500))])
+      ]);
     }
     render();
   };
