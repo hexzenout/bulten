@@ -8875,9 +8875,26 @@
   function getMarketCountWithCornerFallback(countMap, marketId) {
     const direct = countMap.get(marketId) || 0;
     if (direct > 0) return direct;
-    if (typeof marketId === "string" && (marketId.includes("corner") || marketId.includes("korner"))) {
-      const altKey = marketId.replace(/_ust$/i, "_alt").replace(/_ou$/i, "_alt_ou");
-      if (altKey !== marketId && (countMap.get(altKey) || 0) > 0) return countMap.get(altKey) || 0;
+    if (typeof marketId !== "string" || (!marketId.includes("corner") && !marketId.includes("korner"))) {
+      return 0;
+    }
+    const low = marketId.toLowerCase();
+    const candidates = new Set([
+      low.replace(/_ust$/, "_alt"),
+      low.replace(/_alt$/, "_ust"),
+      low.replace(/_ou$/, "_alt_ou"),
+      low.replace(/_alt_ou$/, "_ou"),
+      low.replace(/_ou$/, "_u"),
+      low.replace(/_u$/, "_ou"),
+      low.replace(/\.total_(\d+_\d+)_ou$/, ".corners.$1_korner_alt"),
+      low.replace(/\.corners\.(\d+_\d+)_korner_alt$/, ".corner.total_$1_ou"),
+      "football.corner.total_ou",
+      "football.corners.toplam_korner_alt_ust"
+    ]);
+    for (const key of candidates) {
+      if (!key || key === low) continue;
+      const val = countMap.get(key) || countMap.get(marketId.replace(low, key)) || 0;
+      if (val > 0) return val;
     }
     return 0;
   }
