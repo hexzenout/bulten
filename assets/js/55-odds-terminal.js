@@ -8135,8 +8135,8 @@
       };
 
       const sortedMkts = [...allMkts].sort((a, b) => {
-        const ca = countMap.get(a.id) || 0;
-        const cb = countMap.get(b.id) || 0;
+        const ca = getMarketCountWithCornerFallback(countMap, a.id);
+        const cb = getMarketCountWithCornerFallback(countMap, b.id);
         if ((cb > 0) !== (ca > 0)) return (cb > 0 ? 1 : 0) - (ca > 0 ? 1 : 0);
         const ka = marketSortKey(a.name);
         const kb = marketSortKey(b.name);
@@ -8234,7 +8234,7 @@
             return markets.map((m, i) => {
               const cnt = getMarketCountWithCornerFallback(countMap, m.id);
               let prefix = "";
-              if (!insertedDivider && cnt === 0 && i > 0 && (countMap.get(markets[i - 1].id) || 0) > 0) {
+              if (!insertedDivider && cnt === 0 && i > 0 && (getMarketCountWithCornerFallback(countMap, markets[i - 1].id)) > 0) {
                 insertedDivider = true;
                 prefix = `<span class="v1384-mkt-divider" style="flex-basis:100%;width:100%;grid-column:1/-1;height:1px;background:rgba(255,255,255,.08);margin:4px 0;"></span>`;
               }
