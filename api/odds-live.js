@@ -202,17 +202,17 @@ export default async function handler(req, res) {
     const [fbTop, bkTop, bkZip] = await Promise.all([
       fetchJsonSafe(
         `${active.base}/service-api/main-line-feed/v3/topgames1x2?cfView=3&count=30&country=${active.fc}&fcountry=${active.fc}&gr=${active.gr}&grMode=4&lng=tr&ref=${active.ref}&sportIds=1`,
-        5500,
+        3000,
         xHeaders
       ),
       fetchJsonSafe(
         `${active.base}/service-api/main-line-feed/v3/topgames1x2?cfView=3&count=30&country=${active.fc}&fcountry=${active.fc}&gr=${active.gr}&grMode=4&lng=tr&ref=${active.ref}&sportIds=3`,
-        5500,
+        3000,
         xHeaders
       ),
       fetchJsonSafe(
         `${active.base}/service-api/LineFeed/Get1x2_VZip?sports=3&count=50&lng=tr&mode=4&country=${active.fc}&gr=${active.gr}`,
-        4500,
+        2800,
         xHeaders
       )
     ]);
@@ -294,8 +294,8 @@ export default async function handler(req, res) {
 
     await Promise.all(games.map(async g => {
       const [infoData, evData] = await Promise.all([
-        fetchJsonSafe(`${active.base}/service-api/main-line-feed/v3/gameInfo?country=${active.fc}&fcountry=${active.fc}&gameId=${g.id}&gr=${active.gr}&lng=tr&ref=${active.ref}`, 5500, xHeaders),
-        fetchJsonSafe(`${active.base}/service-api/main-line-feed/v3/gameEvents?cfView=3&countEvents=1400&country=${active.fc}&fcountry=${active.fc}&gameId=${g.id}&gr=${active.gr}&grMode=4&lng=tr&marketType=1&ref=${active.ref}`, 5500, xHeaders)
+        fetchJsonSafe(`${active.base}/service-api/main-line-feed/v3/gameInfo?country=${active.fc}&fcountry=${active.fc}&gameId=${g.id}&gr=${active.gr}&lng=tr&ref=${active.ref}`, 3200, xHeaders),
+        fetchJsonSafe(`${active.base}/service-api/main-line-feed/v3/gameEvents?cfView=3&countEvents=1400&country=${active.fc}&fcountry=${active.fc}&gameId=${g.id}&gr=${active.gr}&grMode=4&lng=tr&marketType=1&ref=${active.ref}`, 3500, xHeaders)
       ]);
       if (!evData) return;
 
@@ -1225,7 +1225,7 @@ export default async function handler(req, res) {
 
         // Deep Basketball Subgames (Player Props + Team Stat Subgames: Faul, Serbest Atış, 2-Sayılık, 3-Sayılık, Ribaund)
         const bkRank = games.filter(x => x.sport === "basketball").findIndex(x => x.id === g.id);
-        if (bkRank >= 0 && bkRank < 2 && infoData && Array.isArray(infoData.subGamesForMainGame)) {
+        if (bkRank >= 0 && bkRank < 1 && infoData && Array.isArray(infoData.subGamesForMainGame)) {
           const targetSgs = infoData.subGamesForMainGame.filter(s => {
             const nm = String(s.name || s.gameName || s.typeName || s.title || s.periodName || "").trim();
             return /oyuncu|player|faul|foul|serbest|free\s*throw|iki\s*say|2-?point|üç\s*say|uc\s*say|üçlük|3-?point|ribaund|rebound/i.test(nm);
@@ -1234,7 +1234,7 @@ export default async function handler(req, res) {
             const sgTitle = String(sgInfo.name || sgInfo.gameName || sgInfo.typeName || sgInfo.title || sgInfo.periodName || "").trim();
             const zip = await fetchJsonSafe(
               `${active.base}/service-api/LineFeed/GetGameZip?id=${sgInfo.id}&lng=tr&cfview=0&isSubGames=false&GroupEvents=true&countevents=120&grMode=4`,
-              2400,
+              1800,
               xHeaders
             );
             const geList = zip?.Value?.GE || [];
