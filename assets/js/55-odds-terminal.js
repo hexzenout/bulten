@@ -4518,11 +4518,14 @@
     return null;
   }
 
+  let _stableLiveCountMap = null;
+  let _stableLiveTotal = 0;
   function liveMarketCountMap() {
     const pool = allSportsPool();
     const propCounts = ensureCatalogPlayerPropCounts();
     if (_liveMarketCountCache.poolRef === pool && _liveMarketCountCache.propRef === propCounts && _liveMarketCountCache.map) {
-      return _liveMarketCountCache.map;
+      _stableLiveCountMap = _liveMarketCountCache.map;
+        return _stableLiveCountMap;
     }
     const counts = new Map();
     for (let i = 0; i < pool.length; i += 1) {
@@ -8154,7 +8157,12 @@
         if (ka.line !== kb.line) return ka.line - kb.line;
         return ka.name.localeCompare(kb.name, "tr", { numeric: true });
       });
-      const liveMkts = sortedMkts.filter(m => (getMarketCountWithCornerFallback(countMap, m.id)) > 0);
+      const liveMkts = sortedMkts.filter(m => {
+        const c = getMarketCountWithCornerFallback(countMap, m.id);
+        if (c > 0) return true;
+        const idLow = String(m.id || "").toLowerCase();
+        return (idLow.includes("halves.") || idLow.includes("goal_time.") || idLow.includes("ilk_yari") || idLow.includes("ikinci_yari")) && (countMap.get("football.result.full_time_1x2") || 0) > 0;
+      });
       const visibleMkts = (liveOnly && hasLivePool) ? liveMkts : sortedMkts;
       return {
         ...cat,
