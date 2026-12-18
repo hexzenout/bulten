@@ -451,6 +451,87 @@ export default async function handler(req, res) {
                 emit(base, "football.cards.kirmizi_kart_olur_olmaz", "Kırmızı Kart Olur / Olmaz", null, ev.type === 520 ? "Olur" : "Olmaz", ev.cf);
               }
             }
+          } else if (gid === 11581) {
+            for (const ev of evs) {
+              if (ev.type === 16684) emit(base, "football.result.mac_sonucu_2up", "Maç Sonucu (2UP)", null, "1", ev.cf);
+              else if (ev.type === 16685) emit(base, "football.result.mac_sonucu_2up", "Maç Sonucu (2UP)", null, "X", ev.cf);
+              else if (ev.type === 16686) emit(base, "football.result.mac_sonucu_2up", "Maç Sonucu (2UP)", null, "2", ev.cf);
+            }
+          } else if (gid === 852) {
+            for (const ev of evs) {
+              if (ev.type === 1808 || ev.type === 1809) {
+                emit(base, "football.result.takimlardan_biri_gol_yemeden_kazanir", "Takımlardan Biri Gol Yemeden Kazanır", null, ev.type === 1808 ? "Evet" : "Hayır", ev.cf);
+              }
+            }
+          } else if (gid === 2418) {
+            for (const ev of evs) {
+              if (ev.type === 2803 || ev.type === 2804) {
+                emit(base, "football.result.gol_yemeden_kazanacak_takim", "Gol Yemeden Kazanacak Takım", null, ev.type === 2803 ? "Ev Sahibi" : "Deplasman", ev.cf);
+              }
+            }
+          } else if (gid === 2866) {
+            for (const ev of evs) {
+              if (ev.type === 200 || ev.type === 205) {
+                emit(base, "football.result.ev_sahibi_gol_yemeden_kazanir", "Ev Sahibi Gol Yemeden Kazanır", null, ev.type === 200 ? "Evet" : "Hayır", ev.cf);
+              }
+            }
+          } else if (gid === 2867) {
+            for (const ev of evs) {
+              if (ev.type === 195 || ev.type === 210) {
+                emit(base, "football.result.deplasman_gol_yemeden_kazanir", "Deplasman Gol Yemeden Kazanır", null, ev.type === 195 ? "Evet" : "Hayır", ev.cf);
+              }
+            }
+          } else if (gid === 2440) {
+            const tgMap = { 2828: "Sadece Ev Sahibi", 2829: "Sadece Deplasman", 2830: "Her İkisi de", 2831: "Gol Yok" };
+            for (const ev of evs) {
+              if (tgMap[ev.type]) emit(base, "football.team_goals.hangi_takim_gol_atar", "Hangi Takım Gol Atar", null, tgMap[ev.type], ev.cf);
+            }
+          } else if (gid === 10060) {
+            for (const ev of evs) {
+              if (ev.type === 4854 || ev.type === 4855) {
+                emit(base, "football.penalties.ev_sahibi_one_gecer_ve_kaybetmez", "Ev Sahibi Öne Geçer ve Kaybetmez", null, ev.type === 4854 ? "Evet" : "Hayır", ev.cf);
+              }
+            }
+          } else if (gid === 10061) {
+            for (const ev of evs) {
+              if (ev.type === 4856 || ev.type === 4857) {
+                emit(base, "football.penalties.deplasman_one_gecer_ve_kaybetmez", "Deplasman Öne Geçer ve Kaybetmez", null, ev.type === 4856 ? "Evet" : "Hayır", ev.cf);
+              }
+            }
+          } else if (gid === 43) {
+            for (const ev of evs) {
+              if (ev.type === 504 || ev.type === 505) {
+                emit(base, "football.halves.ev_sahibi_en_az_bir_yariyi_kazanir", "Ev Sahibi En Az Bir Yarıyı Kazanır", null, ev.type === 504 ? "Evet" : "Hayır", ev.cf);
+              }
+            }
+          } else if (gid === 44) {
+            for (const ev of evs) {
+              if (ev.type === 506 || ev.type === 507) {
+                emit(base, "football.halves.deplasman_en_az_bir_yariyi_kazanir", "Deplasman En Az Bir Yarıyı Kazanır", null, ev.type === 506 ? "Evet" : "Hayır", ev.cf);
+              }
+            }
+          } else if (gid === 32) {
+            for (const ev of evs) {
+              if (ev.type === 478 || ev.type === 479) {
+                emit(base, "football.halves.her_iki_yarida_da_gol_olur", "İki Yarıda da Gol Olur", null, ev.type === 478 ? "Evet" : "Hayır", ev.cf);
+              }
+            }
+          } else if (gid === 60) {
+            for (const ev of evs) {
+              const n = Number(ev.parameter);
+              if (![2, 3, 4].includes(n)) continue;
+              if (ev.type === 578 || ev.type === 579 || ev.type === 580) {
+                const out = ev.type === 578 ? "Ev Sahibi" : ev.type === 579 ? "Deplasman" : "Hiçbiri";
+                emit(base, "football.penalties.x_gole_ilk_ulasacak_takim", "X Gole İlk Ulaşacak Takım", n, out, ev.cf);
+              }
+            }
+          } else if (gid === 3011) {
+            for (const ev of evs) {
+              if (ev.type !== 4002 && ev.type !== 4003) continue;
+              const ps = ev?.eventParams?.params || [];
+              if (ps.length < 2) continue;
+              emit(base, "football.halves.yarilar_toplam_gol_ust", "İY & 2Y Toplam Gol Üst", `${ps[0]}/${ps[1]}`, ev.type === 4002 ? "Evet" : "Hayır", ev.cf);
+            }
           } else if (gid === 309 || gid === 9151 || gid === 9152) {
             const sc = gid === 309
               ? { slug: "macta", lbl: "Maçta", overT: 1197, underT: 1198 }
@@ -602,6 +683,13 @@ export default async function handler(req, res) {
                   if (ev.type === 1 || ev.type === 2 || ev.type === 3) {
                     emit(base, "football.corners.korner_mac_sonucu", "Korner Maç Sonucu", null, ev.type === 1 ? "1" : ev.type === 2 ? "X" : "2", ev.cf);
                   }
+                }
+              } else if (eg.groupId === 9399) {
+                for (const ev of evs) {
+                  if (ev.type !== 10175 && ev.type !== 10176) continue;
+                  const ps = ev?.eventParams?.params || [];
+                  if (ps.length < 2) continue;
+                  emit(base, "football.corners.dakikaya_kadar_korner", "Dakikaya Kadar Korner", `${ps[0]}. Korner / ${ps[1]}. dk`, ev.type === 10175 ? "Evet" : "Hayır", ev.cf);
                 }
               }
             }

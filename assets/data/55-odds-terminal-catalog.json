@@ -323,6 +323,87 @@
           "line": null,
           "side": null,
           "dataMode": "catalog_static"
+        },
+        {
+          "id": "football.result.mac_sonucu_2up",
+          "name": "Maç Sonucu (2UP)",
+          "label": "Maç Sonucu (2UP)",
+          "desc": "",
+          "tags": [
+            "2up",
+            "erken ödeme",
+            "maç sonucu"
+          ],
+          "aliases": [],
+          "period": null,
+          "marketType": null,
+          "line": null,
+          "side": null,
+          "dataMode": "catalog_static"
+        },
+        {
+          "id": "football.result.takimlardan_biri_gol_yemeden_kazanir",
+          "name": "Takımlardan Biri Gol Yemeden Kazanır",
+          "label": "Takımlardan Biri Gol Yemeden Kazanır",
+          "desc": "",
+          "tags": [
+            "gol yemeden",
+            "clean sheet"
+          ],
+          "aliases": [],
+          "period": null,
+          "marketType": null,
+          "line": null,
+          "side": null,
+          "dataMode": "catalog_static"
+        },
+        {
+          "id": "football.result.gol_yemeden_kazanacak_takim",
+          "name": "Gol Yemeden Kazanacak Takım",
+          "label": "Gol Yemeden Kazanacak Takım",
+          "desc": "",
+          "tags": [
+            "gol yemeden",
+            "clean sheet"
+          ],
+          "aliases": [],
+          "period": null,
+          "marketType": null,
+          "line": null,
+          "side": null,
+          "dataMode": "catalog_static"
+        },
+        {
+          "id": "football.result.ev_sahibi_gol_yemeden_kazanir",
+          "name": "Ev Sahibi Gol Yemeden Kazanır",
+          "label": "Ev Sahibi Gol Yemeden Kazanır",
+          "desc": "",
+          "tags": [
+            "gol yemeden",
+            "ev sahibi"
+          ],
+          "aliases": [],
+          "period": null,
+          "marketType": null,
+          "line": null,
+          "side": null,
+          "dataMode": "catalog_static"
+        },
+        {
+          "id": "football.result.deplasman_gol_yemeden_kazanir",
+          "name": "Deplasman Gol Yemeden Kazanır",
+          "label": "Deplasman Gol Yemeden Kazanır",
+          "desc": "",
+          "tags": [
+            "gol yemeden",
+            "deplasman"
+          ],
+          "aliases": [],
+          "period": null,
+          "marketType": null,
+          "line": null,
+          "side": null,
+          "dataMode": "catalog_static"
         }
       ]
     },
@@ -2235,6 +2316,23 @@
           "desc": "",
           "tags": [
             "takım gol"
+          ],
+          "aliases": [],
+          "period": null,
+          "marketType": null,
+          "line": null,
+          "side": null,
+          "dataMode": "catalog_static"
+        },
+        {
+          "id": "football.team_goals.hangi_takim_gol_atar",
+          "name": "Hangi Takım Gol Atar",
+          "label": "Hangi Takım Gol Atar",
+          "desc": "",
+          "tags": [
+            "sadece ev",
+            "sadece deplasman",
+            "gol yok"
           ],
           "aliases": [],
           "period": null,
@@ -4241,6 +4339,70 @@
           "line": null,
           "side": null,
           "dataMode": "catalog_static"
+        },
+        {
+          "id": "football.halves.her_iki_yarida_da_gol_olur",
+          "name": "İki Yarıda da Gol Olur",
+          "label": "İki Yarıda da Gol Olur",
+          "desc": "",
+          "tags": [
+            "iki yarıda gol",
+            "yarı"
+          ],
+          "aliases": [],
+          "period": null,
+          "marketType": null,
+          "line": null,
+          "side": null,
+          "dataMode": "catalog_static"
+        },
+        {
+          "id": "football.halves.ev_sahibi_en_az_bir_yariyi_kazanir",
+          "name": "Ev Sahibi En Az Bir Yarıyı Kazanır",
+          "label": "Ev Sahibi En Az Bir Yarıyı Kazanır",
+          "desc": "",
+          "tags": [
+            "en az bir yarı",
+            "ev sahibi"
+          ],
+          "aliases": [],
+          "period": null,
+          "marketType": null,
+          "line": null,
+          "side": null,
+          "dataMode": "catalog_static"
+        },
+        {
+          "id": "football.halves.deplasman_en_az_bir_yariyi_kazanir",
+          "name": "Deplasman En Az Bir Yarıyı Kazanır",
+          "label": "Deplasman En Az Bir Yarıyı Kazanır",
+          "desc": "",
+          "tags": [
+            "en az bir yarı",
+            "deplasman"
+          ],
+          "aliases": [],
+          "period": null,
+          "marketType": null,
+          "line": null,
+          "side": null,
+          "dataMode": "catalog_static"
+        },
+        {
+          "id": "football.halves.yarilar_toplam_gol_ust",
+          "name": "İY & 2Y Toplam Gol Üst",
+          "label": "İY & 2Y Toplam Gol Üst",
+          "desc": "",
+          "tags": [
+            "yarılar toplam",
+            "kombo"
+          ],
+          "aliases": [],
+          "period": null,
+          "marketType": null,
+          "line": null,
+          "side": null,
+          "dataMode": "catalog_static"
         }
       ]
     },
@@ -5282,6 +5444,22 @@
           "tags": [
             "korner",
             "ilk 5 dakika korner"
+          ],
+          "aliases": [],
+          "period": null,
+          "marketType": null,
+          "line": null,
+          "side": null,
+          "dataMode": "catalog_static"
+        },
+        {
+          "id": "football.corners.dakikaya_kadar_korner",
+          "name": "Dakikaya Kadar Korner",
+          "label": "Dakikaya Kadar Korner",
+          "desc": "",
+          "tags": [
+            "korner",
+            "dakika"
           ],
           "aliases": [],
           "period": null,
@@ -7523,6 +7701,56 @@
           "desc": "",
           "tags": [
             "penaltı",
+            "özel bahis"
+          ],
+          "aliases": [],
+          "period": null,
+          "marketType": null,
+          "line": null,
+          "side": null,
+          "dataMode": "catalog_static"
+        },
+        {
+          "id": "football.penalties.ev_sahibi_one_gecer_ve_kaybetmez",
+          "name": "Ev Sahibi Öne Geçer ve Kaybetmez",
+          "label": "Ev Sahibi Öne Geçer ve Kaybetmez",
+          "desc": "",
+          "tags": [
+            "öne geçer",
+            "liderlik",
+            "özel bahis"
+          ],
+          "aliases": [],
+          "period": null,
+          "marketType": null,
+          "line": null,
+          "side": null,
+          "dataMode": "catalog_static"
+        },
+        {
+          "id": "football.penalties.deplasman_one_gecer_ve_kaybetmez",
+          "name": "Deplasman Öne Geçer ve Kaybetmez",
+          "label": "Deplasman Öne Geçer ve Kaybetmez",
+          "desc": "",
+          "tags": [
+            "öne geçer",
+            "liderlik",
+            "özel bahis"
+          ],
+          "aliases": [],
+          "period": null,
+          "marketType": null,
+          "line": null,
+          "side": null,
+          "dataMode": "catalog_static"
+        },
+        {
+          "id": "football.penalties.x_gole_ilk_ulasacak_takim",
+          "name": "X Gole İlk Ulaşacak Takım",
+          "label": "X Gole İlk Ulaşacak Takım",
+          "desc": "",
+          "tags": [
+            "gole ulaşacak",
             "özel bahis"
           ],
           "aliases": [],
