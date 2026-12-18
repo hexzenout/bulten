@@ -8875,24 +8875,49 @@
   function getMarketCountWithCornerFallback(countMap, marketId) {
     const direct = countMap.get(marketId) || 0;
     if (direct > 0) return direct;
-    if (typeof marketId !== "string" || (!marketId.includes("corner") && !marketId.includes("korner"))) {
-      return 0;
-    }
+    if (typeof marketId !== "string" || !marketId) return 0;
     const low = marketId.toLowerCase();
-    const candidates = new Set([
-      low.replace(/_ust$/, "_alt"),
-      low.replace(/_alt$/, "_ust"),
-      low.replace(/_ou$/, "_alt_ou"),
-      low.replace(/_alt_ou$/, "_ou"),
-      low.replace(/_ou$/, "_u"),
-      low.replace(/_u$/, "_ou"),
-      low.replace(/\.total_(\d+_\d+)_ou$/, ".corners.$1_korner_alt"),
-      low.replace(/\.corners\.(\d+_\d+)_korner_alt$/, ".corner.total_$1_ou"),
-      "football.corner.total_ou",
-      "football.corners.toplam_korner_alt_ust"
-    ]);
+    const candidates = new Set();
+
+    const addSym = (k) => {
+      if (!k || k === low) return;
+      candidates.add(k);
+      candidates.add(k.replace(/_0(?=_|$)/g, ""));
+      candidates.add(k.replace(/(\d+)_gol_alt_ust$/, "$1_0_gol_alt_ust"));
+      candidates.add(k.replace(/(\d+)_0_gol_alt_ust$/, "$1_gol_alt_ust"));
+    };
+
+    if (low.includes("corner") || low.includes("korner")) {
+      [
+        low.replace(/_ust$/, "_alt"),
+        low.replace(/_alt$/, "_ust"),
+        low.replace(/_ou$/, "_alt_ou"),
+        low.replace(/_alt_ou$/, "_ou"),
+        low.replace(/_ou$/, "_u"),
+        low.replace(/_u$/, "_ou"),
+        low.replace(/\.total_(\d+_\d+)_ou$/, ".corners.$1_korner_alt"),
+        low.replace(/\.corners\.(\d+_\d+)_korner_alt$/, ".corner.total_$1_ou"),
+        "football.corner.total_ou",
+        "football.corners.toplam_korner_alt_ust"
+      ].forEach(addSym);
+    }
+
+    if (low.includes("yari") || low.includes("halves") || low.includes("handikap")) {
+      [
+        low.replace(/\.halves\./, ".goals."),
+        low.replace(/\.goals\./, ".halves."),
+        low.replace(/handikap_0_5/, "handicap_0_5"),
+        low.replace(/handicap_0_5/, "handikap_0_5"),
+        low.replace(/_alt_ust$/, "_ou"),
+        low.replace(/_ou$/, "_alt_ust"),
+        low.replace(/ilk_yari_/, "1y_"),
+        low.replace(/ikinci_yari_/, "2y_"),
+        low.replace(/^1y_/, "ilk_yari_"),
+        low.replace(/^2y_/, "ikinci_yari_")
+      ].forEach(addSym);
+    }
+
     for (const key of candidates) {
-      if (!key || key === low) continue;
       const val = countMap.get(key) || countMap.get(marketId.replace(low, key)) || 0;
       if (val > 0) return val;
     }
