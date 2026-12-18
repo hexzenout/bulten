@@ -4494,10 +4494,13 @@
           if (d && Array.isArray(d.props)) merged.push(...d.props);
         }
         if (merged.length) {
+          try {
+            sessionStorage.setItem("bulten_props_live_cache_v2", JSON.stringify({ ts: Date.now(), props: merged }));
+          } catch (_) {}
           _catalogPlayerPropsMap = buildPlayerPropsCatalogCounts(merged);
-          _liveMarketCountCache = { poolRef: null, propRef: null, map: null, lastTotal: _liveMarketCountCache.lastTotal || 0 };
+          const prevTotal = _liveMarketCountCache.lastTotal || 0;
+          _liveMarketCountCache = { poolRef: null, propRef: null, map: null, lastTotal: prevTotal };
           if (state.tab === "markets") {
-            _liveMarketCountCache = { poolRef: null, propRef: null, map: null };
             renderContentOnly({ preserveScroll: true });
           }
         }
