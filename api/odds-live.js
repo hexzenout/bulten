@@ -282,6 +282,29 @@ export default async function handler(req, res) {
         for (const eg of (evData.eventGroups || [])) {
           const gid = eg.groupId;
           const evs = flattenEvents(eg);
+          const streakCfg = gid === 2880
+            ? ["home", "Ev Sahibi", { 1125: "Evet", 1126: "Hayır" }]
+            : gid === 2882
+              ? ["away", "Deplasman", { 1127: "Evet", 1128: "Hayır" }]
+              : gid === 3493
+                ? ["any", "Herhangi Bir Takım", { 4852: "Evet", 4853: "Hayır" }]
+                : null;
+          if (streakCfg) {
+            const [sideKey, sideTr, tMap] = streakCfg;
+            for (const ev of evs) {
+              let outLbl = tMap[ev.type] || null;
+              if (!outLbl) {
+                const txt = [ev.name, ev.outcome, ev.title, ev.desc, ev.label, ev.T, ev.C].filter(Boolean).join(" ").trim().toLowerCase();
+                if (/hayır|hayir|atmaz|\bno\b|under|olmaz/.test(txt)) outLbl = "Hayır";
+                else if (/evet|atar|\byes\b|over|olur/.test(txt)) outLbl = "Evet";
+              }
+              const rawParam = ev.parameter != null ? ev.parameter : ev.param;
+              const nVal = rawParam != null ? Math.round(Number(rawParam)) : NaN;
+              if (outLbl && [2, 3, 4, 5].includes(nVal) && ev.cf != null) {
+                emit(base, `football.streak.${sideKey}_${nVal}plus`, `${sideTr} Art Arda ${nVal} Gol Atar / Atmaz`, String(nVal), outLbl, ev.cf);
+              }
+            }
+          }
           if (gid === 1) {
             for (const ev of evs) {
               if (ev.type === 1) emit(base, "football.result.full_time_1x2", "Maç Sonucu", null, "1", ev.cf);
@@ -303,11 +326,15 @@ export default async function handler(req, res) {
             }
           } else if (gid === 17) {
             for (const ev of evs) {
-              const p = ev.parameter;
-              if (p === 1.5 || p === 2.5 || p === 3.5) {
-                const mid = `football.goals.total_${String(p).replace(".", "_")}_ou`;
-                if (ev.type === 9) emit(base, mid, `${p} Gol Alt / Üst`, p, "Üst", ev.cf);
-                else if (ev.type === 10) emit(base, mid, `${p} Gol Alt / Üst`, p, "Alt", ev.cf);
+              if (ev.parameter == null) continue;
+              const p = Number(ev.parameter);
+              if ([0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5.5, 6.5].includes(p)) {
+                const isInt = Number.isInteger(p);
+                const pSlug = isInt ? String(p) : String(p).replace(".", "_");
+                const mid = isInt ? `football.goals.toplam_${pSlug}_gol_alt_ust` : `football.goals.${pSlug}_gol_alt_ust`;
+                const lbl = isInt ? `Toplam ${p} Gol Alt / Üst` : `${p} Gol Alt / Üst`;
+                if (ev.type === 9) emit(base, mid, lbl, p, "Üst", ev.cf);
+                else if (ev.type === 10) emit(base, mid, lbl, p, "Alt", ev.cf);
               }
             }
           } else if (gid === 15 || gid === 62) {
@@ -334,11 +361,75 @@ export default async function handler(req, res) {
                 }
               }
             }
+          } else if (gid === 2) {
+            for (const ev of evs) {
+              const p = ev.parameter;
+              const paramsList = ev?.eventParams?.params || [];
+              const isZero = p === 0 || (p == null && paramsList.includes("(0)"));
+              if (isZero) {
+                if (ev.type === 7) emit(base, "football.result.beraberlikte_iade", "Beraberlikte İade", 0, "1", ev.cf);
+                else if (ev.type === 8) emit(base, "football.result.beraberlikte_iade", "Beraberlikte İade", 0, "2", ev.cf);
+              } else if (p != null && [-3.5, -3, -2.5, -2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].includes(Number(p)) && (ev.type === 7 || ev.type === 8)) {
+                const np = Number(p);
+                emit(base, "football.handicap.mac_handikapi", "Maç Handikapı", np, ev.type === 7 ? `1 (${np})` : `2 (${np})`, ev.cf);
+              }
+            }
+          } else if (gid === 75) {
+            for (const ev of evs) {
+              if (ev.type === 651) emit(base, "football.goal_time.ilk_golu_ev_sahibi_atar", "İlk Golü Ev Sahibi Atar", null, "Ev Sahibi", ev.cf);
+              else if (ev.type === 652) emit(base, "football.goal_time.ilk_golu_deplasman_atar", "İlk Golü Deplasman Atar", null, "Deplasman", ev.cf);
+            }
+          } else if (gid === 2663 || gid === 2665) {
+            const comboMap = gid === 2663
+              ? { 196: ["1", "Alt", "1"], 197: ["1", "Üst", "1"], 198: ["1_x", "Alt", "1-X"], 199: ["1_x", "Üst", "1-X"] }
+              : { 191: ["2", "Alt", "2"], 192: ["2", "Üst", "2"], 193: ["x_2", "Alt", "X-2"], 194: ["x_2", "Üst", "X-2"] };
+            for (const ev of evs) {
+              const cfg = comboMap[ev.type];
+              if (!cfg || ev.parameter == null) continue;
+              const p = Number(ev.parameter);
+              if (![0.5, 1.5, 2.5, 3.5, 4.5, 5.5].includes(p)) continue;
+              const [sideSlug, ouLbl, sideDisp] = cfg;
+              const ouSlug = ouLbl === "Üst" ? "ust" : "alt";
+              const pSlug = String(p).replace(".", "_");
+              emit(base, `football.result_total_combos.${sideSlug}_ve_${pSlug}_gol_${ouSlug}`, `${sideDisp} ve ${p} Gol ${ouLbl}`, p, `${sideDisp} & ${p} ${ouLbl}`, ev.cf);
+            }
+          } else if (gid === 11) {
+            const htft = { 15: "1/1", 16: "1/X", 17: "1/2", 18: "X/1", 19: "X/X", 20: "X/2", 21: "2/1", 22: "2/X", 23: "2/2" };
+            for (const ev of evs) {
+              if (htft[ev.type]) emit(base, "football.result.ilk_yari_mac_sonucu", "İlk Yarı / Maç Sonucu", null, htft[ev.type], ev.cf);
+            }
+          } else if (gid === 14) {
+            for (const ev of evs) {
+              if (ev.type === 182 || ev.type === 183) emit(base, "football.goals.toplam_gol_tek_cift", "Toplam Gol Tek / Çift", null, ev.type === 182 ? "Çift" : "Tek", ev.cf);
+            }
+          } else if (gid === 18) {
+            const hMap = { 188: "1. Yarı", 189: "Eşit", 190: "2. Yarı" };
+            for (const ev of evs) {
+              if (hMap[ev.type]) emit(base, "football.halves.en_cok_gol_hangi_yarida", "En Çok Gol Hangi Yarıda", null, hMap[ev.type], ev.cf);
+            }
           } else if (gid === 2460) {
+            const intervalMap = {
+              "1-15": ["football.goal_time.ilk_gol_dakika_araligi_1_15_olur_olmaz", "İlk Gol Dakika Aralığı 1-15 Olur / Olmaz", 15],
+              "16-30": ["football.goal_time.dakika_araligi_16_30_gol_olur_olmaz", "16-30 Dakika Aralığı Gol Olur / Olmaz", 30],
+              "31-45": ["football.goal_time.dakika_araligi_31_45_gol_olur_olmaz", "31-45 Dakika Aralığı Gol Olur / Olmaz", 45],
+              "46-60": ["football.goal_time.dakika_araligi_46_60_gol_olur_olmaz", "46-60 Dakika Aralığı Gol Olur / Olmaz", 60],
+              "61-75": ["football.goal_time.dakika_araligi_61_75_gol_olur_olmaz", "61-75 Dakika Aralığı Gol Olur / Olmaz", 75],
+              "76-90": ["football.goal_time.dakika_araligi_76_90_gol_olur_olmaz", "76-90 Dakika Aralığı Gol Olur / Olmaz", 90],
+              "1-10": ["football.goal_time.ilk_10_dakika_gol_olur_olmaz", "İlk 10 Dakika Gol Olur / Olmaz", 10],
+              "1-30": ["football.goal_time.ilk_30_dakika_gol_olur_olmaz", "İlk 30 Dakika Gol Olur / Olmaz", 30]
+            };
             for (const ev of evs) {
               const ps = ev?.eventParams?.params || [];
-              if (ps[0] === "1" && ps[1] === "15" && (ev.type === 2860 || ev.type === 2861)) {
-                emit(base, "football.goal_time.ilk_gol_dakika_araligi_1_15_olur_olmaz", "İlk Gol Dakika Aralığı 1-15 Olur / Olmaz", 15, ev.type === 2860 ? "Olur" : "Olmaz", ev.cf, "1xBet derin alt market: İlk 15 dk gol.");
+              const key = `${ps[0]}-${ps[1]}`;
+              if (intervalMap[key] && (ev.type === 2860 || ev.type === 2861)) {
+                const [mid, lbl, lineM] = intervalMap[key];
+                emit(base, mid, lbl, lineM, ev.type === 2860 ? "Olur" : "Olmaz", ev.cf, `1xBet derin dakika aralığı marketi (${key} dk).`);
+              }
+            }
+          } else if (gid === 130) {
+            for (const ev of evs) {
+              if (ev.type === 1781 && Number(ev.parameter) === 1.015) {
+                emit(base, "football.goal_time.ilk_gol_dakika_araligi_1_15_olur_olmaz", "İlk Gol Dakika Aralığı 1-15 Olur / Olmaz", 15, "Olur", ev.cf, "1xBet ilk gol 1-15 dakika aralığı.");
               }
             }
           } else if (gid === 887) {
@@ -411,6 +502,41 @@ export default async function handler(req, res) {
                     emit(base, `football.halves.${hSlug}_${sideSlug}_handikap_${absP}`, `${hLbl} ${sideLbl} Handikap ${Math.abs(p)}`, p, out, ev.cf);
                   }
                 }
+              } else if (eg.groupId === 8) {
+                for (const ev of evs) {
+                  if (ev.type === 4 || ev.type === 5 || ev.type === 6) {
+                    emit(base, `football.halves.${hSlug}_cifte_sans`, `${hLbl} Çifte Şans`, null, ev.type === 4 ? "1X" : ev.type === 5 ? "12" : "X2", ev.cf);
+                  }
+                }
+              } else if (eg.groupId === 17) {
+                for (const ev of evs) {
+                  if (ev.parameter == null || (ev.type !== 9 && ev.type !== 10)) continue;
+                  const p = Number(ev.parameter);
+                  if (![0.5, 1, 1.5, 2, 2.5].includes(p)) continue;
+                  const pSlug = Number.isInteger(p) ? String(p) : String(p).replace(".", "_");
+                  emit(base, `football.halves.${hSlug}_${pSlug}_gol_alt_ust`, `${hLbl} ${p} Gol Alt / Üst`, p, ev.type === 9 ? "Üst" : "Alt", ev.cf);
+                }
+              } else if (eg.groupId === 15 || eg.groupId === 62) {
+                const isH = eg.groupId === 15;
+                const oT = isH ? 11 : 13, uT = isH ? 12 : 14;
+                const sSlug = isH ? "ev_sahibi" : "deplasman";
+                const sLbl = isH ? "Ev Sahibi" : "Deplasman";
+                for (const ev of evs) {
+                  if (ev.parameter == null || (ev.type !== oT && ev.type !== uT)) continue;
+                  const p = Number(ev.parameter);
+                  if (![0.5, 1, 1.5, 2, 2.5].includes(p)) continue;
+                  const pSlug = Number.isInteger(p) ? String(p) : String(p).replace(".", "_");
+                  const isOver = ev.type === oT;
+                  emit(base, `football.halves.${hSlug}_${sSlug}_${pSlug}_gol_alt_ust`, `${hLbl} ${sLbl} ${p} Gol Alt / Üst`, p, isOver ? "Üst" : "Alt", ev.cf);
+                  if (p === 0.5) {
+                    emit(base, `football.team_goals.${sSlug}_${hSlug}_gol_atar`, `${sLbl} ${hLbl} Gol Atar`, 0.5, isOver ? "Atar" : "Atmaz", ev.cf);
+                  }
+                }
+              } else if (eg.groupId === 19) {
+                for (const ev of evs) {
+                  if (ev.parameter == null && ev.type === 180) emit(base, `football.halves.${hSlug}_karsilikli_gol_var`, `${hLbl} Karşılıklı Gol Var`, null, "Var", ev.cf);
+                  else if (ev.parameter == null && ev.type === 181) emit(base, `football.halves.${hSlug}_karsilikli_gol_yok`, `${hLbl} Karşılıklı Gol Yok`, null, "Yok", ev.cf);
+                }
               }
             }
           } else if (gt === 2 && !per) {
@@ -461,6 +587,12 @@ export default async function handler(req, res) {
                     emit(base, "football.corners.ilk_5_kornere_ulasan_takim", "İlk 5 Kornere Ulaşan Takım", 5, ev.type === 2172 ? "Ev Sahibi" : "Deplasman", ev.cf);
                   }
                 }
+              } else if (eg.groupId === 1) {
+                for (const ev of evs) {
+                  if (ev.type === 1 || ev.type === 2 || ev.type === 3) {
+                    emit(base, "football.corners.korner_mac_sonucu", "Korner Maç Sonucu", null, ev.type === 1 ? "1" : ev.type === 2 ? "X" : "2", ev.cf);
+                  }
+                }
               }
             }
           } else if (gt === 8 && !per) {
@@ -481,6 +613,32 @@ export default async function handler(req, res) {
                   const ps = ev?.eventParams?.params || [];
                   if (ps[0] === "1" && ps[1] === "15" && (ev.type === 2860 || ev.type === 2861)) {
                     emit(base, "football.cards.ilk_15_dakika_kart_olur", "İlk 15 Dakika Kart Olur", 15, ev.type === 2860 ? "Olur" : "Olmaz", ev.cf);
+                  }
+                }
+              } else if (eg.groupId === 1) {
+                for (const ev of evs) {
+                  if (ev.type === 1) {
+                    emit(base, "football.cards.en_cok_kart_goren_takim", "En Çok Kart Gören Takım", null, "Ev Sahibi", ev.cf);
+                    emit(base, "football.cards.ev_sahibi_daha_fazla_kart_gorur", "Ev Sahibi Daha Fazla Kart Görür", null, "Evet", ev.cf);
+                  } else if (ev.type === 2) {
+                    emit(base, "football.cards.en_cok_kart_goren_takim", "En Çok Kart Gören Takım", null, "Eşit", ev.cf);
+                  } else if (ev.type === 3) {
+                    emit(base, "football.cards.en_cok_kart_goren_takim", "En Çok Kart Gören Takım", null, "Deplasman", ev.cf);
+                    emit(base, "football.cards.deplasman_daha_fazla_kart_gorur", "Deplasman Daha Fazla Kart Görür", null, "Evet", ev.cf);
+                  }
+                }
+              } else if (eg.groupId === 2) {
+                for (const ev of evs) {
+                  if (ev.parameter != null && (ev.type === 7 || ev.type === 8)) {
+                    emit(base, "football.cards.kart_handikap", "Kart Handikap", ev.parameter, ev.type === 7 ? `1 (${ev.parameter})` : `2 (${ev.parameter})`, ev.cf);
+                  }
+                }
+              } else if (eg.groupId === 15 || eg.groupId === 62) {
+                const isH = eg.groupId === 15;
+                const oT = isH ? 11 : 13, uT = isH ? 12 : 14;
+                for (const ev of evs) {
+                  if (ev.isCenter && (ev.type === oT || ev.type === uT)) {
+                    emit(base, isH ? "football.cards.ev_sahibi_kart_alt_ust" : "football.cards.deplasman_kart_alt_ust", isH ? "Ev Sahibi Kart Alt / Üst" : "Deplasman Kart Alt / Üst", ev.parameter, ev.type === oT ? "Üst" : "Alt", ev.cf);
                   }
                 }
               }
