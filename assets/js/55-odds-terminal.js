@@ -8176,10 +8176,10 @@
       window.__bultenLastLiveMarketsTotal = rawLiveTotal;
       try {
       sessionStorage.setItem("bulten_live_markets_floor", String(rawLiveTotal));
-      localStorage.setItem("bulten_live_markets_floor_v2", String(rawLiveTotal));
+      try { localStorage.removeItem("bulten_live_markets_floor_v2"); } catch (_) {}
     } catch (_) {}
     }
-    const totalLiveMarkets = (hasLivePool && rawLiveTotal < 100 && prevFloor >= 100) ? prevFloor : rawLiveTotal;
+    const totalLiveMarkets = rawLiveTotal;
 
     const cats = decorated
       .filter(c => !(liveOnly && hasLivePool) || c._liveCount > 0)
