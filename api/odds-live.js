@@ -310,7 +310,8 @@ function emit(base, marketId, marketLabel, line, outcome, cfVal, info = "") {
       };
       if (info) rec.info = info;
       rows.push(rec);
-    }
+      emitBasketCatalogAliases(emit, base, marketId, marketLabel, line, outcome, cfVal, info);
+}
 
     await Promise.all(games.map(async g => {
       const [infoData, evData] = await Promise.all([
