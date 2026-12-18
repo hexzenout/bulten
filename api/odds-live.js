@@ -173,7 +173,7 @@ export default async function handler(req, res) {
     ];
 
     const xStart = Date.now();
-    const xDeadline = xStart + 8400;
+    const xDeadline = xStart + 10200;
     const xLeft = () => Math.max(0, xDeadline - Date.now());
 
     let active = mirrors[0];
@@ -1232,16 +1232,18 @@ export default async function handler(req, res) {
 
         // Deep Basketball Subgames (Player Props + Team Stat Subgames: Faul, Serbest Atış, 2-Sayılık, 3-Sayılık, Ribaund)
         const bkRank = games.filter(x => x.sport === "basketball").findIndex(x => x.id === g.id);
-        if (bkRank >= 0 && bkRank < 1 && xLeft() > 1600 && infoData && Array.isArray(infoData.subGamesForMainGame)) {
+        if (bkRank >= 0 && bkRank < 2 && xLeft() > 900 && infoData && Array.isArray(infoData.subGamesForMainGame)) {
           const targetSgs = infoData.subGamesForMainGame.filter(s => {
-            const nm = String(s.name || s.gameName || s.typeName || s.title || s.periodName || "").trim();
+            const nm = String(s.name || s.gameName || s.typeName || s.title || s.periodName || s.TG || s.PN || "").trim();
             return /oyuncu|player|faul|foul|serbest|free\s*throw|iki\s*say|2-?point|üç\s*say|uc\s*say|üçlük|3-?point|ribaund|rebound/i.test(nm);
-          }).slice(0, 7);
+          }).slice(0, 8);
           await Promise.all(targetSgs.map(async (sgInfo) => {
-            const sgTitle = String(sgInfo.name || sgInfo.gameName || sgInfo.typeName || sgInfo.title || sgInfo.periodName || "").trim();
+            const sgId = sgInfo.id || sgInfo.CI || sgInfo.I;
+            if (!sgId) return;
+            const sgTitle = String(sgInfo.name || sgInfo.gameName || sgInfo.typeName || sgInfo.title || sgInfo.periodName || sgInfo.TG || sgInfo.PN || "").trim();
             const zip = await fetchJsonSafe(
-              `${active.base}/service-api/LineFeed/GetGameZip?id=${sgInfo.id}&lng=tr&cfview=0&isSubGames=false&GroupEvents=true&countevents=120&grMode=4`,
-              Math.min(1400, xLeft()),
+              `${active.base}/service-api/LineFeed/GetGameZip?id=${sgId}&lng=tr&cfview=0&isSubGames=false&GroupEvents=true&countevents=120&grMode=4`,
+              Math.min(2200, Math.max(900, xLeft())),
               xHeaders
             );
             const geList = zip?.Value?.GE || [];
@@ -1255,8 +1257,8 @@ export default async function handler(req, res) {
                 const evs = (eg.E || []).flat().filter(Boolean);
                 const gId = Number(eg.G);
                 for (const ev of evs) {
-                  const pl = String(ev?.PL?.N || "").trim();
-                  if (!pl || ev.C == null) continue;
+                  const pl = String(ev?.PL?.N || ev?.N || "").trim() || `Oyuncu #${ev.T || ""}`;
+                  if (ev.C == null) continue;
                   const line = ev.P != null ? Number(ev.P) : null;
                   if (gId === 7037) {
                     emit(base, `basket.player_props.${pSlug}oyuncu_sayi_alt_ust`, `${pfx}Oyuncu Sayı Alt / Üst`, line, `${pl} (${ev.T === 5673 ? "Üst" : "Alt"})`, ev.C);
