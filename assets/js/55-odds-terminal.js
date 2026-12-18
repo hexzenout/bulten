@@ -8165,11 +8165,19 @@
     const totalAllMarkets = decorated.reduce((s, c) => s + c._allCount, 0);
     const rawLiveTotal = decorated.reduce((s, c) => s + c._liveCount, 0);
     let storedFloor = 0;
-    try { storedFloor = Number(sessionStorage.getItem("bulten_live_markets_floor") || 0); } catch (_) {}
+    try {
+      storedFloor = Math.max(
+        Number(sessionStorage.getItem("bulten_live_markets_floor") || 0),
+        Number(localStorage.getItem("bulten_live_markets_floor_v2") || 0)
+      );
+    } catch (_) {}
     const prevFloor = Math.max(Number(window.__bultenLastLiveMarketsTotal || 0), storedFloor);
     if (hasLivePool && rawLiveTotal >= 100 && rawLiveTotal > prevFloor) {
       window.__bultenLastLiveMarketsTotal = rawLiveTotal;
-      try { sessionStorage.setItem("bulten_live_markets_floor", String(rawLiveTotal)); } catch (_) {}
+      try {
+      sessionStorage.setItem("bulten_live_markets_floor", String(rawLiveTotal));
+      localStorage.setItem("bulten_live_markets_floor_v2", String(rawLiveTotal));
+    } catch (_) {}
     }
     const totalLiveMarkets = (hasLivePool && rawLiveTotal < 100 && prevFloor >= 100) ? prevFloor : rawLiveTotal;
 
@@ -8873,53 +8881,43 @@
   }
 
   function getMarketCountWithCornerFallback(countMap, marketId) {
+    if (!countMap || typeof countMap.get !== "function") return 0;
     const direct = countMap.get(marketId) || 0;
     if (direct > 0) return direct;
     if (typeof marketId !== "string" || !marketId) return 0;
     const low = marketId.toLowerCase();
-    const candidates = new Set();
-
-    const addSym = (k) => {
-      if (!k || k === low) return;
-      candidates.add(k);
-      candidates.add(k.replace(/_0(?=_|$)/g, ""));
-      candidates.add(k.replace(/(\d+)_gol_alt_ust$/, "$1_0_gol_alt_ust"));
-      candidates.add(k.replace(/(\d+)_0_gol_alt_ust$/, "$1_gol_alt_ust"));
-    };
-
+    const keys = new Set([
+      low,
+      low.replace(/\.halves\./, ".goals."),
+      low.replace(/\.goals\./, ".halves."),
+      low.replace(/\.corners\./, ".corner."),
+      low.replace(/\.corner\./, ".corners."),
+      low.replace(/_alt_ust$/, "_ou"),
+      low.replace(/_ou$/, "_alt_ust"),
+      low.replace(/_ust$/, "_alt"),
+      low.replace(/_alt$/, "_ust"),
+      low.replace(/(\d+)_gol_alt_ust$/, "$1_0_gol_alt_ust"),
+      low.replace(/(\d+)_0_gol_alt_ust$/, "$1_gol_alt_ust"),
+      low.replace(/handikap_0_5/, "handicap_0_5"),
+      low.replace(/handicap_0_5/, "handikap_0_5"),
+      low.replace(/ilk_yari_/, "1y_"),
+      low.replace(/ikinci_yari_/, "2y_"),
+      low.replace(/^1y_/, "ilk_yari_"),
+      low.replace(/^2y_/, "ikinci_yari_")
+    ]);
+    for (const k of keys) {
+      const v = countMap.get(k) || 0;
+      if (v > 0) return v;
+    }
     if (low.includes("corner") || low.includes("korner")) {
-      [
-        low.replace(/_ust$/, "_alt"),
-        low.replace(/_alt$/, "_ust"),
-        low.replace(/_ou$/, "_alt_ou"),
-        low.replace(/_alt_ou$/, "_ou"),
-        low.replace(/_ou$/, "_u"),
-        low.replace(/_u$/, "_ou"),
-        low.replace(/\.total_(\d+_\d+)_ou$/, ".corners.$1_korner_alt"),
-        low.replace(/\.corners\.(\d+_\d+)_korner_alt$/, ".corner.total_$1_ou"),
-        "football.corner.total_ou",
-        "football.corners.toplam_korner_alt_ust"
-      ].forEach(addSym);
-    }
-
-    if (low.includes("yari") || low.includes("halves") || low.includes("handikap")) {
-      [
-        low.replace(/\.halves\./, ".goals."),
-        low.replace(/\.goals\./, ".halves."),
-        low.replace(/handikap_0_5/, "handicap_0_5"),
-        low.replace(/handicap_0_5/, "handikap_0_5"),
-        low.replace(/_alt_ust$/, "_ou"),
-        low.replace(/_ou$/, "_alt_ust"),
-        low.replace(/ilk_yari_/, "1y_"),
-        low.replace(/ikinci_yari_/, "2y_"),
-        low.replace(/^1y_/, "ilk_yari_"),
-        low.replace(/^2y_/, "ikinci_yari_")
-      ].forEach(addSym);
-    }
-
-    for (const key of candidates) {
-      const val = countMap.get(key) || countMap.get(marketId.replace(low, key)) || 0;
-      if (val > 0) return val;
+      for (const [k, v] of countMap.entries()) {
+        if (!v) continue;
+        const kl = String(k).toLowerCase();
+        if (kl.includes("corner") || kl.includes("korner")) {
+          if (low.includes("ilk_yari") && (kl.includes("1h") || kl.includes("first_half") || kl.includes("ilk_yari"))) return v;
+          if (low.includes("ikinci_yari") && (kl.includes("2h") || kl.includes("second_half") || kl.includes("ikinci_yari"))) return v;
+        }
+      }
     }
     return 0;
   }
