@@ -1018,6 +1018,47 @@ export default async function handler(req, res) {
               if (t1Yes || t1No) emit(base, `basket.quarter_wins.${qMap[0]}`, qMap[1], null, t1Yes ? "Evet" : "Hayır", ev.cf);
               else if (t2Yes || t2No) emit(base, `basket.quarter_wins.${qMap[2]}`, qMap[3], null, t2Yes ? "Evet" : "Hayır", ev.cf);
             }
+          } else if (eg.groupId === 1144) {
+            for (const ev of evs) {
+              if (ev.type === 2314 || ev.type === 2315 || ev.type === 2316 || ev.type === 2317) {
+                const isHome = ev.type === 2314 || ev.type === 2316;
+                emit(base, "basket.specials.galibiyet_farki", "Galibiyet Farkı", ev.parameter, `${isHome ? "1" : "2"} (${ev.parameter})`, ev.cf);
+              }
+            }
+          } else if (eg.groupId === 7733 || eg.groupId === 7735) {
+            for (const ev of evs) {
+              const isT1 = eg.groupId === 7733;
+              const isOver = ev.type === 6644 || ev.type === 6646;
+              const isUnder = ev.type === 6645 || ev.type === 6647;
+              if (isOver || isUnder) {
+                emit(base, "basket.main.handikap_ve_toplam_sayi", "Handikap ve Toplam Sayı", ev.parameter, `${isT1 ? "1" : "2"} & ${isOver ? "Üst" : "Alt"}`, ev.cf);
+              }
+            }
+          } else if (eg.groupId === 230 || eg.groupId === 232) {
+            const isHigh = eg.groupId === 232;
+            const mId = isHigh ? "basket.quarters.en_cok_sayi_olan_ceyrek" : "basket.quarters.en_az_sayi_olan_ceyrek";
+            const mLbl = isHigh ? "En Çok Sayı Olan Çeyrek" : "En Az Sayı Olan Çeyrek";
+            for (const ev of evs) {
+              emit(base, mId, mLbl, null, String(ev.type), ev.cf);
+            }
+          } else if (eg.groupId === 14 || eg.groupId === 90 || eg.groupId === 91 || eg.groupId === 92) {
+            const oeMap = {
+              14: ["basket.specials.toplam_sayi_tek_cift", "Toplam Sayı Tek / Çift", 182, 183],
+              90: ["basket.specials.toplam_sayi_tek_cift_uz_dahil", "Toplam Sayı Tek / Çift (Uz. Dahil)", 759, 761],
+              91: ["basket.team_points.takim_1_sayi_tek_cift", "Takım 1 Sayı Tek / Çift", 755, 757],
+              92: ["basket.team_points.takim_2_sayi_tek_cift", "Takım 2 Sayı Tek / Çift", 766, 767]
+            }[eg.groupId];
+            for (const ev of evs) {
+              if (ev.type === oeMap[2]) emit(base, oeMap[0], oeMap[1], null, "Çift", ev.cf);
+              else if (ev.type === oeMap[3]) emit(base, oeMap[0], oeMap[1], null, "Tek", ev.cf);
+            }
+          } else if (eg.groupId === 27) {
+            for (const ev of evs) {
+              if (ev.parameter != null && (ev.type === 424 || ev.type === 425 || ev.type === 426)) {
+                const out = ev.type === 424 ? "Ev Sahibi" : ev.type === 425 ? "Deplasman" : "Hiçbiri";
+                emit(base, "basket.specials.farkla_one_gecen_takim", "Farkla Öne Geçen Takım", ev.parameter, out, ev.cf);
+              }
+            }
           } else if (eg.groupId === 19 || eg.groupId === 45) {
             for (const ev of evs) {
               if (ev.type === 180 || ev.type === 181 || ev.type === 478 || ev.type === 479) {
@@ -1180,6 +1221,82 @@ export default async function handler(req, res) {
               }
             }
           }
+        }
+
+        // Deep Basketball Subgames (Player Props + Team Stat Subgames: Faul, Serbest Atış, 2-Sayılık, 3-Sayılık, Ribaund)
+        const bkRank = games.filter(x => x.sport === "basketball").findIndex(x => x.id === g.id);
+        if (bkRank >= 0 && bkRank < 2 && infoData && Array.isArray(infoData.subGamesForMainGame)) {
+          const targetSgs = infoData.subGamesForMainGame.filter(s => {
+            const nm = String(s.name || s.gameName || s.typeName || s.title || s.periodName || "").trim();
+            return /oyuncu|player|faul|foul|serbest|free\s*throw|iki\s*say|2-?point|üç\s*say|uc\s*say|üçlük|3-?point|ribaund|rebound/i.test(nm);
+          }).slice(0, 7);
+          await Promise.all(targetSgs.map(async (sgInfo) => {
+            const sgTitle = String(sgInfo.name || sgInfo.gameName || sgInfo.typeName || sgInfo.title || sgInfo.periodName || "").trim();
+            const zip = await fetchJsonSafe(
+              `${active.base}/service-api/LineFeed/GetGameZip?id=${sgInfo.id}&lng=tr&cfview=0&isSubGames=false&GroupEvents=true&countevents=120&grMode=4`,
+              2400,
+              xHeaders
+            );
+            const geList = zip?.Value?.GE || [];
+            if (!geList.length) return;
+            const isPlayer = /oyuncu|player/i.test(sgTitle);
+            if (isPlayer) {
+              const isQ1 = /1\.?\s*çeyrek|1\.?\s*ceyrek|1st\s*q/i.test(sgTitle) || Number(sgInfo.period) === 1;
+              const pfx = isQ1 ? "1. Çeyrek " : "";
+              const pSlug = isQ1 ? "ilk_ceyrek_" : "";
+              for (const eg of geList) {
+                const evs = (eg.E || []).flat().filter(Boolean);
+                const gId = Number(eg.G);
+                for (const ev of evs) {
+                  const pl = String(ev?.PL?.N || "").trim();
+                  if (!pl || ev.C == null) continue;
+                  const line = ev.P != null ? Number(ev.P) : null;
+                  if (gId === 7037) {
+                    emit(base, `basket.player_props.${pSlug}oyuncu_sayi_alt_ust`, `${pfx}Oyuncu Sayı Alt / Üst`, line, `${pl} (${ev.T === 5673 ? "Üst" : "Alt"})`, ev.C);
+                  } else if (gId === 3355) {
+                    emit(base, `basket.player_props.${pSlug}oyuncu_sayi_baraji`, `${pfx}Oyuncu Sayı Barajı`, line, `${pl} (${line}+)`, ev.C);
+                  } else if (gId === 755) {
+                    emit(base, `basket.player_props.${pSlug}oyuncu_ucluk_alt_ust`, `${pfx}Oyuncu Üçlük Alt / Üst`, line, `${pl} (${ev.T === 1495 ? "Üst" : "Alt"})`, ev.C);
+                  } else if (gId === 7035) {
+                    emit(base, `basket.player_props.${pSlug}oyuncu_sayi_ribaund_alt_ust`, `${pfx}Oyuncu Sayı + Ribaund Alt / Üst`, line, `${pl} (${ev.T === 5671 ? "Üst" : "Alt"})`, ev.C);
+                  } else if (gId === 8073) {
+                    emit(base, `basket.player_props.${pSlug}oyuncu_ribaund_asist_alt_ust`, `${pfx}Oyuncu Ribaund + Asist Alt / Üst`, line, `${pl} (${ev.T === 7141 ? "Üst" : "Alt"})`, ev.C);
+                  } else if (gId === 11293) {
+                    emit(base, `basket.player_props.${pSlug}oyuncu_alternatif_baraj`, `${pfx}Oyuncu Alternatif Baraj`, line, `${pl} (${line}+)`, ev.C);
+                  }
+                }
+              }
+            } else {
+              const statByG = {
+                883: ["basket.team_stats.fauller", "Fauller"],
+                928: ["basket.team_stats.serbest_atislar", "Sayıya Çevrilen Serbest Atışlar"],
+                924: ["basket.team_stats.iki_sayilik_atislar", "Sayıya Çevrilen İki Sayılık Atışlar"],
+                926: ["basket.team_stats.uc_sayilik_atislar", "Sayıya Çevrilen Üç Sayılık Atışlar"],
+                180: ["basket.team_stats.ribaundlar", "Ribaundlar"]
+              };
+              for (const eg of geList) {
+                const evs = (eg.E || []).flat().filter(Boolean);
+                const gId = Number(eg.G);
+                const cfg = statByG[gId];
+                if (cfg) {
+                  evs.forEach((ev, idx) => {
+                    if (ev.C != null) emit(base, cfg[0], cfg[1], ev.P != null ? Number(ev.P) : null, idx % 2 === 0 ? "1" : "2", ev.C);
+                  });
+                } else if (gId === 15 || gId === 62) {
+                  const st = statSubMatchers.find(m => m.re.test(sgTitle));
+                  if (st) {
+                    for (const ev of evs) {
+                      if (gId === 15 && (ev.T === 11 || ev.T === 12)) {
+                        emit(base, `basket.team_stats.${st.s1}`, st.l1, ev.P != null ? Number(ev.P) : null, ev.T === 11 ? "Üst" : "Alt", ev.C);
+                      } else if (gId === 62 && (ev.T === 13 || ev.T === 14)) {
+                        emit(base, `basket.team_stats.${st.s2}`, st.l2, ev.P != null ? Number(ev.P) : null, ev.T === 13 ? "Üst" : "Alt", ev.C);
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }));
         }
       }
     }));
