@@ -7837,6 +7837,7 @@
       ? `<section class="v546-live-sports-deck" aria-label="Özel Bahis Kayıtları"><div class="v546-hot-head"><div><span>ÖZEL BAHİSLER · ${fallbackSpecialRows.length} KAYIT</span><h3>Oyun Günün Özel Bahisleri</h3></div><button type="button" class="v541-poly-refresh-btn" data-market-reset="1"><i class="fa-solid fa-xmark"></i> Filtreyi Temizle</button></div><div class="v530-compare-list">${fallbackSpecialRows.map(r => `<section class="v530-compare-card"><div class="v530-compare-head"><strong>${escapeHtml(r.match || r.league || "Özel Bahis")}</strong><span>${escapeHtml(r.outcome || r.marketLabel || "Özel")} · <b>${escapeHtml(String(r.odds ?? r.odd ?? "-"))}</b></span></div><div class="v530-compare-meta">${escapeHtml(r.league || "")} · ${escapeHtml(r.bookmaker || r.source || "1xBet")}</div></section>`).join("")}</div></section>`
       : "";
     if (fallbackHtml && !groups.length) return fallbackHtml;
+    if (fallbackHtml && !liveDeck) return `${fallbackHtml}${compareHtml}`;
     if (liveDeck && !groups.length && !fallbackHtml) return liveDeck;
     const compareHtml = !groups.length ? "" : `<div class="v530-compare-list">${groups.slice(0, 60).map(g => {
       const first = g.rows[0];
