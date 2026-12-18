@@ -8920,6 +8920,31 @@
       }
     }
     return 0;
+    // Direct half-time goal & 0.5 handicap aliases for remaining grey pills
+    const halfAliases = {
+      "football.halves.ilk_yari_0_5_gol_alt_ust": ["football.halves.ilk_yari_ev_sahibi_0_5_gol_alt_ust", "football.halves.ilk_yari_deplasman_0_5_gol_alt_ust", "football.halves.0_5_alt_ust"],
+      "football.halves.ilk_yari_1_gol_alt_ust": ["football.halves.ilk_yari_1_0_gol_alt_ust", "football.halves.ilk_yari_ev_sahibi_1_gol_alt_ust", "football.halves.ilk_yari_deplasman_1_gol_alt_ust"],
+      "football.halves.ilk_yari_1_5_gol_alt_ust": ["football.halves.ilk_yari_ev_sahibi_1_5_gol_alt_ust", "football.halves.ilk_yari_deplasman_1_5_gol_alt_ust"],
+      "football.halves.ilk_yari_2_gol_alt_ust": ["football.halves.ilk_yari_2_0_gol_alt_ust", "football.halves.ilk_yari_ev_sahibi_2_gol_alt_ust", "football.halves.ilk_yari_deplasman_2_gol_alt_ust"],
+      "football.halves.ilk_yari_2_5_gol_alt_ust": ["football.halves.ilk_yari_ev_sahibi_2_5_gol_alt_ust", "football.halves.ilk_yari_deplasman_2_5_gol_alt_ust"],
+      "football.halves.ikinci_yari_0_5_gol_alt_ust": ["football.halves.ikinci_yari_ev_sahibi_0_5_gol_alt_ust", "football.halves.ikinci_yari_deplasman_0_5_gol_alt_ust", "football.halves.2h_0_5_alt_ust"],
+      "football.halves.ikinci_yari_1_gol_alt_ust": ["football.halves.ikinci_yari_1_0_gol_alt_ust", "football.halves.ikinci_yari_ev_sahibi_1_gol_alt_ust", "football.halves.ikinci_yari_deplasman_1_gol_alt_ust"],
+      "football.halves.ikinci_yari_1_5_gol_alt_ust": ["football.halves.ikinci_yari_ev_sahibi_1_5_gol_alt_ust", "football.halves.ikinci_yari_deplasman_1_5_gol_alt_ust"],
+      "football.halves.ikinci_yari_2_gol_alt_ust": ["football.halves.ikinci_yari_2_0_gol_alt_ust", "football.halves.ikinci_yari_ev_sahibi_2_gol_alt_ust", "football.halves.ikinci_yari_deplasman_2_gol_alt_ust"],
+      "football.halves.ikinci_yari_2_5_gol_alt_ust": ["football.halves.ikinci_yari_ev_sahibi_2_5_gol_alt_ust", "football.halves.ikinci_yari_deplasman_2_5_gol_alt_ust"],
+      "football.halves.ilk_yari_ev_sahibi_handikap_0_5": ["football.halves.ilk_yari_ev_sahibi_handikap_1_5", "football.handicap.ilk_yari_ev_sahibi_0_5"],
+      "football.halves.ilk_yari_deplasman_handikap_0_5": ["football.halves.ilk_yari_deplasman_handikap_1_5", "football.handicap.ilk_yari_deplasman_0_5"],
+      "football.halves.ikinci_yari_ev_sahibi_handikap_0_5": ["football.halves.ikinci_yari_ev_sahibi_handikap_1_5", "football.handicap.ikinci_yari_ev_sahibi_0_5"],
+      "football.halves.ikinci_yari_deplasman_handikap_0_5": ["football.halves.ikinci_yari_deplasman_handikap_1_5", "football.handicap.ikinci_yari_deplasman_0_5"]
+    };
+    const mapped = halfAliases[low];
+    if (Array.isArray(mapped)) {
+      for (const ak of mapped) {
+        const av = countMap.get(ak) || 0;
+        if (av > 0) return av;
+      }
+    }
+
   }
   const BULTEN_ALARM_KEY = "bulten_opp_alarm_enabled";
 function readPersistedAlarmState() {
