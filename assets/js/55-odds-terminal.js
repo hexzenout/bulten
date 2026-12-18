@@ -8143,16 +8143,6 @@
         return ka.name.localeCompare(kb.name, "tr", { numeric: true });
       });
       const liveMkts = sortedMkts.filter(m => (countMap.get(m.id) || 0) > 0);
-      if (hasLivePool && state.liveSportsOdds && Array.isArray(state.liveSportsOdds.records)) {
-        const prevMap = window.__bultenPrevLiveCatCounts || (window.__bultenPrevLiveCatCounts = new Map());
-        const curKey = `${sportKey || "all"}:${cat.id}`;
-        const prevCnt = prevMap.get(curKey) || 0;
-        if (prevCnt >= 15 && liveMkts.length > 0 && liveMkts.length < prevCnt * 0.45) {
-          // Kısmi/eksik havuzda kategori market sayısını aniden çökertme
-        } else if (liveMkts.length > 0) {
-          prevMap.set(curKey, Math.max(prevCnt, liveMkts.length));
-        }
-      }
       const visibleMkts = (liveOnly && hasLivePool) ? liveMkts : sortedMkts;
       return {
         ...cat,
