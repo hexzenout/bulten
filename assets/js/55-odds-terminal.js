@@ -8922,7 +8922,6 @@
         }
       }
     }
-    return 0;
     // Direct half-time goal & 0.5 handicap aliases for remaining grey pills
     const halfAliases = {
       "football.halves.ilk_yari_0_5_gol_alt_ust": ["football.halves.ilk_yari_ev_sahibi_0_5_gol_alt_ust", "football.halves.ilk_yari_deplasman_0_5_gol_alt_ust", "football.halves.0_5_alt_ust"],
@@ -8947,7 +8946,7 @@
         if (av > 0) return av;
       }
     }
-
+    return 0;
   }
   const BULTEN_ALARM_KEY = "bulten_opp_alarm_enabled";
 function readPersistedAlarmState() {
