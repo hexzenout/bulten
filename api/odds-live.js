@@ -2132,7 +2132,6 @@ export default async function handler(req, res) {
       metawinCount: enrichedMetaWin.length,
       opportunitiesCount: opportunities.length,
       matchesCount: uniqueMatches,
-      specialsDiag: globalThis.__BULTEN_SPECIALS_DIAG__ || null,
       sourcesActive: [
         enrichedXbet.length ? "1xBet Canlı (Ana + Derin Alt Marketler)" : null,
         enrichedStake.length ? "Stake Canlı (SSR)" : null,
