@@ -269,7 +269,20 @@ export default async function handler(req, res) {
     if (!games.length) return [];
 
     const rows = [];
-    function emit(base, marketId, marketLabel, line, outcome, cfVal, info = "") {
+    
+function emitBasketCatalogAliases(emit, base, marketId, marketLabel, line, outcome, cfVal, info = "") {
+  if (!marketId || typeof marketId !== "string") return;
+  if (marketId.includes("oyuncu_sayi_alt_ust")) emit(base, "basket.player_points_ou", marketLabel, line, outcome, cfVal, info);
+  if (marketId.includes("oyuncu_sayi_baraji") || marketId.includes("oyuncu_alternatif_baraj")) emit(base, "basket.player_alt_lines", marketLabel, line, outcome, cfVal, info);
+  if (marketId.includes("oyuncu_sayi_")) emit(base, "basket.player_points", marketLabel, line, outcome, cfVal, info);
+  if (marketId.includes("ribaund_asist")) emit(base, "basket.player_reb_ast", marketLabel, line, outcome, cfVal, info);
+  if (marketId.includes("faul")) emit(base, "basket.player_defense_foul", marketLabel, line, outcome, cfVal, info);
+  if (marketId === "basket.team1_points_ou") emit(base, "basket.team1_points_ou_2", marketLabel, line, outcome, cfVal, info);
+  if (marketId === "basket.team2_points_ou") emit(base, "basket.team2_points_ou_2", marketLabel, line, outcome, cfVal, info);
+  if (marketId === "basket.main.her_iki_takim_da_alt_ust_sayi_atar_uz_dahil") emit(base, "basket.both_teams_points_line_ou_ot", marketLabel, line, outcome, cfVal, info);
+}
+
+function emit(base, marketId, marketLabel, line, outcome, cfVal, info = "") {
       const odd = Number(Number(cfVal).toFixed(2));
       if (!Number.isFinite(odd) || odd < 1.02 || odd > 25) return;
       const rec = {
