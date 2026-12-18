@@ -595,6 +595,62 @@ export default async function handler(req, res) {
                 }
               }
             }
+          } else if (gt === 2 && (per === 1 || per === 2)) {
+            const hcSlug = per === 1 ? "ilk_yari" : "ikinci_yari";
+            const hcLbl = per === 1 ? "İlk Yarı" : "İkinci Yarı";
+            for (const eg of (sg.eventGroups || [])) {
+              const evs = flattenEvents(eg);
+              if (eg.groupId === 17) {
+                for (const ev of evs) {
+                  const p = ev.parameter != null ? Number(ev.parameter) : null;
+                  const out = ev.type === 9 ? "Üst" : ev.type === 10 ? "Alt" : "";
+                  if (!out || p == null) continue;
+                  if (ev.isCenter || p === 4.5) {
+                    emit(base, `football.corners.${hcSlug}_korner_alt_ust`, `${hcLbl} Korner Alt / Üst`, p, out, ev.cf);
+                  }
+                  if ([2.5, 3.5, 4.5, 5.5].includes(p)) {
+                    const pSlug = String(p).replace(".", "_");
+                    emit(base, `football.corners.${hcSlug}_${pSlug}_korner_alt_ust`, `${hcLbl} ${p} Korner Alt / Üst`, p, out, ev.cf);
+                  }
+                }
+              } else if (eg.groupId === 1) {
+                for (const ev of evs) {
+                  if (ev.type === 1 || ev.type === 2 || ev.type === 3) {
+                    emit(base, `football.corners.${hcSlug}_en_cok_korner`, `${hcLbl} En Çok Korner`, null, ev.type === 1 ? "Ev Sahibi" : ev.type === 2 ? "Eşit" : "Deplasman", ev.cf);
+                  }
+                }
+              } else if (eg.groupId === 15 || eg.groupId === 62) {
+                const isH = eg.groupId === 15;
+                const oT = isH ? 11 : 13, uT = isH ? 12 : 14;
+                const sSlug = isH ? "ev_sahibi" : "deplasman";
+                const sLbl = isH ? "Ev Sahibi" : "Deplasman";
+                for (const ev of evs) {
+                  if (ev.parameter == null || (ev.type !== oT && ev.type !== uT)) continue;
+                  const p = Number(ev.parameter);
+                  if (![0.5, 1, 1.5, 2, 2.5].includes(p)) continue;
+                  const pDisp = Number.isInteger(p) ? String(p) : String(p);
+                  const pSlug = pDisp.replace(".", "_");
+                  emit(base, `football.corners.${sSlug}_${hcSlug}_korner_${pSlug}_alt_ust`, `${sLbl} ${hcLbl} Korner ${pDisp} Alt / Üst`, p, ev.type === oT ? "Üst" : "Alt", ev.cf);
+                }
+              }
+            }
+          } else if (gt === 8 && (per === 1 || per === 2)) {
+            const hcSlug = per === 1 ? "ilk_yari" : "ikinci_yari";
+            const hcLbl = per === 1 ? "İlk Yarı" : "İkinci Yarı";
+            for (const eg of (sg.eventGroups || [])) {
+              if (eg.groupId !== 17) continue;
+              for (const ev of flattenEvents(eg)) {
+                const p = ev.parameter != null ? Number(ev.parameter) : null;
+                const out = ev.type === 9 ? "Üst" : ev.type === 10 ? "Alt" : "";
+                if (!out || p == null) continue;
+                if (ev.isCenter || p === 1.5 || p === 2.5) {
+                  emit(base, `football.cards.${hcSlug}_kart_alt_ust`, `${hcLbl} Kart Alt / Üst`, p, out, ev.cf);
+                }
+                if (p === 0.5) {
+                  emit(base, `football.cards.${hcSlug}_kart_olur`, `${hcLbl} Kart Olur`, 0.5, ev.type === 9 ? "Olur" : "Olmaz", ev.cf);
+                }
+              }
+            }
           } else if (gt === 8 && !per) {
             // Yellow Cards + First 15 Mins Card
             for (const eg of (sg.eventGroups || [])) {
@@ -650,6 +706,28 @@ export default async function handler(req, res) {
                 for (const ev of flattenEvents(eg)) {
                   if (ev.type === 11991 || ev.type === 11990) {
                     emit(base, "football.cards.kirmizi_kart_olur_olmaz", "Kırmızı Kart Olur / Olmaz", null, ev.type === 11991 ? "Olur" : "Olmaz", ev.cf);
+                  }
+                }
+              } else if (eg.groupId === 1) {
+                for (const ev of flattenEvents(eg)) {
+                  if (ev.type === 1) {
+                    emit(base, "football.cards.en_cok_kart_goren_takim", "En Çok Kart Gören Takım", null, "Ev Sahibi", ev.cf);
+                    emit(base, "football.cards.ev_sahibi_daha_fazla_kart_gorur", "Ev Sahibi Daha Fazla Kart Görür", null, "Evet", ev.cf);
+                  } else if (ev.type === 2) {
+                    emit(base, "football.cards.en_cok_kart_goren_takim", "En Çok Kart Gören Takım", null, "Eşit", ev.cf);
+                  } else if (ev.type === 3) {
+                    emit(base, "football.cards.en_cok_kart_goren_takim", "En Çok Kart Gören Takım", null, "Deplasman", ev.cf);
+                    emit(base, "football.cards.deplasman_daha_fazla_kart_gorur", "Deplasman Daha Fazla Kart Görür", null, "Evet", ev.cf);
+                  }
+                }
+              }
+            }
+          } else if (gt === 43 || String(meta.name || meta.gameName || "").includes("Hızlı")) {
+            for (const eg of (sg.eventGroups || [])) {
+              if (eg.groupId === 11527) {
+                for (const ev of flattenEvents(eg)) {
+                  if (ev.type === 16537 || ev.type === 16538) {
+                    emit(base, "football.corners.ilk_5_dakika_korner_olur_olmaz", "İlk 5 Dakika Korner Olur / Olmaz", 5, ev.type === 16537 ? "Olur" : "Olmaz", ev.cf, "1xBet İlk 5 Dakika Hızlı Etkinlik.");
                   }
                 }
               }
