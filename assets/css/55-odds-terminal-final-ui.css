@@ -1061,3 +1061,5 @@
   .v1384-mkt-actions { width: 100%; }
   .v1384-mkt-live-toggle, .v1384-mkt-expand-btn { flex: 1; justify-content: center; }
 }
+
+#odds-v546-market-search { padding-left: 36px !important; }
