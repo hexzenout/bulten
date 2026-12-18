@@ -7816,7 +7816,13 @@
     }
     const liveDeck = renderLiveSportsMatchesDeck();
     const groups = compareGroups();
-    if (liveDeck && !groups.length) return liveDeck;
+    const fallbackSpecialRows = (!groups.length && hasMarketFilter && String(state.marketId || "").includes("special"))
+      ? allSportsPool().filter(r => isSpecialsRecord(r) && (!state.marketId || state.marketId === "all" || r.marketId === state.marketId || r.matchedMarketId === state.marketId)).slice(0, 40)
+      : [];
+    const fallbackHtml = fallbackSpecialRows.length
+      ? `<section class="v546-live-sports-deck" aria-label="Özel Bahis Kayıtları"><div class="v530-compare-list">${fallbackSpecialRows.map(r => `<section class="v530-compare-card"><div class="v530-compare-head"><strong>${esc(r.match || r.league || "Özel Bahis")}</strong><span>${esc(r.outcome || r.marketLabel || "Özel")} · <b>${esc(r.odds ?? r.odd ?? "-")}</b></span></div><div class="v530-compare-meta">${esc(r.league || "")} · ${esc(r.bookmaker || r.source || "1xBet")}</div></section>`).join("")}</div></section>`
+      : "";
+    if (liveDeck && !groups.length && !fallbackHtml) return liveDeck;
     const compareHtml = !groups.length ? "" : `<div class="v530-compare-list">${groups.slice(0, 60).map(g => {
       const first = g.rows[0];
       const best = first;
@@ -7835,7 +7841,7 @@
         </div>
       </section>`;
     }).join("")}</div>`;
-    if (liveDeck) return `${liveDeck}${compareHtml}`;
+    if (liveDeck) return `${liveDeck}${compareHtml}${fallbackHtml}`;
     if (allSportsPool().length > 0) {
       const activeMeta = state.marketId !== "all" ? marketMap()[state.marketId] : null;
       const pickedLabel = activeMeta ? (activeMeta.label || activeMeta.name) : "Seçili market";
