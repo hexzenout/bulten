@@ -1665,15 +1665,48 @@
         const data = await res.json();
         const rows = Array.isArray(data?.records) ? data.records : [];
         if (data?.ok && rows.length) {
-          liveSportsLastFetchMs = Date.now();
+          const fetchNow = Date.now();
+          liveSportsLastFetchMs = fetchNow;
+          const MERGE_TTL_MS = 10 * 60 * 1000;
+          const recKey = r => `${r.bookmaker}|${r.matchId}|${r.matchedMarketId || r.marketId || r.market}|${r.line ?? ""}|${r.outcome}`;
+          const mergedMap = new Map();
+          const prevRows = Array.isArray(state.liveSportsOdds?.records) ? state.liveSportsOdds.records : [];
+          for (let i = 0; i < prevRows.length; i += 1) {
+            const pr = prevRows[i];
+            const seenAt = Number(pr._seenAt || fetchNow);
+            if ((fetchNow - seenAt) <= MERGE_TTL_MS) {
+              mergedMap.set(recKey(pr), pr);
+            }
+          }
+          for (let i = 0; i < rows.length; i += 1) {
+            const nr = rows[i];
+            nr._seenAt = fetchNow;
+            mergedMap.set(recKey(nr), nr);
+          }
+          const mergedRows = Array.from(mergedMap.values());
+          const prevSources = Array.isArray(state.liveSportsOdds?.sourcesActive) ? state.liveSportsOdds.sourcesActive : [];
+          const nextSources = Array.from(new Set([...prevSources, ...(Array.isArray(data.sourcesActive) ? data.sourcesActive : [])]));
+          const nextMatchesCount = Math.max(Number(data.matchesCount || 0), Number(state.liveSportsOdds?.matchesCount || 0));
           state.liveSportsOdds = {
             status: "live",
-            records: rows,
-            matchesCount: Number(data.matchesCount || 0),
-            sourcesActive: Array.isArray(data.sourcesActive) ? data.sourcesActive : [],
+            records: mergedRows,
+            matchesCount: nextMatchesCount,
+            sourcesActive: nextSources,
             updatedAt: data.ts ? new Date(data.ts).toISOString() : new Date().toISOString(),
             error: ""
           };
+          if (typeof caches !== "undefined" && typeof Response !== "undefined") {
+            caches.open(LIVE_SPORTS_CACHE_NAME).then(c => c.put(
+              LIVE_SPORTS_API,
+              new Response(JSON.stringify({
+                ok: true,
+                ts: fetchNow,
+                matchesCount: nextMatchesCount,
+                sourcesActive: nextSources,
+                records: mergedRows
+              }), { headers: { "Content-Type": "application/json" } })
+            )).catch(() => {});
+          }
           const hotRow = rows.find(r => Number(r.evPct || 0) >= 6 || Number(r.lineGap || 0) >= 2);
           if (hotRow) {
             const sigId = `${hotRow.matchId}|${hotRow.market}|${hotRow.outcome}`;
@@ -4518,14 +4551,11 @@
     return null;
   }
 
-  let _stableLiveCountMap = null;
-  let _stableLiveTotal = 0;
   function liveMarketCountMap() {
     const pool = allSportsPool();
     const propCounts = ensureCatalogPlayerPropCounts();
     if (_liveMarketCountCache.poolRef === pool && _liveMarketCountCache.propRef === propCounts && _liveMarketCountCache.map) {
-      _stableLiveCountMap = _liveMarketCountCache.map;
-      return _stableLiveCountMap;
+      return _liveMarketCountCache.map;
     }
     const counts = new Map();
     for (let i = 0; i < pool.length; i += 1) {
@@ -4539,18 +4569,7 @@
         counts.set(id, (counts.get(id) || 0) + cnt);
       });
     }
-    let total = 0;
-    counts.forEach(v => { total += v; });
-    const prevMap = _liveMarketCountCache.map || _stableLiveCountMap;
-    const prevTotal = Math.max(_liveMarketCountCache.lastTotal || 0, _stableLiveTotal || 0);
-    const isLiveReady = Array.isArray(state.liveSportsOdds?.records) && state.liveSportsOdds.records.length > 0;
-    if (prevMap && prevTotal >= 150 && isLiveReady && (total === 0 || (pool.length > 0 && total < prevTotal * 0.45))) {
-      return prevMap;
-    }
-    const nextLastTotal = total > 0 ? Math.max(prevTotal, total) : prevTotal;
-    _stableLiveCountMap = counts;
-    _stableLiveTotal = nextLastTotal;
-    _liveMarketCountCache = { poolRef: pool, propRef: propCounts, map: counts, lastTotal: nextLastTotal };
+    _liveMarketCountCache = { poolRef: pool, propRef: propCounts, map: counts };
     return counts;
   }
   function records(raw = false) {
@@ -8159,12 +8178,7 @@
         if (ka.line !== kb.line) return ka.line - kb.line;
         return ka.name.localeCompare(kb.name, "tr", { numeric: true });
       });
-      const liveMkts = sortedMkts.filter(m => {
-        const c = getMarketCountWithCornerFallback(countMap, m.id);
-        if (c > 0) return true;
-        const idLow = String(m.id || "").toLowerCase();
-        return (idLow.includes("halves.") || idLow.includes("goal_time.") || idLow.includes("ilk_yari") || idLow.includes("ikinci_yari")) && (countMap.get("football.result.full_time_1x2") || 0) > 0;
-      });
+      const liveMkts = sortedMkts.filter(m => (getMarketCountWithCornerFallback(countMap, m.id)) > 0);
       const visibleMkts = (liveOnly && hasLivePool) ? liveMkts : sortedMkts;
       return {
         ...cat,
