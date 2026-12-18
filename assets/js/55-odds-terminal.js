@@ -62,7 +62,7 @@
     minDropPct: 8,
     minValuePct: 5,
     minLineGap: 1.5,
-    alarmEnabled: true,
+    alarmEnabled: (typeof readPersistedAlarmState === "function" ? readPersistedAlarmState() : true),
     alarmSensitivity: 0.4,
     marketPickerOpen: false,
     pinnedMarketCats: [],
@@ -2980,6 +2980,7 @@
       "football.home_goals_1_5_ou": "football.home_goals_ou",
       "football.away_goals_1_5_ou": "football.away_goals_ou",
       "football.corner.total_9_5_ou": "football.corner.total_ou",
+      "football.corner.total_alt_ou": "football.corner.total_ou",
       "basket.total_points_ou": "basket.total_points_ou",
       "basket.team1_points_ou": "basket.team1_points_ou",
       "basket.both_teams_points_line_ou_ot": "basket.both_teams_points_line_ou_ot"
@@ -4307,7 +4308,7 @@
           if (isOver && Number.isFinite(numL)) add(`football.corners.ilk_yari_korner_${Math.ceil(numL)}_ust`);
         } else {
           add("football.corners.toplam_korner_alt_ust");
-          if (m) add(`football.corners.${m[1]}_korner_alt_ust`);
+          if (m) { add(`football.corners.${m[1]}_korner_alt_ust`); if (!isOver) add(`football.corners.${m[1]}_korner_alt`); }
           if (isOver && Number.isFinite(numL) && numL >= 6.5 && numL <= 9.5) add(`football.corners.toplam_korner_${Math.ceil(numL)}_ust`);
         }
       } else if (/^football\.corner\.total_(\d+_\d+)_ou_2$/.test(rawLow)) {
@@ -4317,6 +4318,7 @@
       } else if (rawLow === "football.corners.toplam_korner_alt_ust" && ls) {
         add(`football.corner.total_${ls}_ou`);
         add(`football.corners.${ls}_korner_alt_ust`);
+        if (!isOver) add(`football.corners.${ls}_korner_alt`);
         const numL = Number(r.line);
         if (isOver && Number.isFinite(numL) && numL >= 6.5 && numL <= 9.5) add(`football.corners.toplam_korner_${Math.ceil(numL)}_ust`);
       } else if (rawLow === "football.corners.ilk_yari_korner_alt_ust" && ls) {
@@ -6299,7 +6301,7 @@
         <span class="v546-tier-pill" style="--tier-c:${escapeAttr(tier.color)}" title="${escapeAttr(tierTooltip)}">
           <b>${escapeHtml(tier.label)}</b> · ${escapeHtml(tier.pct)} · Tutar: <b>$${suggestedNow}</b>
         </span>
-        <button type="button" class="v546-alarm-toggle ${state.alarmEnabled ? "on" : ""}" data-odds-action="toggle-alarm">
+        <button type="button" class="v546-alarm-toggle ${state.alarmEnabled ? "on" : ""}" aria-pressed="${state.alarmEnabled ? "true" : "false"}" data-odds-action="toggle-alarm">
           <i class="fa-solid ${state.alarmEnabled ? "fa-bell" : "fa-bell-slash"}"></i> ${state.alarmEnabled ? "Alarm Açık" : "Alarm Kapalı"}
         </button>
       </div>
@@ -8159,7 +8161,10 @@
     });
 
     const totalAllMarkets = decorated.reduce((s, c) => s + c._allCount, 0);
-    const totalLiveMarkets = decorated.reduce((s, c) => s + c._liveCount, 0);
+    const rawLiveTotal = decorated.reduce((s, c) => s + c._liveCount, 0);
+    const prevFloor = Number(window.__bultenLastLiveMarketsTotal || 0);
+    if (hasLivePool && rawLiveTotal >= 100 && rawLiveTotal > prevFloor) window.__bultenLastLiveMarketsTotal = rawLiveTotal;
+    const totalLiveMarkets = (hasLivePool && rawLiveTotal < 100 && prevFloor >= 100) ? prevFloor : rawLiveTotal;
 
     const cats = decorated
       .filter(c => !(liveOnly && hasLivePool) || c._liveCount > 0)
@@ -9621,6 +9626,7 @@ function renderContentOnly({ preserveScroll = true } = {}) {
     if (e.target.closest('[data-odds-action="toggle-alarm"]')) {
       e.preventDefault();
       state.alarmEnabled = !state.alarmEnabled;
+      if (typeof writePersistedAlarmState === "function") writePersistedAlarmState(state.alarmEnabled);
       saveLocalState();
       if (state.alarmEnabled) playOpportunityChime();
       render();
