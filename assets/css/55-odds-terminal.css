@@ -7186,3 +7186,25 @@
 }
 
 #odds-v546-market-search { padding-left: 36px !important; }
+
+/* bulten-search-icon-override */
+.v546-market-search-panel .v1384-mkt-search-wrap {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+}
+.v546-market-search-panel .v1384-mkt-search-wrap > i.fa-magnifying-glass,
+.v546-market-search-panel .v1384-mkt-search-wrap > svg {
+  position: absolute !important;
+  left: 14px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  margin: 0 !important;
+  pointer-events: none !important;
+  z-index: 3 !important;
+}
+.v546-market-search-panel .v1384-mkt-search-wrap > input#odds-v546-market-search {
+  width: 100% !important;
+  padding: 10px 14px 10px 42px !important;
+  text-indent: 0 !important;
+}
