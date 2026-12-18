@@ -926,21 +926,43 @@ export default async function handler(req, res) {
 
 
     // Oyun Günün Özel Bahisleri (1413697 - enhanced-daily-specials)
+    const specialsDiag = { mirror: active?.domain || null, games: 0, emitted: 0, error: null };
     try {
-      const champZip = await fetchJsonSafe(
-        `${active.base}/service-api/LineFeed/GetChampZip?champ=1413697&lng=tr&country=${active.fc}&gr=${active.gr}`,
-        4500,
-        xHeaders
-      );
-      const cVal = champZip?.Value || {};
-      const cGames = Array.isArray(cVal.G) ? cVal.G : [];
+      const candidateMirrors = [active, ...(Array.isArray(mirrors) ? mirrors : [])].filter(Boolean);
+      const seenBases = new Set();
+      let picked = null;
+      let cVal = {};
+      let cGames = [];
+
+      for (const m of candidateMirrors) {
+        if (!m?.base || seenBases.has(m.base)) continue;
+        seenBases.add(m.base);
+        const cz = await fetchJsonSafe(
+          `${m.base}/service-api/LineFeed/GetChampZip?champ=1413697&lng=tr&country=${m.fc}&gr=${m.gr}`,
+          4500,
+          xHeaders
+        );
+        const val = cz?.Value || {};
+        const games = Array.isArray(val.G) ? val.G : [];
+        if (games.length) {
+          picked = m;
+          cVal = val;
+          cGames = games;
+          break;
+        }
+      }
+
+      specialsDiag.mirror = picked?.domain || active?.domain || null;
+      specialsDiag.games = cGames.length;
+
       const cLeague = String(cVal.L || "Oyun Günün Özel Bahisleri").trim();
       const targetGames = cGames.slice(0, 6);
+      const mUse = picked || active;
       const gameZips = await Promise.all(targetGames.map(async g => {
         const gid = Number(g?.I || 0);
         if (!gid) return null;
         const gz = await fetchJsonSafe(
-          `${active.base}/service-api/LineFeed/GetGameZip?id=${gid}&lng=tr&country=${active.fc}&gr=${active.gr}`,
+          `${mUse.base}/service-api/LineFeed/GetGameZip?id=${gid}&lng=tr&country=${mUse.fc}&gr=${mUse.gr}`,
           4500,
           xHeaders
         );
@@ -952,7 +974,7 @@ export default async function handler(req, res) {
         const { g, gz } = item;
         const gid = Number(gz?.I || g?.I || 0);
         const startTs = Number(gz?.S || g?.S || 0);
-        if (startTs && startTs < nowSec - 7200) continue;
+        if (startTs && startTs < nowSec - 86400) continue;
         const kickoff = startTs ? new Date(startTs * 1000).toISOString() : new Date(nowSec * 1000).toISOString();
         const hoursLeft = startTs ? Number(((startTs - nowSec) / 3600).toFixed(1)) : 0;
         const title = String(gz?.O1 || g?.O1 || cLeague).trim();
@@ -987,9 +1009,13 @@ export default async function handler(req, res) {
             cfVal,
             "1xBet Oyun Günün Özel Bahisleri"
           );
+          specialsDiag.emitted += 1;
         }
       }
-    } catch (_) {}
+    } catch (err) {
+      specialsDiag.error = String(err?.message || err);
+    }
+    globalThis.__BULTEN_SPECIALS_DIAG__ = specialsDiag;
 
     return rows;
   }
@@ -2106,6 +2132,7 @@ export default async function handler(req, res) {
       metawinCount: enrichedMetaWin.length,
       opportunitiesCount: opportunities.length,
       matchesCount: uniqueMatches,
+      specialsDiag: globalThis.__BULTEN_SPECIALS_DIAG__ || null,
       sourcesActive: [
         enrichedXbet.length ? "1xBet Canlı (Ana + Derin Alt Marketler)" : null,
         enrichedStake.length ? "Stake Canlı (SSR)" : null,
