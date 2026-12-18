@@ -1602,7 +1602,7 @@
     return livePolymarketPromise;
   }
 
-  const LIVE_SPORTS_CACHE_NAME = "bulten-odds-live-v3";
+  const LIVE_SPORTS_CACHE_NAME = "bulten-odds-live-v4";
   let liveSportsCacheHydrated = false;
 
   async function hydrateLiveSportsFromCache() {
@@ -1611,6 +1611,7 @@
     try {
       const cache = await caches.open(LIVE_SPORTS_CACHE_NAME);
       const cachedRes = await cache.match(LIVE_SPORTS_API);
+      if (cachedRes && cachedRes.headers && cachedRes.headers.get("x-bulten-skip-hydrate") === "1") return;
       if (!cachedRes) return;
       const data = await cachedRes.json();
       const rows = Array.isArray(data?.records) ? data.records : [];
