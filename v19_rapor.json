@@ -1,5 +1,5 @@
 {
-    "up": "06:56",
+    "up": "16:54",
     "mode": "fixture",
     "veriler": [
         {
@@ -47,10 +47,9 @@
             "tm": "06:30",
             "vip": 100,
             "tv": "Prime Video",
-            "nesine": 1,
-            "sc": "9 - 8",
-            "st": "live",
-            "mn": "1Ç"
+            "sc": "108 - 116",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -59,7 +58,10 @@
             "m": "Earthfriends Tokyo Z - Tokyo United BC",
             "dt": "2026-12-26",
             "tm": "07:05",
-            "vip": 71
+            "vip": 71,
+            "sc": "62 - 72",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -68,7 +70,10 @@
             "m": "Niigata - Tokyo Hachioji Trains",
             "dt": "2026-12-26",
             "tm": "07:05",
-            "vip": 71
+            "vip": 71,
+            "sc": "75 - 82",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -77,7 +82,10 @@
             "m": "Fukuoka - Kagoshima Rebnise",
             "dt": "2026-12-26",
             "tm": "08:05",
-            "vip": 71
+            "vip": 71,
+            "sc": "65 - 69",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -86,7 +94,10 @@
             "m": "Kagawa Five Arrows - Ehime Orange Vikings",
             "dt": "2026-12-26",
             "tm": "08:05",
-            "vip": 71
+            "vip": 71,
+            "sc": "84 - 80",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -96,7 +107,10 @@
             "dt": "2026-12-26",
             "tm": "08:05",
             "vip": 71,
-            "tv": "Premier Sports Rugby"
+            "tv": "Premier Sports Rugby",
+            "sc": "94 - 57",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -105,7 +119,10 @@
             "m": "Aomori - Gifu Swoops",
             "dt": "2026-12-26",
             "tm": "09:05",
-            "vip": 71
+            "vip": 71,
+            "sc": "85 - 87",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -114,7 +131,10 @@
             "m": "Fukushima - Koshigaya Alphas",
             "dt": "2026-12-26",
             "tm": "09:05",
-            "vip": 71
+            "vip": 71,
+            "sc": "83 - 86",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -123,7 +143,10 @@
             "m": "Iwate - Nara",
             "dt": "2026-12-26",
             "tm": "09:05",
-            "vip": 71
+            "vip": 71,
+            "sc": "92 - 77",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -132,7 +155,10 @@
             "m": "Kanazawa - Yokohama Excellence",
             "dt": "2026-12-26",
             "tm": "09:05",
-            "vip": 71
+            "vip": 71,
+            "sc": "86 - 106",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -141,7 +167,10 @@
             "m": "Tachikawa Dice - Shizuoka",
             "dt": "2026-12-26",
             "tm": "09:05",
-            "vip": 71
+            "vip": 71,
+            "sc": "82 - 83",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -150,7 +179,10 @@
             "m": "Tokushima Gambarous - Tryhoop Okayama",
             "dt": "2026-12-26",
             "tm": "09:05",
-            "vip": 71
+            "vip": 71,
+            "sc": "77 - 58",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -161,7 +193,9 @@
             "tm": "11:30",
             "vip": 76,
             "tv": "Euroleague TV",
-            "nesine": 1
+            "sc": "92 - 98",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -170,7 +204,10 @@
             "m": "Dinamo Vladivostok - Enisey Krasnoyarsk",
             "dt": "2026-12-26",
             "tm": "12:30",
-            "vip": 72
+            "vip": 72,
+            "sc": "72 - 83",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "basketbol",
@@ -180,7 +217,10 @@
             "dt": "2026-12-26",
             "tm": "13:00",
             "vip": 79,
-            "tv": "beIN Sports 5, beIN Sports Haber"
+            "tv": "beIN Sports 5, beIN Sports Haber",
+            "sc": "74 - 98",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "futbol",
@@ -190,7 +230,10 @@
             "dt": "2026-12-26",
             "tm": "15:30",
             "vip": 99,
-            "tv": "beIN Sports 3"
+            "tv": "beIN Sports 3",
+            "sc": "2 - 0",
+            "st": "live",
+            "mn": "67'"
         },
         {
             "t": "basketbol",
@@ -200,7 +243,10 @@
             "dt": "2026-12-26",
             "tm": "15:30",
             "vip": 79,
-            "tv": "beIN Sports 5"
+            "tv": "beIN Sports 5",
+            "sc": "52 - 53",
+            "st": "live",
+            "mn": "3Ç"
         },
         {
             "t": "futbol",
@@ -211,7 +257,9 @@
             "tm": "15:30",
             "vip": 70,
             "tv": "Sky Sports+",
-            "nesine": 1
+            "sc": "1 - 1",
+            "st": "live",
+            "mn": "68'"
         },
         {
             "t": "futbol",
@@ -222,7 +270,9 @@
             "tm": "15:30",
             "vip": 70,
             "tv": "S Sport Plus",
-            "nesine": 1
+            "sc": "1 - 0",
+            "st": "live",
+            "mn": "68'"
         },
         {
             "t": "basketbol",
@@ -292,7 +342,8 @@
             "dt": "2026-12-26",
             "tm": "18:00",
             "vip": 79,
-            "tv": "beIN Sports 5"
+            "tv": "beIN Sports 5",
+            "nesine": 1
         },
         {
             "t": "futbol",
@@ -366,7 +417,7 @@
             "dt": "2026-12-26",
             "tm": "18:00",
             "vip": 70,
-            "tv": "Sky Sports+",
+            "tv": "beIN Sports 4",
             "nesine": 1
         },
         {
@@ -452,7 +503,8 @@
             "dt": "2026-12-26",
             "tm": "20:30",
             "vip": 79,
-            "tv": "beIN Sports 5"
+            "tv": "beIN Sports 5",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -495,7 +547,8 @@
             "dt": "2026-12-26",
             "tm": "21:00",
             "vip": 100,
-            "tv": "Prime Video"
+            "tv": "Prime Video",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -565,7 +618,8 @@
             "dt": "2026-12-26",
             "tm": "23:30",
             "vip": 100,
-            "tv": "Prime Video, S Sport Plus, S Sport"
+            "tv": "Prime Video, S Sport Plus, S Sport",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -575,7 +629,8 @@
             "dt": "2026-12-27",
             "tm": "01:10",
             "vip": 100,
-            "tv": "Prime Video"
+            "tv": "Prime Video",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -585,7 +640,8 @@
             "dt": "2026-12-27",
             "tm": "02:10",
             "vip": 100,
-            "tv": "Prime Video"
+            "tv": "Prime Video",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -595,7 +651,8 @@
             "dt": "2026-12-27",
             "tm": "03:10",
             "vip": 100,
-            "tv": "Prime Video, S Sport 2"
+            "tv": "Prime Video, S Sport 2",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -603,9 +660,10 @@
             "f": "us",
             "m": "Chicago Bulls - Detroit Pistons",
             "dt": "2026-12-27",
-            "tm": "04:00",
+            "tm": "04:10",
             "vip": 100,
-            "tv": "Prime Video"
+            "tv": "Prime Video",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -615,7 +673,8 @@
             "dt": "2026-12-27",
             "tm": "04:10",
             "vip": 100,
-            "tv": "Prime Video"
+            "tv": "Prime Video",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -625,7 +684,8 @@
             "dt": "2026-12-27",
             "tm": "06:40",
             "vip": 100,
-            "tv": "Prime Video"
+            "tv": "Prime Video",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -635,7 +695,8 @@
             "dt": "2026-12-27",
             "tm": "07:00",
             "vip": 76,
-            "tv": "ESPN"
+            "tv": "ESPN",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -825,7 +886,8 @@
             "m": "Unics Kazan - CSKA Moskova",
             "dt": "2026-12-27",
             "tm": "15:30",
-            "vip": 72
+            "vip": 72,
+            "tv": "Arena Premium 3"
         },
         {
             "t": "futbol",
@@ -1101,7 +1163,7 @@
             "dt": "2026-12-27",
             "tm": "23:30",
             "vip": 100,
-            "tv": "S Sport Plus, S Sport, Prime Video"
+            "tv": "Prime Video, S Sport Plus, S Sport"
         },
         {
             "t": "basketbol",
@@ -3137,85 +3199,85 @@
         "FİLİPİNLER - MPBL": 0
     },
     "logs": [
-        "[2026-12-26 06:55:37] LİG TAMAMLANDI | UEFA - EUROPA LEAGUE | 18 maç",
-        "[2026-12-26 06:55:37] LİG TARAMA BAŞLADI | UEFA - CONFERENCE LEAGUE",
-        "[2026-12-26 06:55:37] OK soccer_uefa_europa_conference_league | key#2 | remaining=286 used=214",
-        "[2026-12-26 06:55:37] LİG TAMAMLANDI | UEFA - CONFERENCE LEAGUE | 0 maç",
-        "[2026-12-26 06:55:38] LİG TARAMA BAŞLADI | İNGİLTERE - CHAMPIONSHIP",
-        "[2026-12-26 06:55:38] OK soccer_efl_champ | key#2 | remaining=285 used=215",
-        "[2026-12-26 06:55:38] LİG TAMAMLANDI | İNGİLTERE - CHAMPIONSHIP | 36 maç",
-        "[2026-12-26 06:55:39] LİG TARAMA BAŞLADI | HOLLANDA - EREDIVISIE",
-        "[2026-12-26 06:55:39] OK soccer_netherlands_eredivisie | key#2 | remaining=284 used=216",
-        "[2026-12-26 06:55:39] LİG TAMAMLANDI | HOLLANDA - EREDIVISIE | 9 maç",
-        "[2026-12-26 06:55:39] LİG TARAMA BAŞLADI | PORTEKİZ - PRIMEIRA LIGA",
-        "[2026-12-26 06:55:39] OK soccer_portugal_primeira_liga | key#2 | remaining=283 used=217",
-        "[2026-12-26 06:55:39] LİG TAMAMLANDI | PORTEKİZ - PRIMEIRA LIGA | 7 maç",
-        "[2026-12-26 06:55:40] LİG TARAMA BAŞLADI | BREZİLYA - BRAZIL SERIE A",
-        "[2026-12-26 06:55:40] OK soccer_brazil_campeonato | key#2 | remaining=283 used=217",
-        "[2026-12-26 06:55:40] LİG TAMAMLANDI | BREZİLYA - BRAZIL SERIE A | 0 maç",
-        "[2026-12-26 06:55:41] LİG TARAMA BAŞLADI | ARJANTİN - ARGENTINA PRIMERA",
-        "[2026-12-26 06:55:41] OK soccer_argentina_primera_division | key#2 | remaining=283 used=217",
-        "[2026-12-26 06:55:41] LİG TAMAMLANDI | ARJANTİN - ARGENTINA PRIMERA | 0 maç",
-        "[2026-12-26 06:55:41] LİG TARAMA BAŞLADI | AMERİKA - MLS",
-        "[2026-12-26 06:55:41] OK soccer_usa_mls | key#2 | remaining=283 used=217",
-        "[2026-12-26 06:55:41] LİG TAMAMLANDI | AMERİKA - MLS | 0 maç",
-        "[2026-12-26 06:55:42] LİG TARAMA BAŞLADI | AMERİKA - NBA",
-        "[2026-12-26 06:55:42] OK basketball_nba | key#2 | remaining=282 used=218",
-        "[2026-12-26 06:55:42] LİG TAMAMLANDI | AMERİKA - NBA | 8 maç",
-        "[2026-12-26 06:55:43] LİG TARAMA BAŞLADI | AVRUPA - EUROLEAGUE",
-        "[2026-12-26 06:55:43] OK basketball_euroleague | key#2 | remaining=281 used=219",
-        "[2026-12-26 06:55:43] LİG TAMAMLANDI | AVRUPA - EUROLEAGUE | 10 maç",
-        "[2026-12-26 06:55:43] LİG TARAMA BAŞLADI | AMERİKA - WNBA",
-        "[2026-12-26 06:55:43] OK basketball_wnba | key#2 | remaining=281 used=219",
-        "[2026-12-26 06:55:43] LİG TAMAMLANDI | AMERİKA - WNBA | 0 maç",
-        "[2026-12-26 06:55:44] LİG TARAMA BAŞLADI | AMERİKA - NCAA",
-        "[2026-12-26 06:55:44] OK basketball_ncaab | key#2 | remaining=280 used=220",
-        "[2026-12-26 06:55:44] LİG TAMAMLANDI | AMERİKA - NCAA | 5 maç",
-        "[2026-12-26 06:55:45] LİG TARAMA BAŞLADI | TÜRKİYE - BSL",
-        "[2026-12-26 06:55:45] API HATA basketball_turkey_bsl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-12-26 06:55:45] LİG TAMAMLANDI | TÜRKİYE - BSL | 0 maç",
-        "[2026-12-26 06:55:45] LİG TARAMA BAŞLADI | TÜRKİYE - KBSL",
-        "[2026-12-26 06:55:45] API HATA basketball_turkey_kbsl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-12-26 06:55:45] LİG TAMAMLANDI | TÜRKİYE - KBSL | 0 maç",
-        "[2026-12-26 06:55:46] LİG TARAMA BAŞLADI | İSPANYA - LIGA ACB",
-        "[2026-12-26 06:55:46] API HATA basketball_spain_liga_endesa | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-12-26 06:55:46] LİG TAMAMLANDI | İSPANYA - LIGA ACB | 0 maç",
-        "[2026-12-26 06:55:47] LİG TARAMA BAŞLADI | İTALYA - LEGA A",
-        "[2026-12-26 06:55:47] API HATA basketball_italy_lega_a | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-12-26 06:55:47] LİG TAMAMLANDI | İTALYA - LEGA A | 0 maç",
-        "[2026-12-26 06:55:47] LİG TARAMA BAŞLADI | FRANSA - LNB PRO A",
-        "[2026-12-26 06:55:47] API HATA basketball_france_lnb_pro_a | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-12-26 06:55:47] LİG TAMAMLANDI | FRANSA - LNB PRO A | 0 maç",
-        "[2026-12-26 06:55:48] LİG TARAMA BAŞLADI | ALMANYA - BBL",
-        "[2026-12-26 06:55:48] API HATA basketball_germany_bbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-12-26 06:55:48] LİG TAMAMLANDI | ALMANYA - BBL | 0 maç",
-        "[2026-12-26 06:55:49] LİG TARAMA BAŞLADI | AVRUPA - EUROCUP",
-        "[2026-12-26 06:55:49] API HATA basketball_eurocup | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-12-26 06:55:49] LİG TAMAMLANDI | AVRUPA - EUROCUP | 0 maç",
-        "[2026-12-26 06:55:49] LİG TARAMA BAŞLADI | AVRUPA - BCL",
-        "[2026-12-26 06:55:49] API HATA basketball_champions_league | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-12-26 06:55:49] LİG TAMAMLANDI | AVRUPA - BCL | 0 maç",
-        "[2026-12-26 06:55:50] LİG TARAMA BAŞLADI | RUSYA - VTB",
-        "[2026-12-26 06:55:50] API HATA basketball_vtb_united_league | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-12-26 06:55:50] LİG TAMAMLANDI | RUSYA - VTB | 0 maç",
-        "[2026-12-26 06:55:51] LİG TARAMA BAŞLADI | AVRUPA - FIBA",
-        "[2026-12-26 06:55:51] API HATA basketball_fiba | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-12-26 06:55:51] LİG TAMAMLANDI | AVRUPA - FIBA | 0 maç",
-        "[2026-12-26 06:55:51] LİG TARAMA BAŞLADI | AVUSTRALYA - NBL",
-        "[2026-12-26 06:55:51] API HATA basketball_australia_nbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-12-26 06:55:51] LİG TAMAMLANDI | AVUSTRALYA - NBL | 0 maç",
-        "[2026-12-26 06:55:52] LİG TARAMA BAŞLADI | JAPONYA - B.LEAGUE",
-        "[2026-12-26 06:55:52] API HATA basketball_japan_bleague | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-12-26 06:55:52] LİG TAMAMLANDI | JAPONYA - B.LEAGUE | 0 maç",
-        "[2026-12-26 06:55:53] LİG TARAMA BAŞLADI | TAYVAN - P.LEAGUE+",
-        "[2026-12-26 06:55:53] API HATA basketball_taiwan_pleague | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-12-26 06:55:53] LİG TAMAMLANDI | TAYVAN - P.LEAGUE+ | 0 maç",
-        "[2026-12-26 06:55:53] LİG TARAMA BAŞLADI | FİLİPİNLER - PBA",
-        "[2026-12-26 06:55:53] API HATA basketball_philippines_pba | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-12-26 06:55:53] LİG TAMAMLANDI | FİLİPİNLER - PBA | 0 maç",
-        "[2026-12-26 06:55:54] LİG TARAMA BAŞLADI | FİLİPİNLER - MPBL",
-        "[2026-12-26 06:55:54] API HATA basketball_philippines_mpbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2026-12-26 06:55:54] LİG TAMAMLANDI | FİLİPİNLER - MPBL | 0 maç",
-        "[2026-12-26 06:56:02] FLASHSCORE TV | TR: 64 | Yabancı: 546 | Skor: 3"
+        "[2026-12-26 16:54:00] LİG TAMAMLANDI | UEFA - EUROPA LEAGUE | 18 maç",
+        "[2026-12-26 16:54:01] LİG TARAMA BAŞLADI | UEFA - CONFERENCE LEAGUE",
+        "[2026-12-26 16:54:01] OK soccer_uefa_europa_conference_league | key#2 | remaining=268 used=232",
+        "[2026-12-26 16:54:01] LİG TAMAMLANDI | UEFA - CONFERENCE LEAGUE | 0 maç",
+        "[2026-12-26 16:54:02] LİG TARAMA BAŞLADI | İNGİLTERE - CHAMPIONSHIP",
+        "[2026-12-26 16:54:02] OK soccer_efl_champ | key#2 | remaining=267 used=233",
+        "[2026-12-26 16:54:02] LİG TAMAMLANDI | İNGİLTERE - CHAMPIONSHIP | 36 maç",
+        "[2026-12-26 16:54:02] LİG TARAMA BAŞLADI | HOLLANDA - EREDIVISIE",
+        "[2026-12-26 16:54:03] OK soccer_netherlands_eredivisie | key#2 | remaining=266 used=234",
+        "[2026-12-26 16:54:03] LİG TAMAMLANDI | HOLLANDA - EREDIVISIE | 9 maç",
+        "[2026-12-26 16:54:03] LİG TARAMA BAŞLADI | PORTEKİZ - PRIMEIRA LIGA",
+        "[2026-12-26 16:54:03] OK soccer_portugal_primeira_liga | key#2 | remaining=265 used=235",
+        "[2026-12-26 16:54:03] LİG TAMAMLANDI | PORTEKİZ - PRIMEIRA LIGA | 7 maç",
+        "[2026-12-26 16:54:04] LİG TARAMA BAŞLADI | BREZİLYA - BRAZIL SERIE A",
+        "[2026-12-26 16:54:04] OK soccer_brazil_campeonato | key#2 | remaining=265 used=235",
+        "[2026-12-26 16:54:04] LİG TAMAMLANDI | BREZİLYA - BRAZIL SERIE A | 0 maç",
+        "[2026-12-26 16:54:04] LİG TARAMA BAŞLADI | ARJANTİN - ARGENTINA PRIMERA",
+        "[2026-12-26 16:54:05] OK soccer_argentina_primera_division | key#2 | remaining=265 used=235",
+        "[2026-12-26 16:54:05] LİG TAMAMLANDI | ARJANTİN - ARGENTINA PRIMERA | 0 maç",
+        "[2026-12-26 16:54:05] LİG TARAMA BAŞLADI | AMERİKA - MLS",
+        "[2026-12-26 16:54:05] OK soccer_usa_mls | key#2 | remaining=265 used=235",
+        "[2026-12-26 16:54:05] LİG TAMAMLANDI | AMERİKA - MLS | 0 maç",
+        "[2026-12-26 16:54:06] LİG TARAMA BAŞLADI | AMERİKA - NBA",
+        "[2026-12-26 16:54:06] OK basketball_nba | key#2 | remaining=264 used=236",
+        "[2026-12-26 16:54:06] LİG TAMAMLANDI | AMERİKA - NBA | 8 maç",
+        "[2026-12-26 16:54:06] LİG TARAMA BAŞLADI | AVRUPA - EUROLEAGUE",
+        "[2026-12-26 16:54:07] OK basketball_euroleague | key#2 | remaining=263 used=237",
+        "[2026-12-26 16:54:07] LİG TAMAMLANDI | AVRUPA - EUROLEAGUE | 10 maç",
+        "[2026-12-26 16:54:07] LİG TARAMA BAŞLADI | AMERİKA - WNBA",
+        "[2026-12-26 16:54:07] OK basketball_wnba | key#2 | remaining=263 used=237",
+        "[2026-12-26 16:54:07] LİG TAMAMLANDI | AMERİKA - WNBA | 0 maç",
+        "[2026-12-26 16:54:08] LİG TARAMA BAŞLADI | AMERİKA - NCAA",
+        "[2026-12-26 16:54:08] OK basketball_ncaab | key#2 | remaining=262 used=238",
+        "[2026-12-26 16:54:08] LİG TAMAMLANDI | AMERİKA - NCAA | 5 maç",
+        "[2026-12-26 16:54:08] LİG TARAMA BAŞLADI | TÜRKİYE - BSL",
+        "[2026-12-26 16:54:08] API HATA basketball_turkey_bsl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-26 16:54:08] LİG TAMAMLANDI | TÜRKİYE - BSL | 0 maç",
+        "[2026-12-26 16:54:09] LİG TARAMA BAŞLADI | TÜRKİYE - KBSL",
+        "[2026-12-26 16:54:09] API HATA basketball_turkey_kbsl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-26 16:54:09] LİG TAMAMLANDI | TÜRKİYE - KBSL | 0 maç",
+        "[2026-12-26 16:54:10] LİG TARAMA BAŞLADI | İSPANYA - LIGA ACB",
+        "[2026-12-26 16:54:10] API HATA basketball_spain_liga_endesa | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-26 16:54:10] LİG TAMAMLANDI | İSPANYA - LIGA ACB | 0 maç",
+        "[2026-12-26 16:54:10] LİG TARAMA BAŞLADI | İTALYA - LEGA A",
+        "[2026-12-26 16:54:10] API HATA basketball_italy_lega_a | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-26 16:54:10] LİG TAMAMLANDI | İTALYA - LEGA A | 0 maç",
+        "[2026-12-26 16:54:11] LİG TARAMA BAŞLADI | FRANSA - LNB PRO A",
+        "[2026-12-26 16:54:11] API HATA basketball_france_lnb_pro_a | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-26 16:54:11] LİG TAMAMLANDI | FRANSA - LNB PRO A | 0 maç",
+        "[2026-12-26 16:54:12] LİG TARAMA BAŞLADI | ALMANYA - BBL",
+        "[2026-12-26 16:54:12] API HATA basketball_germany_bbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-26 16:54:12] LİG TAMAMLANDI | ALMANYA - BBL | 0 maç",
+        "[2026-12-26 16:54:12] LİG TARAMA BAŞLADI | AVRUPA - EUROCUP",
+        "[2026-12-26 16:54:12] API HATA basketball_eurocup | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-26 16:54:12] LİG TAMAMLANDI | AVRUPA - EUROCUP | 0 maç",
+        "[2026-12-26 16:54:13] LİG TARAMA BAŞLADI | AVRUPA - BCL",
+        "[2026-12-26 16:54:13] API HATA basketball_champions_league | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-26 16:54:13] LİG TAMAMLANDI | AVRUPA - BCL | 0 maç",
+        "[2026-12-26 16:54:14] LİG TARAMA BAŞLADI | RUSYA - VTB",
+        "[2026-12-26 16:54:14] API HATA basketball_vtb_united_league | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-26 16:54:14] LİG TAMAMLANDI | RUSYA - VTB | 0 maç",
+        "[2026-12-26 16:54:14] LİG TARAMA BAŞLADI | AVRUPA - FIBA",
+        "[2026-12-26 16:54:14] API HATA basketball_fiba | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-26 16:54:14] LİG TAMAMLANDI | AVRUPA - FIBA | 0 maç",
+        "[2026-12-26 16:54:15] LİG TARAMA BAŞLADI | AVUSTRALYA - NBL",
+        "[2026-12-26 16:54:15] API HATA basketball_australia_nbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-26 16:54:15] LİG TAMAMLANDI | AVUSTRALYA - NBL | 0 maç",
+        "[2026-12-26 16:54:16] LİG TARAMA BAŞLADI | JAPONYA - B.LEAGUE",
+        "[2026-12-26 16:54:16] API HATA basketball_japan_bleague | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-26 16:54:16] LİG TAMAMLANDI | JAPONYA - B.LEAGUE | 0 maç",
+        "[2026-12-26 16:54:16] LİG TARAMA BAŞLADI | TAYVAN - P.LEAGUE+",
+        "[2026-12-26 16:54:16] API HATA basketball_taiwan_pleague | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-26 16:54:16] LİG TAMAMLANDI | TAYVAN - P.LEAGUE+ | 0 maç",
+        "[2026-12-26 16:54:17] LİG TARAMA BAŞLADI | FİLİPİNLER - PBA",
+        "[2026-12-26 16:54:17] API HATA basketball_philippines_pba | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-26 16:54:17] LİG TAMAMLANDI | FİLİPİNLER - PBA | 0 maç",
+        "[2026-12-26 16:54:18] LİG TARAMA BAŞLADI | FİLİPİNLER - MPBL",
+        "[2026-12-26 16:54:18] API HATA basketball_philippines_mpbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2026-12-26 16:54:18] LİG TAMAMLANDI | FİLİPİNLER - MPBL | 0 maç",
+        "[2026-12-26 16:54:26] FLASHSCORE TV | TR: 74 | Yabancı: 531 | Skor: 133"
     ]
 }
