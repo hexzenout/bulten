@@ -1,5 +1,5 @@
 {
-    "up": "07:45",
+    "up": "18:29",
     "mode": "fixture",
     "veriler": [
         {
@@ -568,7 +568,9 @@
             "tm": "11:30",
             "vip": 76,
             "tv": "ESPN",
-            "nesine": 1
+            "sc": "69 - 96",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "futbol",
@@ -579,7 +581,9 @@
             "tm": "15:30",
             "vip": 70,
             "tv": "S Sport Plus",
-            "nesine": 1
+            "sc": "2 - 0",
+            "st": "ft",
+            "mn": "MS"
         },
         {
             "t": "futbol",
@@ -590,7 +594,9 @@
             "tm": "18:00",
             "vip": 70,
             "tv": "Sky Sports+",
-            "nesine": 1
+            "sc": "0 - 1",
+            "st": "live",
+            "mn": "29'"
         },
         {
             "t": "futbol",
@@ -601,7 +607,9 @@
             "tm": "18:00",
             "vip": 70,
             "tv": "Sky Sports+",
-            "nesine": 1
+            "sc": "0 - 1",
+            "st": "live",
+            "mn": "29'"
         },
         {
             "t": "futbol",
@@ -612,7 +620,9 @@
             "tm": "18:00",
             "vip": 70,
             "tv": "S Sport Plus",
-            "nesine": 1
+            "sc": "0 - 1",
+            "st": "live",
+            "mn": "30'"
         },
         {
             "t": "futbol",
@@ -623,7 +633,9 @@
             "tm": "18:00",
             "vip": 70,
             "tv": "Sky Sports+",
-            "nesine": 1
+            "sc": "0 - 1",
+            "st": "live",
+            "mn": "30'"
         },
         {
             "t": "futbol",
@@ -634,7 +646,9 @@
             "tm": "18:00",
             "vip": 70,
             "tv": "Sky Sports+",
-            "nesine": 1
+            "sc": "0 - 0",
+            "st": "live",
+            "mn": "30'"
         },
         {
             "t": "futbol",
@@ -645,7 +659,9 @@
             "tm": "18:00",
             "vip": 70,
             "tv": "Sky Sports+",
-            "nesine": 1
+            "sc": "2 - 0",
+            "st": "live",
+            "mn": "29'"
         },
         {
             "t": "futbol",
@@ -656,7 +672,9 @@
             "tm": "18:00",
             "vip": 70,
             "tv": "Sky Sports+",
-            "nesine": 1
+            "sc": "0 - 0",
+            "st": "live",
+            "mn": "29'"
         },
         {
             "t": "futbol",
@@ -667,7 +685,9 @@
             "tm": "18:00",
             "vip": 70,
             "tv": "Sky Sports+",
-            "nesine": 1
+            "sc": "2 - 0",
+            "st": "live",
+            "mn": "29'"
         },
         {
             "t": "futbol",
@@ -687,7 +707,9 @@
             "tm": "18:00",
             "vip": 70,
             "tv": "TNT Sports 8",
-            "nesine": 1
+            "sc": "0 - 0",
+            "st": "live",
+            "mn": "30'"
         },
         {
             "t": "futbol",
@@ -698,7 +720,9 @@
             "tm": "18:00",
             "vip": 70,
             "tv": "Sky Sports+",
-            "nesine": 1
+            "sc": "0 - 1",
+            "st": "live",
+            "mn": "30'"
         },
         {
             "t": "basketbol",
@@ -708,7 +732,8 @@
             "dt": "2027-01-01",
             "tm": "19:00",
             "vip": 79,
-            "tv": "beIN Sports 5, beIN Sports Haber"
+            "tv": "beIN Sports 5, beIN Sports Haber",
+            "nesine": 1
         },
         {
             "t": "futbol",
@@ -739,7 +764,7 @@
             "dt": "2027-01-01",
             "tm": "22:00",
             "vip": 80,
-            "tv": "Flosports"
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -759,7 +784,7 @@
             "dt": "2027-01-01",
             "tm": "22:00",
             "vip": 80,
-            "tv": "Flosports"
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -769,7 +794,7 @@
             "dt": "2027-01-01",
             "tm": "22:00",
             "vip": 80,
-            "tv": "Flosports"
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -779,7 +804,7 @@
             "dt": "2027-01-01",
             "tm": "22:00",
             "vip": 80,
-            "tv": "Flosports"
+            "tv": "ESPN+"
         },
         {
             "t": "futbol",
@@ -799,7 +824,7 @@
             "dt": "2027-01-01",
             "tm": "23:00",
             "vip": 80,
-            "tv": "Flosports"
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -809,7 +834,7 @@
             "dt": "2027-01-02",
             "tm": "00:00",
             "vip": 80,
-            "tv": "Flosports"
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -819,7 +844,7 @@
             "dt": "2027-01-02",
             "tm": "00:00",
             "vip": 80,
-            "tv": "Flosports"
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -847,7 +872,7 @@
             "dt": "2027-01-02",
             "tm": "01:00",
             "vip": 80,
-            "tv": "Flosports"
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -867,7 +892,8 @@
             "dt": "2027-01-02",
             "tm": "01:10",
             "vip": 100,
-            "tv": "Prime Video"
+            "tv": "Prime Video",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -877,7 +903,7 @@
             "dt": "2027-01-02",
             "tm": "03:00",
             "vip": 80,
-            "tv": "Flosports"
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -887,7 +913,8 @@
             "dt": "2027-01-02",
             "tm": "03:40",
             "vip": 100,
-            "tv": "Prime Video"
+            "tv": "Prime Video",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -897,7 +924,8 @@
             "dt": "2027-01-02",
             "tm": "03:40",
             "vip": 100,
-            "tv": "Prime Video"
+            "tv": "Prime Video",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -918,7 +946,7 @@
             "dt": "2027-01-02",
             "tm": "04:40",
             "vip": 100,
-            "tv": "Prime Video, S Sport, S Sport Plus",
+            "tv": "Prime Video, S Sport Plus, S Sport",
             "nesine": 1
         },
         {
@@ -1176,6 +1204,26 @@
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
+            "m": "Iowa State Cyclones - Arizona Wildcats",
+            "dt": "2027-01-02",
+            "tm": "20:00",
+            "vip": 80,
+            "tv": "ESPN 2"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Cincinnati Bearcats - Texas Tech Red Raiders",
+            "dt": "2027-01-02",
+            "tm": "20:00",
+            "vip": 80,
+            "tv": "ESPN 2"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
             "m": "Baylor - Kansas State",
             "dt": "2027-01-02",
             "tm": "20:00",
@@ -1196,27 +1244,7 @@
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
-            "m": "Cincinnati - Texas Tech",
-            "dt": "2027-01-02",
-            "tm": "20:00",
-            "vip": 80,
-            "tv": "ESPN 2"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
             "m": "Iowa - Ohio State",
-            "dt": "2027-01-02",
-            "tm": "20:00",
-            "vip": 80,
-            "tv": "ESPN 2"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Iowa State - Arizona",
             "dt": "2027-01-02",
             "tm": "20:00",
             "vip": 80,
@@ -1450,7 +1478,7 @@
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
-            "m": "Kansas - West Virginia",
+            "m": "Kansas Jayhawks - West Virginia Mountaineers",
             "dt": "2027-01-02",
             "tm": "21:30",
             "vip": 80,
@@ -1464,8 +1492,18 @@
             "dt": "2027-01-02",
             "tm": "21:30",
             "vip": 78,
-            "tv": "DAZN Espana",
+            "tv": "Spor Smart",
             "nesine": 1
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
+            "m": "Indiana Hoosiers - USC Trojans",
+            "dt": "2027-01-02",
+            "tm": "22:00",
+            "vip": 80,
+            "tv": "ESPN 2"
         },
         {
             "t": "basketbol",
@@ -1546,16 +1584,6 @@
             "l": "AMERİKA - NCAA",
             "f": "us",
             "m": "Hofstra - Stony Brook",
-            "dt": "2027-01-02",
-            "tm": "22:00",
-            "vip": 80,
-            "tv": "ESPN 2"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Indiana - USC",
             "dt": "2027-01-02",
             "tm": "22:00",
             "vip": 80,
@@ -1680,7 +1708,7 @@
             "dt": "2027-01-02",
             "tm": "22:00",
             "vip": 80,
-            "tv": "ACC Network"
+            "tv": "ESPN 3"
         },
         {
             "t": "basketbol",
@@ -1754,7 +1782,8 @@
             "m": "William & Mary - Elon",
             "dt": "2027-01-02",
             "tm": "22:00",
-            "vip": 80
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -1796,6 +1825,7 @@
             "dt": "2027-01-02",
             "tm": "22:00",
             "vip": 75,
+            "tv": "Elisa Viihde Sport",
             "nesine": 1
         },
         {
@@ -2022,7 +2052,7 @@
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
-            "m": "Nebraska - Michigan State",
+            "m": "Nebraska Cornhuskers - Michigan St Spartans",
             "dt": "2027-01-02",
             "tm": "23:45",
             "vip": 80,
@@ -2045,7 +2075,7 @@
             "dt": "2027-01-03",
             "tm": "00:00",
             "vip": 80,
-            "tv": "Flosports"
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -2055,7 +2085,7 @@
             "dt": "2027-01-03",
             "tm": "00:00",
             "vip": 80,
-            "tv": "ACC Network"
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -2074,7 +2104,7 @@
             "dt": "2027-01-03",
             "tm": "00:00",
             "vip": 80,
-            "tv": "Flosports"
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -2138,7 +2168,7 @@
             "dt": "2027-01-03",
             "tm": "00:00",
             "vip": 80,
-            "tv": "Flosports"
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -2398,6 +2428,16 @@
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
+            "m": "Mississippi St Bulldogs - Alabama Crimson Tide",
+            "dt": "2027-01-03",
+            "tm": "02:00",
+            "vip": 80,
+            "tv": "ESPN 2"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
             "m": "Texas Longhorns - Florida Gators",
             "dt": "2027-01-03",
             "tm": "02:00",
@@ -2456,20 +2496,11 @@
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
-            "m": "Mississippi St. - Alabama",
-            "dt": "2027-01-03",
-            "tm": "02:00",
-            "vip": 80,
-            "tv": "ESPN 2"
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
             "m": "Richmond Spiders - Loyola Chicago",
             "dt": "2027-01-03",
             "tm": "02:00",
-            "vip": 80
+            "vip": 80,
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -2479,7 +2510,7 @@
             "dt": "2027-01-03",
             "tm": "02:00",
             "vip": 80,
-            "tv": "ACC Network"
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -2589,6 +2620,16 @@
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
+            "m": "Tennessee Volunteers - Vanderbilt Commodores",
+            "dt": "2027-01-03",
+            "tm": "04:00",
+            "vip": 80,
+            "tv": "ESPN+"
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
             "m": "California Baptist - Cal Poly",
             "dt": "2027-01-03",
             "tm": "04:00",
@@ -2602,7 +2643,7 @@
             "dt": "2027-01-03",
             "tm": "04:00",
             "vip": 80,
-            "tv": "ACC Network"
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -2631,16 +2672,6 @@
             "dt": "2027-01-03",
             "tm": "04:00",
             "vip": 80
-        },
-        {
-            "t": "basketbol",
-            "l": "AMERİKA - NCAA",
-            "f": "us",
-            "m": "Tennessee - Vanderbilt",
-            "dt": "2027-01-03",
-            "tm": "04:00",
-            "vip": 80,
-            "tv": "Flosports"
         },
         {
             "t": "basketbol",
@@ -2753,11 +2784,20 @@
             "t": "basketbol",
             "l": "AMERİKA - NCAA",
             "f": "us",
+            "m": "Arizona St Sun Devils - BYU Cougars",
+            "dt": "2027-01-03",
+            "tm": "06:00",
+            "vip": 80
+        },
+        {
+            "t": "basketbol",
+            "l": "AMERİKA - NCAA",
+            "f": "us",
             "m": "Arizona State - Brigham Young",
             "dt": "2027-01-03",
             "tm": "06:00",
             "vip": 80,
-            "tv": "ACC Network"
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -2795,7 +2835,8 @@
             "dt": "2027-01-03",
             "tm": "07:00",
             "vip": 76,
-            "tv": "ESPN"
+            "tv": "ESPN",
+            "nesine": 1
         },
         {
             "t": "basketbol",
@@ -2821,7 +2862,7 @@
             "t": "basketbol",
             "l": "TÜRKİYE - KBSL",
             "f": "tr",
-            "m": "CBK Mersin W - Galatasaray W",
+            "m": "ÇBK Mersin (K) - Galatasaray (K)",
             "dt": "2027-01-03",
             "tm": "14:00",
             "vip": 78,
@@ -2831,7 +2872,7 @@
             "t": "basketbol",
             "l": "TÜRKİYE - KBSL",
             "f": "tr",
-            "m": "Emlak Konut W - Ormanspor W",
+            "m": "Emlak Konut (K) - OGM Ormanspor (K)",
             "dt": "2027-01-03",
             "tm": "14:00",
             "vip": 78,
@@ -3063,6 +3104,16 @@
             "dt": "2027-01-03",
             "tm": "18:30",
             "vip": 68
+        },
+        {
+            "t": "futbol",
+            "l": "PORTEKİZ - PRIMEIRA LIGA",
+            "f": "pt",
+            "m": "S. Farense - Academica",
+            "dt": "2027-01-03",
+            "tm": "18:30",
+            "vip": 68,
+            "tv": "Sport TV 1"
         },
         {
             "t": "basketbol",
@@ -3432,7 +3483,7 @@
             "dt": "2027-01-03",
             "tm": "23:00",
             "vip": 80,
-            "tv": "Flosports"
+            "tv": "ESPN+"
         },
         {
             "t": "basketbol",
@@ -4826,14 +4877,14 @@
         "UEFA - CONFERENCE LEAGUE": 1,
         "İNGİLTERE - CHAMPIONSHIP": 13,
         "HOLLANDA - EREDIVISIE": 9,
-        "PORTEKİZ - PRIMEIRA LIGA": 16,
+        "PORTEKİZ - PRIMEIRA LIGA": 17,
         "BREZİLYA - BRAZIL SERIE A": 10,
         "ARJANTİN - ARGENTINA PRIMERA": 14,
         "AMERİKA - MLS": 0,
         "AMERİKA - NBA": 24,
         "AVRUPA - EUROLEAGUE": 0,
         "AMERİKA - WNBA": 1,
-        "AMERİKA - NCAA": 213,
+        "AMERİKA - NCAA": 214,
         "TÜRKİYE - BSL": 8,
         "TÜRKİYE - KBSL": 5,
         "İSPANYA - LIGA ACB": 9,
@@ -4851,85 +4902,85 @@
         "FİLİPİNLER - MPBL": 0
     },
     "logs": [
-        "[2027-01-01 07:44:28] LİG TAMAMLANDI | UEFA - EUROPA LEAGUE | 18 maç",
-        "[2027-01-01 07:44:29] LİG TARAMA BAŞLADI | UEFA - CONFERENCE LEAGUE",
-        "[2027-01-01 07:44:29] OK soccer_uefa_europa_conference_league | key#1 | remaining=490 used=10",
-        "[2027-01-01 07:44:29] LİG TAMAMLANDI | UEFA - CONFERENCE LEAGUE | 0 maç",
-        "[2027-01-01 07:44:30] LİG TARAMA BAŞLADI | İNGİLTERE - CHAMPIONSHIP",
-        "[2027-01-01 07:44:30] OK soccer_efl_champ | key#1 | remaining=489 used=11",
-        "[2027-01-01 07:44:30] LİG TAMAMLANDI | İNGİLTERE - CHAMPIONSHIP | 12 maç",
-        "[2027-01-01 07:44:30] LİG TARAMA BAŞLADI | HOLLANDA - EREDIVISIE",
-        "[2027-01-01 07:44:30] OK soccer_netherlands_eredivisie | key#1 | remaining=488 used=12",
-        "[2027-01-01 07:44:30] LİG TAMAMLANDI | HOLLANDA - EREDIVISIE | 9 maç",
-        "[2027-01-01 07:44:31] LİG TARAMA BAŞLADI | PORTEKİZ - PRIMEIRA LIGA",
-        "[2027-01-01 07:44:31] OK soccer_portugal_primeira_liga | key#1 | remaining=487 used=13",
-        "[2027-01-01 07:44:31] LİG TAMAMLANDI | PORTEKİZ - PRIMEIRA LIGA | 4 maç",
-        "[2027-01-01 07:44:32] LİG TARAMA BAŞLADI | BREZİLYA - BRAZIL SERIE A",
-        "[2027-01-01 07:44:32] OK soccer_brazil_campeonato | key#1 | remaining=486 used=14",
-        "[2027-01-01 07:44:32] LİG TAMAMLANDI | BREZİLYA - BRAZIL SERIE A | 10 maç",
-        "[2027-01-01 07:44:32] LİG TARAMA BAŞLADI | ARJANTİN - ARGENTINA PRIMERA",
-        "[2027-01-01 07:44:33] OK soccer_argentina_primera_division | key#1 | remaining=485 used=15",
-        "[2027-01-01 07:44:33] LİG TAMAMLANDI | ARJANTİN - ARGENTINA PRIMERA | 14 maç",
-        "[2027-01-01 07:44:33] LİG TARAMA BAŞLADI | AMERİKA - MLS",
-        "[2027-01-01 07:44:33] OK soccer_usa_mls | key#1 | remaining=485 used=15",
-        "[2027-01-01 07:44:33] LİG TAMAMLANDI | AMERİKA - MLS | 0 maç",
-        "[2027-01-01 07:44:34] LİG TARAMA BAŞLADI | AMERİKA - NBA",
-        "[2027-01-01 07:44:34] OK basketball_nba | key#1 | remaining=484 used=16",
-        "[2027-01-01 07:44:34] LİG TAMAMLANDI | AMERİKA - NBA | 7 maç",
-        "[2027-01-01 07:44:35] LİG TARAMA BAŞLADI | AVRUPA - EUROLEAGUE",
-        "[2027-01-01 07:44:35] OK basketball_euroleague | key#1 | remaining=484 used=16",
-        "[2027-01-01 07:44:35] LİG TAMAMLANDI | AVRUPA - EUROLEAGUE | 0 maç",
-        "[2027-01-01 07:44:35] LİG TARAMA BAŞLADI | AMERİKA - WNBA",
-        "[2027-01-01 07:44:36] OK basketball_wnba | key#1 | remaining=484 used=16",
-        "[2027-01-01 07:44:36] LİG TAMAMLANDI | AMERİKA - WNBA | 0 maç",
-        "[2027-01-01 07:44:36] LİG TARAMA BAŞLADI | AMERİKA - NCAA",
-        "[2027-01-01 07:44:36] OK basketball_ncaab | key#1 | remaining=483 used=17",
-        "[2027-01-01 07:44:36] LİG TAMAMLANDI | AMERİKA - NCAA | 13 maç",
-        "[2027-01-01 07:44:37] LİG TARAMA BAŞLADI | TÜRKİYE - BSL",
-        "[2027-01-01 07:44:37] API HATA basketball_turkey_bsl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2027-01-01 07:44:37] LİG TAMAMLANDI | TÜRKİYE - BSL | 0 maç",
-        "[2027-01-01 07:44:38] LİG TARAMA BAŞLADI | TÜRKİYE - KBSL",
-        "[2027-01-01 07:44:38] API HATA basketball_turkey_kbsl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2027-01-01 07:44:38] LİG TAMAMLANDI | TÜRKİYE - KBSL | 0 maç",
-        "[2027-01-01 07:44:38] LİG TARAMA BAŞLADI | İSPANYA - LIGA ACB",
-        "[2027-01-01 07:44:38] API HATA basketball_spain_liga_endesa | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2027-01-01 07:44:38] LİG TAMAMLANDI | İSPANYA - LIGA ACB | 0 maç",
-        "[2027-01-01 07:44:39] LİG TARAMA BAŞLADI | İTALYA - LEGA A",
-        "[2027-01-01 07:44:39] API HATA basketball_italy_lega_a | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2027-01-01 07:44:39] LİG TAMAMLANDI | İTALYA - LEGA A | 0 maç",
-        "[2027-01-01 07:44:40] LİG TARAMA BAŞLADI | FRANSA - LNB PRO A",
-        "[2027-01-01 07:44:40] API HATA basketball_france_lnb_pro_a | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2027-01-01 07:44:40] LİG TAMAMLANDI | FRANSA - LNB PRO A | 0 maç",
-        "[2027-01-01 07:44:40] LİG TARAMA BAŞLADI | ALMANYA - BBL",
-        "[2027-01-01 07:44:41] API HATA basketball_germany_bbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2027-01-01 07:44:41] LİG TAMAMLANDI | ALMANYA - BBL | 0 maç",
-        "[2027-01-01 07:44:41] LİG TARAMA BAŞLADI | AVRUPA - EUROCUP",
-        "[2027-01-01 07:44:41] API HATA basketball_eurocup | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2027-01-01 07:44:41] LİG TAMAMLANDI | AVRUPA - EUROCUP | 0 maç",
-        "[2027-01-01 07:44:42] LİG TARAMA BAŞLADI | AVRUPA - BCL",
-        "[2027-01-01 07:44:42] API HATA basketball_champions_league | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2027-01-01 07:44:42] LİG TAMAMLANDI | AVRUPA - BCL | 0 maç",
-        "[2027-01-01 07:44:42] LİG TARAMA BAŞLADI | RUSYA - VTB",
-        "[2027-01-01 07:44:43] API HATA basketball_vtb_united_league | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2027-01-01 07:44:43] LİG TAMAMLANDI | RUSYA - VTB | 0 maç",
-        "[2027-01-01 07:44:43] LİG TARAMA BAŞLADI | AVRUPA - FIBA",
-        "[2027-01-01 07:44:43] API HATA basketball_fiba | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2027-01-01 07:44:43] LİG TAMAMLANDI | AVRUPA - FIBA | 0 maç",
-        "[2027-01-01 07:44:44] LİG TARAMA BAŞLADI | AVUSTRALYA - NBL",
-        "[2027-01-01 07:44:44] API HATA basketball_australia_nbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2027-01-01 07:44:44] LİG TAMAMLANDI | AVUSTRALYA - NBL | 0 maç",
-        "[2027-01-01 07:44:45] LİG TARAMA BAŞLADI | JAPONYA - B.LEAGUE",
-        "[2027-01-01 07:44:45] API HATA basketball_japan_bleague | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2027-01-01 07:44:45] LİG TAMAMLANDI | JAPONYA - B.LEAGUE | 0 maç",
-        "[2027-01-01 07:44:45] LİG TARAMA BAŞLADI | TAYVAN - P.LEAGUE+",
-        "[2027-01-01 07:44:45] API HATA basketball_taiwan_pleague | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2027-01-01 07:44:45] LİG TAMAMLANDI | TAYVAN - P.LEAGUE+ | 0 maç",
-        "[2027-01-01 07:44:46] LİG TARAMA BAŞLADI | FİLİPİNLER - PBA",
-        "[2027-01-01 07:44:46] API HATA basketball_philippines_pba | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2027-01-01 07:44:46] LİG TAMAMLANDI | FİLİPİNLER - PBA | 0 maç",
-        "[2027-01-01 07:44:47] LİG TARAMA BAŞLADI | FİLİPİNLER - MPBL",
-        "[2027-01-01 07:44:47] API HATA basketball_philippines_mpbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
-        "[2027-01-01 07:44:47] LİG TAMAMLANDI | FİLİPİNLER - MPBL | 0 maç",
-        "[2027-01-01 07:44:59] FLASHSCORE TV | TR: 88 | Yabancı: 583 | Skor: 88"
+        "[2027-01-01 18:29:15] LİG TAMAMLANDI | UEFA - EUROPA LEAGUE | 18 maç",
+        "[2027-01-01 18:29:16] LİG TARAMA BAŞLADI | UEFA - CONFERENCE LEAGUE",
+        "[2027-01-01 18:29:16] OK soccer_uefa_europa_conference_league | key#1 | remaining=473 used=27",
+        "[2027-01-01 18:29:16] LİG TAMAMLANDI | UEFA - CONFERENCE LEAGUE | 0 maç",
+        "[2027-01-01 18:29:16] LİG TARAMA BAŞLADI | İNGİLTERE - CHAMPIONSHIP",
+        "[2027-01-01 18:29:17] OK soccer_efl_champ | key#1 | remaining=472 used=28",
+        "[2027-01-01 18:29:17] LİG TAMAMLANDI | İNGİLTERE - CHAMPIONSHIP | 11 maç",
+        "[2027-01-01 18:29:17] LİG TARAMA BAŞLADI | HOLLANDA - EREDIVISIE",
+        "[2027-01-01 18:29:17] OK soccer_netherlands_eredivisie | key#1 | remaining=471 used=29",
+        "[2027-01-01 18:29:17] LİG TAMAMLANDI | HOLLANDA - EREDIVISIE | 9 maç",
+        "[2027-01-01 18:29:18] LİG TARAMA BAŞLADI | PORTEKİZ - PRIMEIRA LIGA",
+        "[2027-01-01 18:29:18] OK soccer_portugal_primeira_liga | key#1 | remaining=470 used=30",
+        "[2027-01-01 18:29:18] LİG TAMAMLANDI | PORTEKİZ - PRIMEIRA LIGA | 4 maç",
+        "[2027-01-01 18:29:19] LİG TARAMA BAŞLADI | BREZİLYA - BRAZIL SERIE A",
+        "[2027-01-01 18:29:19] OK soccer_brazil_campeonato | key#1 | remaining=469 used=31",
+        "[2027-01-01 18:29:19] LİG TAMAMLANDI | BREZİLYA - BRAZIL SERIE A | 10 maç",
+        "[2027-01-01 18:29:19] LİG TARAMA BAŞLADI | ARJANTİN - ARGENTINA PRIMERA",
+        "[2027-01-01 18:29:19] OK soccer_argentina_primera_division | key#1 | remaining=468 used=32",
+        "[2027-01-01 18:29:19] LİG TAMAMLANDI | ARJANTİN - ARGENTINA PRIMERA | 14 maç",
+        "[2027-01-01 18:29:20] LİG TARAMA BAŞLADI | AMERİKA - MLS",
+        "[2027-01-01 18:29:20] OK soccer_usa_mls | key#1 | remaining=468 used=32",
+        "[2027-01-01 18:29:20] LİG TAMAMLANDI | AMERİKA - MLS | 0 maç",
+        "[2027-01-01 18:29:21] LİG TARAMA BAŞLADI | AMERİKA - NBA",
+        "[2027-01-01 18:29:21] OK basketball_nba | key#1 | remaining=467 used=33",
+        "[2027-01-01 18:29:21] LİG TAMAMLANDI | AMERİKA - NBA | 6 maç",
+        "[2027-01-01 18:29:21] LİG TARAMA BAŞLADI | AVRUPA - EUROLEAGUE",
+        "[2027-01-01 18:29:22] OK basketball_euroleague | key#1 | remaining=467 used=33",
+        "[2027-01-01 18:29:22] LİG TAMAMLANDI | AVRUPA - EUROLEAGUE | 0 maç",
+        "[2027-01-01 18:29:22] LİG TARAMA BAŞLADI | AMERİKA - WNBA",
+        "[2027-01-01 18:29:22] OK basketball_wnba | key#1 | remaining=467 used=33",
+        "[2027-01-01 18:29:22] LİG TAMAMLANDI | AMERİKA - WNBA | 0 maç",
+        "[2027-01-01 18:29:23] LİG TARAMA BAŞLADI | AMERİKA - NCAA",
+        "[2027-01-01 18:29:23] OK basketball_ncaab | key#1 | remaining=466 used=34",
+        "[2027-01-01 18:29:23] LİG TAMAMLANDI | AMERİKA - NCAA | 21 maç",
+        "[2027-01-01 18:29:24] LİG TARAMA BAŞLADI | TÜRKİYE - BSL",
+        "[2027-01-01 18:29:24] API HATA basketball_turkey_bsl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2027-01-01 18:29:24] LİG TAMAMLANDI | TÜRKİYE - BSL | 0 maç",
+        "[2027-01-01 18:29:24] LİG TARAMA BAŞLADI | TÜRKİYE - KBSL",
+        "[2027-01-01 18:29:24] API HATA basketball_turkey_kbsl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2027-01-01 18:29:24] LİG TAMAMLANDI | TÜRKİYE - KBSL | 0 maç",
+        "[2027-01-01 18:29:25] LİG TARAMA BAŞLADI | İSPANYA - LIGA ACB",
+        "[2027-01-01 18:29:25] API HATA basketball_spain_liga_endesa | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2027-01-01 18:29:25] LİG TAMAMLANDI | İSPANYA - LIGA ACB | 0 maç",
+        "[2027-01-01 18:29:26] LİG TARAMA BAŞLADI | İTALYA - LEGA A",
+        "[2027-01-01 18:29:26] API HATA basketball_italy_lega_a | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2027-01-01 18:29:26] LİG TAMAMLANDI | İTALYA - LEGA A | 0 maç",
+        "[2027-01-01 18:29:26] LİG TARAMA BAŞLADI | FRANSA - LNB PRO A",
+        "[2027-01-01 18:29:27] API HATA basketball_france_lnb_pro_a | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2027-01-01 18:29:27] LİG TAMAMLANDI | FRANSA - LNB PRO A | 0 maç",
+        "[2027-01-01 18:29:27] LİG TARAMA BAŞLADI | ALMANYA - BBL",
+        "[2027-01-01 18:29:27] API HATA basketball_germany_bbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2027-01-01 18:29:27] LİG TAMAMLANDI | ALMANYA - BBL | 0 maç",
+        "[2027-01-01 18:29:28] LİG TARAMA BAŞLADI | AVRUPA - EUROCUP",
+        "[2027-01-01 18:29:28] API HATA basketball_eurocup | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2027-01-01 18:29:28] LİG TAMAMLANDI | AVRUPA - EUROCUP | 0 maç",
+        "[2027-01-01 18:29:29] LİG TARAMA BAŞLADI | AVRUPA - BCL",
+        "[2027-01-01 18:29:29] API HATA basketball_champions_league | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2027-01-01 18:29:29] LİG TAMAMLANDI | AVRUPA - BCL | 0 maç",
+        "[2027-01-01 18:29:29] LİG TARAMA BAŞLADI | RUSYA - VTB",
+        "[2027-01-01 18:29:29] API HATA basketball_vtb_united_league | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2027-01-01 18:29:29] LİG TAMAMLANDI | RUSYA - VTB | 0 maç",
+        "[2027-01-01 18:29:30] LİG TARAMA BAŞLADI | AVRUPA - FIBA",
+        "[2027-01-01 18:29:30] API HATA basketball_fiba | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2027-01-01 18:29:30] LİG TAMAMLANDI | AVRUPA - FIBA | 0 maç",
+        "[2027-01-01 18:29:31] LİG TARAMA BAŞLADI | AVUSTRALYA - NBL",
+        "[2027-01-01 18:29:31] API HATA basketball_australia_nbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2027-01-01 18:29:31] LİG TAMAMLANDI | AVUSTRALYA - NBL | 0 maç",
+        "[2027-01-01 18:29:31] LİG TARAMA BAŞLADI | JAPONYA - B.LEAGUE",
+        "[2027-01-01 18:29:32] API HATA basketball_japan_bleague | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2027-01-01 18:29:32] LİG TAMAMLANDI | JAPONYA - B.LEAGUE | 0 maç",
+        "[2027-01-01 18:29:32] LİG TARAMA BAŞLADI | TAYVAN - P.LEAGUE+",
+        "[2027-01-01 18:29:32] API HATA basketball_taiwan_pleague | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2027-01-01 18:29:32] LİG TAMAMLANDI | TAYVAN - P.LEAGUE+ | 0 maç",
+        "[2027-01-01 18:29:33] LİG TARAMA BAŞLADI | FİLİPİNLER - PBA",
+        "[2027-01-01 18:29:33] API HATA basketball_philippines_pba | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2027-01-01 18:29:33] LİG TAMAMLANDI | FİLİPİNLER - PBA | 0 maç",
+        "[2027-01-01 18:29:34] LİG TARAMA BAŞLADI | FİLİPİNLER - MPBL",
+        "[2027-01-01 18:29:34] API HATA basketball_philippines_mpbl | status=404 | body={\"message\":\"Unknown sport\",\"error_code\":\"UNKNOWN_SPORT\",\"details_url\":\"https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html#unknown-sport\"}",
+        "[2027-01-01 18:29:34] LİG TAMAMLANDI | FİLİPİNLER - MPBL | 0 maç",
+        "[2027-01-01 18:29:48] FLASHSCORE TV | TR: 91 | Yabancı: 562 | Skor: 190"
     ]
 }
